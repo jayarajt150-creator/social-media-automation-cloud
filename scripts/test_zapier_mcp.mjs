@@ -43,14 +43,16 @@ try {
     console.log(JSON.stringify(tool.inputSchema, null, 2));
   }
 
-  // Read-only catalogue inspection for the two connected apps.
-  const inspectTool = (result.tools ?? []).find((tool) => tool.name === "inspect_zapier_actions");
-  for (const selected_api of ["LinkedInCLIAPI", "InstagramBusinessCLIAPI"]) {
+  // Inspect exact action schemas using collision-safe tool_name filters. Read-only.
+  for (const [selected_api, tool_name, label] of [
+    ["LinkedInCLIAPI", "linkedin_create_share_update", "LinkedIn personal profile share"],
+    ["InstagramBusinessCLIAPI", "instagram_for_business_publish_photo_s", "Instagram carousel publishing"],
+  ]) {
     const response = await client.callTool({
       name: "inspect_zapier_actions",
-      arguments: { selected_api },
+      arguments: { selected_api, tool_name },
     });
-    printToolText(response, `Action catalogue for ${selected_api === "LinkedInCLIAPI" ? "LinkedIn" : "Instagram for Business"}`);
+    printToolText(response, `Input fields for ${label}`);
   }
 
   console.log("\\nSafety check: read-only action inspection only; no actions were enabled or executed.");
