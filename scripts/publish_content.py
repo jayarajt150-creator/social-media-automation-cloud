@@ -242,9 +242,10 @@ async def publish_package(package: dict[str, Any]) -> int:
 
         package["status"] = "submitted_to_zapier"
         package["publishing_enabled"] = True
-        package["safety"]["published"] = True
+        package["safety"]["published"] = False
         package["safety"]["note"] = (
-            "Publishing actions were submitted through Zapier. Check each platform for final post status."
+            "Zapier returned without MCP errors for both publishing actions; verify the posts on each platform. "
+            "No duplicate-prevention ledger is used by this publisher."
         )
         PACKAGE_FILE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("Both platform actions were submitted to Zapier. Verify the posts on LinkedIn and Instagram.")
