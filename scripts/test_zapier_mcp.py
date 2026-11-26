@@ -27,6 +27,11 @@ async def main() -> int:
         action="store_true",
         help="Inspect the exact input schemas for the intended publishing actions.",
     )
+    parser.add_argument(
+        "--inspect-connections",
+        action="store_true",
+        help="List Zapier connections using the read-only connection tool.",
+    )
     args = parser.parse_args()
 
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
@@ -43,6 +48,30 @@ async def main() -> int:
                 await session.initialize()
                 listed = await session.list_tools()
                 tools_by_name = {tool.name: tool for tool in listed.tools}
+                if args.inspect_connections:
+                    tool_name = "list_zapier_connections"
+                    if tool_name not in tools_by_name:
+                        print(f"ERROR: read-only {tool_name} tool is unavailable.")
+                        return 1
+                    schema = getattr(tools_by_name[tool_name], "inputSchema", {}) or {}
+                    required = schema.get("required", [])
+                    if required:
+                        print(f"ERROR: {tool_name} requires arguments; refusing to guess: {required}")
+                        print(f"Input schema: {schema}")
+                        return 1
+                    print("Zapier MCP connected. Listing connections with a read-only tool.")
+                    result = await session.call_tool(tool_name, {})
+                    if getattr(result, "isError", False):
+                        print("Connection listing returned an error.")
+                        return 1
+                    for item in getattr(result, "content", []):
+                        if getattr(item, "type", None) == "text":
+                            print(item.text)
+                    if not getattr(result, "content", None):
+                        print("No connection data returned.")
+                    print("\\nRead-only connection listing complete. No publishing action was executed.")
+                    return 0
+
                 if not args.inspect_schemas:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
                     return 0
