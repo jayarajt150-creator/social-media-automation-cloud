@@ -47,6 +47,18 @@ try {
     printToolText(response, `Action catalogue for ${selected_api === "LinkedInCLIAPI" ? "LinkedIn" : "Instagram for Business"}`);
   }
 
+  // Inspect input fields for the two intended publishing actions. These calls are read-only.
+  for (const [selected_api, action_key, label] of [
+    ["LinkedInCLIAPI", "share", "LinkedIn personal profile share"],
+    ["InstagramBusinessCLIAPI", "publish_media_v2", "Instagram carousel publishing"],
+  ]) {
+    const response = await client.callTool({
+      name: "inspect_zapier_actions",
+      arguments: { selected_api, action_key },
+    });
+    printToolText(response, `Required fields for ${label}`);
+  }
+
   console.log("\\nSafety check: read-only action inspection only; no actions were enabled or executed.");
 } catch (error) {
   // Do not print request URLs or raw transport details: they may contain credentials.
