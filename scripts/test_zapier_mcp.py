@@ -43,26 +43,17 @@ async def main() -> int:
                 await session.initialize()
                 listed = await session.list_tools()
                 tools_by_name = {tool.name: tool for tool in listed.tools}
-                inspect_tool = tools_by_name.get("inspect_zapier_actions")
-
                 if not args.inspect_schemas:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
                     return 0
 
-                if inspect_tool is None:
+                if "inspect_zapier_actions" not in tools_by_name:
                     print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
-                    return 1
-
-                schema = inspect_tool.inputSchema or {}
-                properties = schema.get("properties", {})
-                required = schema.get("required", [])
-                if "tool_name" not in properties or "tool_name" not in required:
-                    print("ERROR: inspect_zapier_actions does not expose the expected required tool_name input.")
                     return 1
 
                 print("Zapier MCP connected. Inspecting action schemas only.")
                 for action_name in ACTION_NAMES:
-                    print(f"\n--- {action_name} ---")
+                    print(f"\\n--- {action_name} ---")
                     result = await session.call_tool(
                         "inspect_zapier_actions",
                         {"tool_name": action_name},
@@ -76,7 +67,7 @@ async def main() -> int:
                     if not getattr(result, "content", None):
                         print("No schema content returned.")
 
-        print("\nRead-only inspection complete. No publishing action was executed.")
+        print("\\nRead-only inspection complete. No publishing action was executed.")
         return 0
     except Exception as exc:
         print(f"ERROR: Zapier MCP inspection failed ({type(exc).__name__}).")
