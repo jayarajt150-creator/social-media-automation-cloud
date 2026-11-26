@@ -41,6 +41,31 @@ class PublishingLedgerTests(unittest.TestCase):
         ]
         self.assertEqual(content_fingerprint(package), content_fingerprint(regenerated))
 
+    def test_platform_fingerprints_are_independent(self):
+        package = sample_package()
+        changed_instagram = copy.deepcopy(package)
+        changed_instagram["instagram"]["caption"] = "A different caption"
+        self.assertEqual(
+            content_fingerprint(package, "linkedin"),
+            content_fingerprint(changed_instagram, "linkedin"),
+        )
+        self.assertNotEqual(
+            content_fingerprint(package, "instagram"),
+            content_fingerprint(changed_instagram, "instagram"),
+        )
+
+    def test_linkedin_duplicate_blocks_even_when_instagram_changes(self):
+        ledger = empty_ledger()
+        package = sample_package()
+        fingerprint = claim_platform(ledger, package, "linkedin")
+        record_outcome(ledger, fingerprint, "linkedin", "submitted")
+        changed_package = copy.deepcopy(package)
+        changed_package["instagram"]["caption"] = "A new Instagram caption"
+        with self.assertRaisesRegex(RuntimeError, "current status is submitted"):
+            claim_platform(ledger, changed_package, "linkedin")
+        # Instagram content is independent and can still be submitted once.
+        claim_platform(ledger, changed_package, "instagram")
+
     def test_claim_blocks_duplicate_in_progress_and_success(self):
         ledger = empty_ledger()
         package = sample_package()
