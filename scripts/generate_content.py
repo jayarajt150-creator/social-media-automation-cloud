@@ -88,6 +88,89 @@ def _gemini_error_message(exc: urllib.error.HTTPError, api_key: str) -> str:
     return details[:600]
 
 
+def _decode_json_object(raw: str) -> dict:
+    """Parse JSON, tolerating Markdown fences or short prose wrappers."""
+    fence = chr(96) * 3
+    cleaned = raw.strip().lstrip("\ufeff")
+    cleaned = re.sub(r"^\s*" + re.escape(fence) + r"(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*" + re.escape(fence) + r"\s*$", "", cleaned)
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    # Locate a balanced JSON object without mistaking braces inside strings.
+    for start, char in enumerate(cleaned):
+        if char != "{":
+            continue
+        depth, in_string, escaped = 0, False, False
+        for end in range(start, len(cleaned)):
+            current = cleaned[end]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif current == "\\":
+                    escaped = True
+                elif current == '"':
+                    in_string = False
+                continue
+            if current == '"':
+                in_string = True
+            elif current == "{":
+                depth += 1
+            elif current == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        parsed = json.loads(cleaned[start:end + 1])
+                    except json.JSONDecodeError:
+                        break
+                    if isinstance(parsed, dict):
+                        return parsed
+                    break
+    raise ValueError("Gemini response did not contain a parseable JSON object.")
+
+
+def parse_gemini_response(result: dict) -> dict:
+    """Parse only visible response text, excluding Gemini thought parts."""
+    candidates = result.get("candidates") if isinstance(result, dict) else None
+    if not isinstance(candidates, list) or not candidates:
+        feedback = result.get("promptFeedback", {}) if isinstance(result, dict) else {}
+        block_reason = feedback.get("blockReason", "unknown") if isinstance(feedback, dict) else "unknown"
+        raise ValueError(f"Gemini returned no candidate (blockReason={block_reason}).")
+
+    candidate = candidates[0] if isinstance(candidates[0], dict) else {}
+    finish_reason = candidate.get("finishReason", "unknown")
+    content = candidate.get("content", {})
+    parts = content.get("parts", []) if isinstance(content, dict) else []
+    visible_text = [
+        part.get("text", "")
+        for part in parts
+        if isinstance(part, dict)
+        and isinstance(part.get("text"), str)
+        and not part.get("thought", False)
+    ]
+    raw = "".join(visible_text).strip()
+    if not raw:
+        raise ValueError(
+            f"Gemini returned no visible text (finishReason={finish_reason}, parts={len(parts)})."
+        )
+    try:
+        return _decode_json_object(raw)
+    except ValueError as exc:
+        truncation_hint = (
+            "; the response may have been cut off by maxOutputTokens"
+            if finish_reason == "MAX_TOKENS" else ""
+        )
+        raise ValueError(
+            "Gemini response was not valid JSON "
+            f"(finishReason={finish_reason}, visible_text_parts={len(visible_text)}, "
+            f"text_chars={len(raw)}{truncation_hint})."
+        ) from exc
+
+
 def request_gemini(api_key: str, model: str, topic: dict) -> dict:
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
     body = {"contents":[{"role":"user","parts":[{"text":build_prompt(topic)}]}],
@@ -124,11 +207,7 @@ def request_gemini(api_key: str, model: str, topic: dict) -> dict:
 
     if result is None:
         raise RuntimeError("Gemini request ended without a response.")
-    parts = result.get("candidates",[{}])[0].get("content",{}).get("parts",[])
-    raw = "".join(part.get("text","") for part in parts).strip()
-    if not raw: raise ValueError("Gemini returned an empty response.")
-    try: return json.loads(raw)
-    except json.JSONDecodeError as exc: raise ValueError("Gemini did not return valid JSON.") from exc
+    return parse_gemini_response(result)
 
 def clean_text(value: Any, field: str) -> str:
     if not isinstance(value,str) or not value.strip(): raise ValueError(f"Generated field '{field}' must be a non-empty string.")
