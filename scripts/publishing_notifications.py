@@ -230,13 +230,21 @@ def send_webhook(
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("Webhook URL must be an absolute HTTPS URL without embedded credentials.")
 
-    payload = {
-        "text": message[:1800],
-        "content": message[:1800],
-        "event": event,
-        "repository": os.environ.get("GITHUB_REPOSITORY", ""),
-        "run_url": os.environ.get("GITHUB_RUN_URL", ""),
-    }
+    host = (parsed.hostname or "").lower()
+    if host.endswith("slack.com"):
+        payload = {"text": message[:1800]}
+    elif host in {"discord.com", "www.discord.com", "discordapp.com", "www.discordapp.com"}:
+        payload = {"content": message[:1800]}
+    else:
+        # Zapier Catch Hooks and other generic JSON webhook receivers.
+        payload = {
+            "text": message[:1800],
+            "content": message[:1800],
+            "message": message[:1800],
+            "event": event,
+            "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+            "run_url": os.environ.get("GITHUB_RUN_URL", ""),
+        }
     request = urllib.request.Request(
         target,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -285,6 +293,10 @@ def main() -> int:
         )
         write_github_step_summary("## " + message.replace("\n", "\n\n"))
         print(message)
+        # Run summaries appear in the workflow UI only. External messages are
+        # reserved for daily digests and actual failures to avoid duplicate alerts.
+        if args.run_summary:
+            return 0
         send_webhook(message, event=event)
         return 0
     except Exception as exc:
