@@ -1,9 +1,9 @@
-"""Offline tests for daily research validation and safe cache replacement."""
+"""Offline tests for authoritative research feeds, URL validation, and safe cache replacement."""
 from __future__ import annotations
 
-import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,15 +11,21 @@ import research
 
 
 class ResearchPipelineTests(unittest.TestCase):
-    def test_validate_topics_accepts_nonempty_valid_topics(self):
+    def candidate_sources(self):
+        return [
+            {"title": "Source A", "url": "https://example.com/a"},
+            {"title": "Source B", "url": "https://example.com/b"},
+        ]
+
+    def test_validate_topics_accepts_only_collected_source_urls(self):
         topics = research.validate_topics({
             "topics": [
-                {"title": "Topic A"},
-                {"title": "Topic B"},
-                {"title": "Topic C"},
-                {"title": "Topic D"},
+                {"title": "Topic A", "source_urls": ["https://example.com/a"]},
+                {"title": "Topic B", "source_urls": ["https://example.com/b"]},
+                {"title": "Topic C", "source_urls": ["https://example.com/a", "https://example.com/b"]},
+                {"title": "Topic D", "source_urls": ["https://example.com/a"]},
             ]
-        })
+        }, self.candidate_sources())
         self.assertEqual(len(topics), 3)
         self.assertEqual(topics[0]["title"], "Topic A")
 
@@ -32,7 +38,66 @@ class ResearchPipelineTests(unittest.TestCase):
         ):
             with self.subTest(response=response):
                 with self.assertRaises(RuntimeError):
-                    research.validate_topics(response)
+                    research.validate_topics(response, self.candidate_sources())
+
+    def test_validate_topics_rejects_missing_or_empty_source_urls(self):
+        for topic in (
+            {"title": "No sources"},
+            {"title": "Empty sources", "source_urls": []},
+            {"title": "Wrong source type", "source_urls": "https://example.com/a"},
+        ):
+            with self.subTest(topic=topic):
+                with self.assertRaisesRegex(RuntimeError, "source URL"):
+                    research.validate_topics({"topics": [topic]}, self.candidate_sources())
+
+    def test_validate_topics_rejects_url_not_in_candidates(self):
+        invalid_urls = (
+            "https://attacker.example/fake-source",
+            "https://example.com/a?different=content",
+            "javascript:alert(1)",
+            "not-a-url",
+            "https://user:password@example.com/a",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(RuntimeError, "invalid source URL|not in the collected candidates"):
+                    research.validate_topics(
+                        {"topics": [{"title": "Topic", "source_urls": [url]}]},
+                        self.candidate_sources(),
+                    )
+
+    def test_candidate_url_validation_accepts_only_absolute_http_urls(self):
+        self.assertTrue(research.is_valid_http_url("https://example.com/article"))
+        self.assertTrue(research.is_valid_http_url("http://example.com/article"))
+        for url in ("", None, " /relative", "//example.com/path", "ftp://example.com/file",
+                    "javascript:alert(1)", "https://user:pass@example.com/path", "https://example.com/has space"):
+            with self.subTest(url=url):
+                self.assertFalse(research.is_valid_http_url(url))
+
+    def test_authoritative_feeds_cover_all_four_requested_publishers(self):
+        feed_sources = {
+            source
+            for feeds in research.AUTHORITATIVE_FEEDS.values()
+            for _url, source in feeds
+        }
+        self.assertTrue(any(source.startswith("Google Search Central") for source in feed_sources))
+        self.assertIn("Meta for Business", feed_sources)
+        self.assertIn("LinkedIn for Marketing Blog", feed_sources)
+        self.assertIn("HubSpot Marketing Blog", feed_sources)
+
+    def test_parse_rss_keeps_recent_items_and_skips_old_dated_items(self):
+        recent_date = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
+        old_date = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+        xml = f"""<?xml version="1.0"?>
+        <rss version="2.0"><channel>
+          <item><title>Recent official update</title><link>https://example.com/recent</link>
+            <pubDate>{recent_date}</pubDate><description>Recent details</description></item>
+          <item><title>Old official update</title><link>https://example.com/old</link>
+            <pubDate>{old_date}</pubDate><description>Old details</description></item>
+        </channel></rss>""".encode()
+        items = research.parse_rss(xml, "Test Official Source", "Digital marketing and SEO")
+        self.assertEqual([item["title"] for item in items], ["Recent official update"])
+        self.assertIn("published_at", items[0])
 
     def test_atomic_write_replaces_all_staged_files_on_success(self):
         with tempfile.TemporaryDirectory() as directory:
