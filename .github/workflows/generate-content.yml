@@ -1,4 +1,4 @@
-name: Generate Social Content (No Social Publishing)
+name: Generate Social Content (Publishing Implementation)
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       test_zapier_mcp:
-        description: "Inspect read-only Zapier connection and action-discovery schemas (no actions executed)"
+        description: "Inspect the exact LinkedIn and Instagram publishing action schemas (read-only)"
         required: true
         type: boolean
         default: false
@@ -44,7 +44,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Test Zapier MCP connection (read-only)
+      - name: Inspect Zapier publishing action schemas (read-only)
         if: ${{ inputs.test_zapier_mcp }}
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
