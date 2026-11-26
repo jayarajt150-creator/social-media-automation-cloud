@@ -24,6 +24,19 @@ The check runs inside `scripts/generate_content.py`, so it protects both schedul
 
 The research job no longer writes a `collected_pending_analysis` result over `data/research.json`. It validates Gemini's topics before touching successful outputs, stages the report, history, and cache, and replaces `data/research.json` last. The GitHub workflow commits research files only when the research script succeeds. Therefore a failed source collection, Gemini request, empty response, invalid history file, or failed staging step leaves the last committed successful research cache available.
 
+## Research source coverage and source URL validation
+
+Each research lane now combines its existing community/search discovery sources (Reddit, Google News, and Hacker News) with relevant authoritative feeds:
+
+- Google Search Central Blog and official documentation updates for SEO and Search changes.
+- Meta for Business News for Meta advertising and social platform updates.
+- LinkedIn for Marketing Blog for B2B marketing, LinkedIn features, and platform guidance.
+- HubSpot Marketing Blog for marketing strategy, SEO, AI, automation, and business growth.
+
+Official feeds are assigned to relevant content lanes rather than blindly copied into every lane. RSS/Atom entries with a parseable publication date older than 30 days are skipped; entries without a usable date remain eligible and are not assigned a `published_at` value.
+
+Gemini is told to copy source URLs exactly from collected candidates. Before any report, history, or cache files are replaced, Python now verifies that every selected topic has at least one source URL, that each URL is a valid absolute HTTP(S) URL, and that each URL exactly matches one of the URLs supplied in the candidate list. Missing, malformed, invented, altered, or external-to-the-candidate-list URLs fail the research run, preserving the last successful cache.
+
 ## Duplicate-publishing protection
 
 The publishing workflow uses `data/publishing/publishing_ledger.json` as a durable per-platform record.

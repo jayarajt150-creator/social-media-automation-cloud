@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import time
+from email.utils import parsedate_to_datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -25,6 +26,7 @@ CACHE = DATA_DIR / "research.json"
 HISTORY = DATA_DIR / "history.json"
 USER_AGENT = "Mozilla/5.0 (compatible; TrendResearchBot/1.0)"
 MAX_ITEMS = 30
+FEED_MAX_AGE_DAYS = 30
 LANES = [
     ("Digital marketing and SEO", "digital marketing SEO search engine optimization Google Ads conversion rate marketing analytics"),
     ("AI tools and automation", "AI tools automation agents productivity workflows business marketing"),
@@ -32,6 +34,31 @@ LANES = [
     ("Business growth and entrepreneurship", "small business growth entrepreneurship startup sales customer acquisition business strategy"),
     ("Personal branding and marketing insights", "personal branding thought leadership LinkedIn creator economy marketing insights"),
 ]
+
+# First-party or vendor-published sources, assigned only to relevant content lanes.
+AUTHORITATIVE_FEEDS = {
+    "Digital marketing and SEO": [
+        ("https://developers.google.com/search/blog/feed.xml", "Google Search Central Blog"),
+        ("https://developers.google.com/search/updates/search_docs_updates.rss", "Google Search Central Documentation Updates"),
+        ("https://blog.hubspot.com/marketing/rss.xml", "HubSpot Marketing Blog"),
+    ],
+    "AI tools and automation": [
+        ("https://blog.hubspot.com/marketing/rss.xml", "HubSpot Marketing Blog"),
+    ],
+    "Social media marketing": [
+        ("https://www.facebook.com/business/news/rss/", "Meta for Business"),
+        ("https://feeds.feedblitz.com/linkedinmarketing", "LinkedIn for Marketing Blog"),
+        ("https://blog.hubspot.com/marketing/rss.xml", "HubSpot Marketing Blog"),
+    ],
+    "Business growth and entrepreneurship": [
+        ("https://feeds.feedblitz.com/linkedinmarketing", "LinkedIn for Marketing Blog"),
+        ("https://blog.hubspot.com/marketing/rss.xml", "HubSpot Marketing Blog"),
+    ],
+    "Personal branding and marketing insights": [
+        ("https://feeds.feedblitz.com/linkedinmarketing", "LinkedIn for Marketing Blog"),
+        ("https://blog.hubspot.com/marketing/rss.xml", "HubSpot Marketing Blog"),
+    ],
+}
 
 
 def http_get(url: str, headers: dict | None = None, timeout: int = 20) -> bytes:
@@ -43,19 +70,45 @@ def http_get(url: str, headers: dict | None = None, timeout: int = 20) -> bytes:
         return response.read()
 
 
+def parse_published_at(value: str | None) -> datetime | None:
+    """Parse RSS/Atom publication dates into UTC; return None when absent or malformed."""
+    if not value:
+        return None
+    try:
+        parsed = parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def parse_rss(xml_bytes: bytes, source: str, lane: str) -> list[dict]:
     items = []
     try:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError:
         return items
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=FEED_MAX_AGE_DAYS)
+
     for node in root.findall(".//item")[:15]:
         title = (node.findtext("title") or "").strip()
         link = (node.findtext("link") or "").strip()
         desc = re.sub(r"<[^>]+>", " ", node.findtext("description") or "")
         desc = re.sub(r"\s+", " ", desc).strip()
+        published = parse_published_at(node.findtext("pubDate") or node.findtext("published"))
+        if published and published < cutoff:
+            continue
         if title and link:
-            items.append({"title": title[:300], "url": link, "snippet": desc[:700], "source": source, "lane": lane})
+            item = {"title": title[:300], "url": link, "snippet": desc[:700], "source": source, "lane": lane}
+            if published:
+                item["published_at"] = published.isoformat()
+            items.append(item)
+
     # Atom fallback
     ns = {"a": "http://www.w3.org/2005/Atom"}
     for node in root.findall(".//a:entry", ns)[:15]:
@@ -63,8 +116,18 @@ def parse_rss(xml_bytes: bytes, source: str, lane: str) -> list[dict]:
         link_node = node.find("a:link", ns)
         link = link_node.attrib.get("href", "") if link_node is not None else ""
         summary = node.findtext("a:summary", default="", namespaces=ns) or ""
+        published_raw = (
+            node.findtext("a:published", default="", namespaces=ns)
+            or node.findtext("a:updated", default="", namespaces=ns)
+        )
+        published = parse_published_at(published_raw)
+        if published and published < cutoff:
+            continue
         if title and link:
-            items.append({"title": title[:300], "url": link, "snippet": summary[:700], "source": source, "lane": lane})
+            item = {"title": title[:300], "url": link, "snippet": summary[:700], "source": source, "lane": lane}
+            if published:
+                item["published_at"] = published.isoformat()
+            items.append(item)
     return items
 
 
@@ -93,6 +156,13 @@ def collect_lane(lane: str, query: str) -> list[dict]:
                 results.append({"title": title[:300], "url": url, "snippet": (hit.get("story_text") or "")[:700], "source": "Hacker News", "lane": lane})
     except Exception as exc:
         print(f"Source warning (Hacker News, {lane}): {type(exc).__name__}: {exc}")
+
+    # Add relevant first-party/vendor-published sources alongside community signals.
+    for feed_url, source in AUTHORITATIVE_FEEDS.get(lane, []):
+        try:
+            results.extend(parse_rss(http_get(feed_url), source, lane))
+        except Exception as exc:
+            print(f"Source warning ({source}, {lane}): {type(exc).__name__}: {exc}")
     return results
 
 
@@ -109,13 +179,46 @@ def load_history() -> list[dict]:
     return [item for item in data if isinstance(item, dict) and item.get("date", "") >= cutoff]
 
 
-def validate_topics(analysis: dict) -> list[dict]:
-    """Require at least one usable topic before replacing the last good cache."""
+def is_valid_http_url(value: object) -> bool:
+    """Accept only absolute HTTP(S) URLs without embedded credentials or whitespace."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > 2048
+        or value != value.strip()
+        or any(character.isspace() for character in value)
+    ):
+        return False
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        # Accessing .port also validates malformed/out-of-range port values.
+        _ = parsed.port
+        return (
+            parsed.scheme.lower() in {"http", "https"}
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+    except ValueError:
+        return False
+
+
+def validate_topics(analysis: dict, candidates: list[dict]) -> list[dict]:
+    """Validate topics and require every cited URL to be an exact collected candidate URL."""
     if not isinstance(analysis, dict):
         raise RuntimeError("Gemini research response must be a JSON object.")
     topics = analysis.get("topics")
     if not isinstance(topics, list) or not topics:
         raise RuntimeError("Gemini returned no topics; previous successful research has been preserved.")
+
+    candidate_urls = {
+        candidate["url"]
+        for candidate in candidates
+        if isinstance(candidate, dict) and is_valid_http_url(candidate.get("url"))
+    }
+    if not candidate_urls:
+        raise RuntimeError("No valid candidate URLs are available for source validation.")
+
     selected = topics[:3]
     for index, topic in enumerate(selected, start=1):
         if not isinstance(topic, dict):
@@ -123,6 +226,17 @@ def validate_topics(analysis: dict) -> list[dict]:
         title = topic.get("title")
         if not isinstance(title, str) or not title.strip():
             raise RuntimeError(f"Gemini topic {index} has no valid title.")
+
+        source_urls = topic.get("source_urls")
+        if not isinstance(source_urls, list) or not source_urls:
+            raise RuntimeError(f"Gemini topic {index} must include at least one collected source URL.")
+        for source_url in source_urls:
+            if not is_valid_http_url(source_url):
+                raise RuntimeError(f"Gemini topic {index} contains an invalid source URL.")
+            if source_url not in candidate_urls:
+                raise RuntimeError(
+                    f"Gemini topic {index} cited a URL that was not in the collected candidates: {source_url}"
+                )
     return selected
 
 
@@ -253,10 +367,14 @@ def main() -> int:
         # Reserve space for every preference so early lanes cannot dominate the prompt.
         all_candidates.extend(selected_lane_candidates)
 
-    # Deduplicate by canonical URL and cap prompt size.
+    # Keep only absolute HTTP(S) candidate URLs, deduplicate, and cap prompt size.
     unique = {}
     for item in all_candidates:
-        unique.setdefault(item["url"].split("?")[0], item)
+        candidate_url = item.get("url") if isinstance(item, dict) else None
+        if not is_valid_http_url(candidate_url):
+            print(f"Skipping candidate with invalid URL: {candidate_url!r}")
+            continue
+        unique.setdefault(candidate_url.split("?")[0].split("#")[0], item)
     candidates = list(unique.values())[:MAX_ITEMS]
     if not candidates:
         raise RuntimeError("No source results were collected. RSS/API sources may be temporarily unavailable.")
@@ -291,7 +409,7 @@ def main() -> int:
             f"Last error: {last_error}"
         )
 
-    topics = validate_topics(analysis)
+    topics = validate_topics(analysis, candidates)
     generated_at = datetime.now(timezone.utc)
     today = generated_at.date().isoformat()
     cache = {
