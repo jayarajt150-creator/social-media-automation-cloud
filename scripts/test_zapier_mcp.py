@@ -52,7 +52,7 @@ async def main() -> int:
             print(f"- {name}")
 
         if args.inspect_schemas:
-            print("\\nApproved read-only tool input schemas:")
+            print("\nApproved read-only tool input schemas:")
             for name in sorted(SCHEMA_TARGETS):
                 tool = tools_by_name.get(name)
                 if tool is None:
@@ -61,7 +61,7 @@ async def main() -> int:
                 print(f"\\n{name}:")
                 print(json.dumps(tool.inputSchema, indent=2, sort_keys=True))
 
-        print("\\nSchema inspection complete. No Zapier tools were executed.")
+        print("\nSchema inspection complete. No Zapier tools were executed.")
         return 0
     except Exception as exc:
         # Avoid printing exception details because they may contain request metadata.
