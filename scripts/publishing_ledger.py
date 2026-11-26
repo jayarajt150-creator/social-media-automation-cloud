@@ -16,7 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_PATH = ROOT / "data" / "publishing" / "publishing_ledger.json"
 PLATFORMS = ("linkedin", "instagram")
-BLOCKING_STATUSES = {"in_progress", "succeeded", "unknown"}
+BLOCKING_STATUSES = {"in_progress", "submitted", "succeeded", "unknown"}
 
 
 def utc_now() -> str:
@@ -28,23 +28,26 @@ def _canonical_json(value: Any) -> str:
 
 
 def content_fingerprint(package: dict[str, Any]) -> str:
-    """Hash the exact outbound payload, including uploaded Instagram asset URLs."""
+    """Hash post copy and slide content, excluding volatile upload URLs and timestamps."""
     linkedin = package.get("linkedin")
     instagram = package.get("instagram")
     if not isinstance(linkedin, dict) or not isinstance(instagram, dict):
         raise ValueError("Content package must include LinkedIn and Instagram objects.")
 
+    # Cloudinary URLs contain per-run identifiers. Including them would make an
+    # identical carousel look new after a retry, so fingerprint only the content.
+    linkedin_payload = {
+        "hook": linkedin.get("hook"),
+        "body": linkedin.get("body"),
+        "cta": linkedin.get("cta"),
+        "hashtags": linkedin.get("hashtags"),
+    }
     instagram_payload = {
         "caption": instagram.get("caption"),
         "hashtags": instagram.get("hashtags"),
         "slides": instagram.get("slides"),
-        "cloudinary_assets": [
-            {"slide": item.get("slide"), "secure_url": item.get("secure_url")}
-            for item in instagram.get("cloudinary_assets", [])
-            if isinstance(item, dict)
-        ],
     }
-    payload = {"linkedin": linkedin, "instagram": instagram_payload}
+    payload = {"linkedin": linkedin_payload, "instagram": instagram_payload}
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -86,9 +89,11 @@ def save_ledger(ledger: dict[str, Any], path: Path = LEDGER_PATH) -> None:
 def get_or_create_item(ledger: dict[str, Any], package: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     fingerprint = content_fingerprint(package)
     items = ledger.setdefault("items", {})
+    source_topic = package.get("source_topic")
+    source_title = source_topic.get("title", "") if isinstance(source_topic, dict) else ""
     item = items.setdefault(fingerprint, {
         "content_fingerprint": fingerprint,
-        "source_topic": str(package.get("source_topic", {}).get("title", "")),
+        "source_topic": str(source_title),
         "generated_at": package.get("generated_at"),
         "platforms": {
             platform: {"status": "pending", "attempts": 0}
@@ -134,8 +139,8 @@ def record_outcome(
 ) -> None:
     if platform not in PLATFORMS:
         raise ValueError(f"Unsupported platform: {platform}")
-    if status not in {"succeeded", "failed", "unknown"}:
-        raise ValueError("Outcome must be succeeded, failed, or unknown.")
+    if status not in {"submitted", "succeeded", "failed", "unknown"}:
+        raise ValueError("Outcome must be submitted, succeeded, failed, or unknown.")
     item = ledger.get("items", {}).get(fingerprint)
     if not isinstance(item, dict):
         raise KeyError("Publishing ledger entry does not exist.")
