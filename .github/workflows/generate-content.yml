@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       test_zapier_mcp:
-        description: "Test Zapier MCP connection and list tools only (no actions executed)"
+        description: "Inspect read-only Zapier connection and action-discovery schemas (no actions executed)"
         required: true
         type: boolean
         default: false
@@ -50,7 +50,7 @@ jobs:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: |
           python -m pip install "mcp>=1.26,<2"
-          python scripts/test_zapier_mcp.py
+          python scripts/test_zapier_mcp.py --inspect-schemas
 
       - name: Generate LinkedIn and Instagram content (generation only)
         env:
