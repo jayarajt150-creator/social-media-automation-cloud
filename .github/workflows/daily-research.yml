@@ -37,7 +37,7 @@ jobs:
         run: python scripts/research.py
 
       - name: Save research cache and history
-        if: always()
+        if: steps.research.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
