@@ -55,6 +55,17 @@ try {
     printToolText(response, `Input fields for ${label}`);
   }
 
+  // Resolve the Instagram account dropdown options without executing the publishing action.
+  const accountOptions = await client.callTool({
+    name: "inspect_zapier_actions",
+    arguments: {
+      selected_api: "InstagramBusinessCLIAPI",
+      tool_name: "instagram_for_business_publish_photo_s",
+      enum_property: "instagramPageId",
+    },
+  });
+  printToolText(accountOptions, "Available Instagram Business account options");
+
   console.log("\\nSafety check: read-only action inspection only; no actions were enabled or executed.");
 } catch (error) {
   // Do not print request URLs or raw transport details: they may contain credentials.
