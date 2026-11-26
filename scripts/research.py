@@ -190,8 +190,21 @@ def main() -> int:
     for lane, query in LANES:
         print(f"Collecting: {lane}")
         lane_candidates = collect_lane(lane, query)
+        # Round-robin sources so one feed cannot dominate a content pillar.
+        source_groups = {}
+        for candidate in lane_candidates:
+            source_groups.setdefault(candidate.get("source", "Unknown"), []).append(candidate)
+        selected_lane_candidates = []
+        while source_groups and len(selected_lane_candidates) < per_lane_limit:
+            for source_name in list(source_groups):
+                source_items = source_groups[source_name]
+                if source_items:
+                    selected_lane_candidates.append(source_items.pop(0))
+                if len(selected_lane_candidates) >= per_lane_limit:
+                    break
+            source_groups = {name: items for name, items in source_groups.items() if items}
         # Reserve space for every preference so early lanes cannot dominate the prompt.
-        all_candidates.extend(lane_candidates[:per_lane_limit])
+        all_candidates.extend(selected_lane_candidates)
 
     # Deduplicate by canonical URL and cap prompt size.
     unique = {}
