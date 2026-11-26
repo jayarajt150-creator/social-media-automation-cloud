@@ -1,7 +1,7 @@
-"""Read-only inspection of the two intended Zapier publishing actions.
+""""Read-only inspection of Zapier MCP tools and intended publishing actions.
 
-This script only calls Zapier's inspection tool. It never enables an action,
-creates a Zap, or executes a write/publishing action.
+This script only lists tools, inspects schemas, or lists connections. It never
+enables an action, creates a Zap, or executes a write/publishing action.
 """
 from __future__ import annotations
 
@@ -22,6 +22,11 @@ ACTION_NAMES = (
 
 async def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--list-tools",
+        action="store_true",
+        help="List available Zapier MCP tool names and descriptions (read-only).",
+    )
     parser.add_argument(
         "--inspect-schemas",
         action="store_true",
@@ -48,6 +53,16 @@ async def main() -> int:
                 await session.initialize()
                 listed = await session.list_tools()
                 tools_by_name = {tool.name: tool for tool in listed.tools}
+
+                if args.list_tools:
+                    print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
+                    for tool in sorted(listed.tools, key=lambda item: item.name):
+                        description = " ".join((tool.description or "").split())
+                        print(f"\\n--- {tool.name} ---")
+                        print(description or "(No description supplied.)")
+                    print("\\nRead-only tool discovery complete. No action was executed.")
+                    return 0
+
                 if args.inspect_connections:
                     tool_name = "list_zapier_connections"
                     if tool_name not in tools_by_name:
