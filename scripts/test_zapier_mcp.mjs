@@ -43,6 +43,14 @@ try {
     console.log(JSON.stringify(tool.inputSchema, null, 2));
   }
 
+  // Print the generic Zapier execution schemas before any action can be executed.
+  for (const name of ["execute_zapier_read_action", "execute_zapier_write_action"]) {
+    const tool = (result.tools ?? []).find((item) => item.name === name);
+    if (!tool) throw new Error(`${name} is unavailable.`);
+    console.log(`\\n--- Input schema for ${name} ---`);
+    console.log(JSON.stringify(tool.inputSchema, null, 2));
+  }
+
   // Inspect exact action schemas using collision-safe tool_name filters. Read-only.
   for (const [selected_api, tool_name, label] of [
     ["LinkedInCLIAPI", "linkedin_create_share_update", "LinkedIn personal profile share"],
