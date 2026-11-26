@@ -35,28 +35,22 @@ try {
   console.log("Zapier MCP connection and authentication succeeded.");
   console.log(`Available tools: ${toolNames.length}`);
 
-  // Inspect only the connected app action catalogues and schemas. No action is enabled or executed.
-  const inspectTool = (result.tools ?? []).find((tool) => tool.name === "inspect_zapier_actions");
-  if (!inspectTool) throw new Error("inspect_zapier_actions is unavailable.");
+  // Print the exact read-only discovery/inspection tool schemas before requesting action fields.
+  for (const name of ["discover_zapier_actions", "inspect_zapier_actions"]) {
+    const tool = (result.tools ?? []).find((item) => item.name === name);
+    if (!tool) throw new Error(`${name} is unavailable.`);
+    console.log(`\\n--- Input schema for ${name} ---`);
+    console.log(JSON.stringify(tool.inputSchema, null, 2));
+  }
 
+  // Read-only catalogue inspection for the two connected apps.
+  const inspectTool = (result.tools ?? []).find((tool) => tool.name === "inspect_zapier_actions");
   for (const selected_api of ["LinkedInCLIAPI", "InstagramBusinessCLIAPI"]) {
     const response = await client.callTool({
       name: "inspect_zapier_actions",
       arguments: { selected_api },
     });
     printToolText(response, `Action catalogue for ${selected_api === "LinkedInCLIAPI" ? "LinkedIn" : "Instagram for Business"}`);
-  }
-
-  // Inspect input fields for the two intended publishing actions. These calls are read-only.
-  for (const [selected_api, action_key, label] of [
-    ["LinkedInCLIAPI", "share", "LinkedIn personal profile share"],
-    ["InstagramBusinessCLIAPI", "publish_media_v2", "Instagram carousel publishing"],
-  ]) {
-    const response = await client.callTool({
-      name: "inspect_zapier_actions",
-      arguments: { selected_api, action_key },
-    });
-    printToolText(response, `Required fields for ${label}`);
   }
 
   console.log("\\nSafety check: read-only action inspection only; no actions were enabled or executed.");
