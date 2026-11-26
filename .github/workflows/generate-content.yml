@@ -163,6 +163,20 @@ jobs:
           ALLOW_SOCIAL_PUBLISHING: "YES"
         run: python scripts/publish_content.py --publish
 
+      - name: Add publishing status to the workflow summary
+        if: ${{ always() && (github.event_name == 'schedule' || inputs.publish_to_social) }}
+        env:
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/publishing_notifications.py --run-summary
+
+      - name: Send publishing failure alert
+        if: ${{ failure() && (github.event_name == 'schedule' || inputs.publish_to_social) }}
+        continue-on-error: true
+        env:
+          PUBLISHING_ALERT_WEBHOOK_URL: ${{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/publishing_notifications.py --failure-alert
+
       - name: Upload generated content, publish results, and carousel as workflow artifact
         if: always()
         uses: actions/upload-artifact@v4
