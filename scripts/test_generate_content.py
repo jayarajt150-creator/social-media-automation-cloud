@@ -19,6 +19,19 @@ class ContentGeneratorTests(unittest.TestCase):
         normalized=generator.validate_content(self.valid_content())
         self.assertEqual(normalized["linkedin"]["hashtags"],["#DigitalMarketing","#Strategy"])
 
+    def test_generation_prompt_uses_requested_content_pillars_and_tone(self):
+        prompt = json.loads(generator.build_prompt({"title": "Test topic"}))
+        self.assertEqual(prompt["content_preferences"], [
+            "Digital marketing and SEO",
+            "AI tools and automation",
+            "Social media marketing",
+            "Business growth and entrepreneurship",
+            "Personal branding and marketing insights",
+        ])
+        self.assertIn("witty", prompt["voice"])
+        self.assertTrue(any("scroll-stopping hooks" in rule for rule in prompt["requirements"]))
+        self.assertTrue(any("humor" in rule.lower() for rule in prompt["requirements"]))
+
     def test_selects_first_unused_topic(self):
         research={"status":"complete","topics":[{"title":"Topic A"},{"title":"Topic B"}]}
         selected=generator.select_topic(research,[{"topic_title":"topic a"}])
