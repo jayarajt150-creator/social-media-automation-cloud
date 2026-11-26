@@ -101,20 +101,27 @@ def _tool_schema(tool: Any) -> dict[str, Any]:
     required = schema.get("required", [])
     if not isinstance(required, list):
         raise RuntimeError("Zapier write tool schema has an invalid required list.")
-    if not {"tool_name", "params", "connection_id"}.issubset(properties):
+    if not {"selected_api", "action", "params"}.issubset(properties):
         raise RuntimeError(
-            "Zapier write tool schema does not expose the expected tool_name, params, "
-            "and connection_id fields. No publishing action was executed."
+            "Zapier write tool schema does not expose the required selected_api, action, "
+            "and params fields. No publishing action was executed."
         )
     return schema
 
 
 def make_write_arguments(
-    schema: dict[str, Any], tool_name: str, params: dict[str, Any], connection_id: str
+    schema: dict[str, Any],
+    selected_api: str,
+    action: str,
+    tool_name: str,
+    params: dict[str, Any],
+    connection_id: str,
 ) -> dict[str, Any]:
     properties = schema["properties"]
     required = set(schema.get("required", []))
     arguments = {
+        "selected_api": selected_api,
+        "action": action,
         "tool_name": tool_name,
         "params": params,
         "connection_id": connection_id,
@@ -199,7 +206,14 @@ async def publish_package(package: dict[str, Any]) -> int:
                     try:
                         result = await session.call_tool(
                             "execute_zapier_write_action",
-                            make_write_arguments(schema, action, payload, connection_id),
+                            make_write_arguments(
+                                schema,
+                                "LinkedInCLIAPI" if platform == "linkedin" else "InstagramBusinessCLIAPI",
+                                "share" if platform == "linkedin" else "publish_media_v2",
+                                action,
+                                payload,
+                                connection_id,
+                            ),
                         )
                         response_text = _result_text(result)
                         if getattr(result, "isError", False):
