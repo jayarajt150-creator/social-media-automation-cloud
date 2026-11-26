@@ -13,6 +13,16 @@ on:
         required: true
         type: boolean
         default: false
+      publish_to_social:
+        description: "REAL publishing: send one LinkedIn update and one Instagram carousel"
+        required: true
+        type: boolean
+        default: false
+      inspect_zapier_write_schema:
+        description: "Inspect the Zapier write tool schema only; never publishes"
+        required: true
+        type: boolean
+        default: false
       test_zapier_mcp:
         description: "Inspect the exact LinkedIn and Instagram publishing action schemas (read-only)"
         required: true
@@ -44,7 +54,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out feature branch
         uses: actions/checkout@v4
@@ -59,43 +69,53 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Discover available Zapier MCP tools (read-only)
-        if: ${{ inputs.list_zapier_tools }}
+      - name: Validate publishing switches
+        if: \${{ inputs.publish_to_social }}
         env:
-          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+          DRY_RUN: \${{ inputs.dry_run }}
+          UPLOAD_TO_CLOUDINARY: \${{ inputs.upload_to_cloudinary }}
         run: |
-          python -m pip install "mcp>=1.26,<2"
-          python scripts/test_zapier_mcp.py --list-tools
+          if [ "$DRY_RUN" = "true" ] || [ "$UPLOAD_TO_CLOUDINARY" != "true" ]; then
+            echo "ERROR: real publishing requires dry_run=false and upload_to_cloudinary=true."
+            exit 1
+          fi
+          echo "Publishing configuration is valid. Real publishing remains isolated to the explicit publish step."
+
+      - name: Discover available Zapier MCP tools (read-only)
+        if: \${{ inputs.list_zapier_tools }}
+        env:
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --list-tools
 
       - name: Inspect Zapier publishing action schemas (read-only)
-        if: ${{ inputs.test_zapier_mcp }}
+        if: \${{ inputs.test_zapier_mcp }}
         env:
-          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: |
-          python -m pip install "mcp>=1.26,<2"
-          python scripts/test_zapier_mcp.py --inspect-schemas
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-schemas
 
       - name: Inspect Instagram Page ID dropdown choices (read-only)
-        if: ${{ inputs.inspect_instagram_page_options }}
+        if: \${{ inputs.inspect_instagram_page_options }}
         env:
-          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: |
-          python -m pip install "mcp>=1.26,<2"
-          python scripts/test_zapier_mcp.py --inspect-instagram-page-options
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-instagram-page-options
 
       - name: List connected Zapier accounts (read-only)
-        if: ${{ inputs.inspect_zapier_connections }}
+        if: \${{ inputs.inspect_zapier_connections }}
         env:
-          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: |
-          python -m pip install "mcp>=1.26,<2"
-          python scripts/test_zapier_mcp.py --inspect-connections
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-connections
+
+      - name: Inspect Zapier write tool schema (read-only)
+        if: \${{ inputs.inspect_zapier_write_schema }}
+        env:
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/publish_content.py --inspect-write-schema
 
       - name: Generate LinkedIn and Instagram content (generation only)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: \${{ secrets.GEMINI_MODEL }}
+          DRY_RUN: \${{ inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
             python scripts/generate_content.py --dry-run
@@ -106,17 +126,28 @@ jobs:
       - name: Run offline validation tests
         run: |
           cd scripts
-          python -m unittest -v test_generate_content.py test_publishing_ledger.py
+          python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py
 
       - name: Upload carousel images to Cloudinary
-        if: ${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
+        if: \${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
         env:
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          CLOUDINARY_CLOUD_NAME: \${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: \${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: \${{ secrets.CLOUDINARY_API_SECRET }}
         run: python scripts/upload_to_cloudinary.py
 
-      - name: Upload generated content and carousel as workflow artifact
+      - name: Validate publishing payloads without posting
+        if: \${{ inputs.upload_to_cloudinary && !inputs.dry_run && !inputs.publish_to_social }}
+        run: python scripts/publish_content.py --dry-run
+
+      - name: Publish LinkedIn update and Instagram carousel through Zapier
+        if: \${{ inputs.publish_to_social && !inputs.dry_run && inputs.upload_to_cloudinary }}
+        env:
+          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ALLOW_SOCIAL_PUBLISHING: "YES"
+        run: python scripts/publish_content.py --publish
+
+      - name: Upload generated content, publish results, and carousel as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: generated-social-content
