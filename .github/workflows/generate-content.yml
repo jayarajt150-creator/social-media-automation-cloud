@@ -1,4 +1,4 @@
-name: Generate Social Content (No Social Publishing)
+name: Generate and Publish Social Content
 
 on:
   workflow_dispatch:
@@ -13,6 +13,39 @@ on:
         required: true
         type: boolean
         default: false
+      publish_to_social:
+        description: "REAL publishing: send one LinkedIn update and one Instagram carousel"
+        required: true
+        type: boolean
+        default: false
+      inspect_zapier_write_schema:
+        description: "Inspect the Zapier write tool schema only; never publishes"
+        required: true
+        type: boolean
+        default: false
+      test_zapier_mcp:
+        description: "Inspect the exact LinkedIn and Instagram publishing action schemas (read-only)"
+        required: true
+        type: boolean
+        default: false
+      inspect_zapier_connections:
+        description: "List connected Zapier accounts using a read-only tool"
+        required: true
+        type: boolean
+        default: false
+      list_zapier_tools:
+        description: "List available Zapier MCP tools and descriptions (read-only)"
+        required: true
+        type: boolean
+        default: false
+      inspect_instagram_page_options:
+        description: "Resolve Instagram Page ID dropdown choices using read-only Zapier inspection"
+        required: true
+        type: boolean
+        default: false
+  schedule:
+    # 5:00 PM India Standard Time (11:30 UTC), Sunday / Tuesday / Thursday
+    - cron: "30 11 * * 0,2,4"
 
 permissions:
   contents: read
@@ -24,9 +57,9 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Check out feature branch
+      - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -39,13 +72,66 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Generate LinkedIn and Instagram content (generation only)
+      - name: Validate publishing switches
+        if: ${{ github.event_name == 'schedule' || inputs.publish_to_social }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          UPLOAD_TO_CLOUDINARY_INPUT: ${{ inputs.upload_to_cloudinary }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            DRY_RUN=false
+            UPLOAD_TO_CLOUDINARY=true
+          else
+            DRY_RUN="$DRY_RUN_INPUT"
+            UPLOAD_TO_CLOUDINARY="$UPLOAD_TO_CLOUDINARY_INPUT"
+          fi
+          if [ "$DRY_RUN" = "true" ] || [ "$UPLOAD_TO_CLOUDINARY" != "true" ]; then
+            echo "ERROR: real publishing requires dry_run=false and upload_to_cloudinary=true."
+            exit 1
+          fi
+          echo "Publishing configuration is valid."
+
+      - name: Discover available Zapier MCP tools (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.list_zapier_tools }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --list-tools
+
+      - name: Inspect Zapier publishing action schemas (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_zapier_mcp }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-schemas
+
+      - name: Inspect Instagram Page ID dropdown choices (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_instagram_page_options }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-instagram-page-options
+
+      - name: List connected Zapier accounts (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_zapier_connections }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/test_zapier_mcp.py --inspect-connections
+
+      - name: Inspect Zapier write tool schema (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_zapier_write_schema }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: python scripts/publish_content.py --inspect-write-schema
+
+      - name: Generate LinkedIn and Instagram content
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            python scripts/generate_content.py
+          elif [ "$DRY_RUN_INPUT" = "true" ]; then
             python scripts/generate_content.py --dry-run
           else
             python scripts/generate_content.py
@@ -54,20 +140,32 @@ jobs:
       - name: Run offline validation tests
         run: |
           cd scripts
-          python -m unittest -v test_generate_content.py
+          python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py
 
       - name: Upload carousel images to Cloudinary
-        if: ${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
+        if: ${{ github.event_name == 'schedule' || (inputs.upload_to_cloudinary && !inputs.dry_run) }}
         env:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
         run: python scripts/upload_to_cloudinary.py
 
-      - name: Upload generated content and carousel as workflow artifact
+      - name: Validate publishing payloads without posting
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_to_cloudinary && !inputs.dry_run && !inputs.publish_to_social }}
+        run: python scripts/publish_content.py --dry-run
+
+      - name: Publish LinkedIn update and Instagram carousel through Zapier
+        if: ${{ github.event_name == 'schedule' || (inputs.publish_to_social && !inputs.dry_run && inputs.upload_to_cloudinary) }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+          ALLOW_SOCIAL_PUBLISHING: "YES"
+        run: python scripts/publish_content.py --publish
+
+      - name: Upload generated content, publish results, and carousel as workflow artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: generated-social-content
           path: data/publishing/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
