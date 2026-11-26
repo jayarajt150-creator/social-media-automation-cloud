@@ -28,6 +28,11 @@ on:
         required: true
         type: boolean
         default: false
+      inspect_instagram_page_options:
+        description: "Resolve Instagram Page ID dropdown choices using read-only Zapier inspection"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,6 +74,14 @@ jobs:
         run: |
           python -m pip install "mcp>=1.26,<2"
           python scripts/test_zapier_mcp.py --inspect-schemas
+
+      - name: Inspect Instagram Page ID dropdown choices (read-only)
+        if: ${{ inputs.inspect_instagram_page_options }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: |
+          python -m pip install "mcp>=1.26,<2"
+          python scripts/test_zapier_mcp.py --inspect-instagram-page-options
 
       - name: List connected Zapier accounts (read-only)
         if: ${{ inputs.inspect_zapier_connections }}
