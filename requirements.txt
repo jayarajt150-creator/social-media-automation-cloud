@@ -1,0 +1,3 @@
+Pillow>=10.4,<13
+cloudinary>=1.41,<2
+mcp>=1.26,<2
