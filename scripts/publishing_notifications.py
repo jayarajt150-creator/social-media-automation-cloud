@@ -57,33 +57,73 @@ def extract_publication_metadata(response_text: str, platform: str) -> dict[str,
         raise ValueError(f"Unsupported platform: {platform}")
 
     documents = _json_documents(response_text)
-    nodes = [node for document in documents for node in _walk(document)]
-    id_keys = {"id", "post_id", "media_id", "share_id", "external_id", "urn"}
-    url_keys = {"permalink", "url", "post_url", "share_url", "link"}
+    all_nodes = [node for document in documents for node in _walk(document)]
+
+    # Zapier can wrap a provider response alongside request metadata. Prefer
+    # provider result containers so a request ID cannot be mistaken for a post ID.
+    result_nodes: list[dict[str, Any]] = []
+    for document in documents:
+        for node in _walk(document):
+            for key, value in node.items():
+                if str(key).lower() in {"results", "result", "data", "post", "media"}:
+                    result_nodes.extend(_walk(value))
+    nodes = result_nodes or all_nodes
+
+    explicit_id_keys = {"post_id", "media_id", "share_id", "external_id", "urn"}
     accepted_host = "linkedin.com" if platform == "linkedin" else "instagram.com"
 
+    def valid_permalink(value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        try:
+            parsed = urllib.parse.urlsplit(value)
+            host = (parsed.hostname or "").lower()
+            if (
+                parsed.scheme == "https"
+                and (host == accepted_host or host.endswith("." + accepted_host))
+                and parsed.username is None
+                and parsed.password is None
+            ):
+                return value
+        except ValueError:
+            return None
+        return None
+
     external_id = None
-    permalink = None
+    # Prefer explicitly typed provider post IDs before generic object IDs.
     for node in nodes:
         for key, value in node.items():
-            normalized_key = str(key).lower()
-            if external_id is None and normalized_key in id_keys and isinstance(value, (str, int)):
+            if str(key).lower() in explicit_id_keys and isinstance(value, (str, int)):
                 candidate_id = str(value).strip()
                 if candidate_id and len(candidate_id) <= 255:
                     external_id = candidate_id
-            if permalink is None and normalized_key in url_keys and isinstance(value, str):
-                try:
-                    parsed = urllib.parse.urlsplit(value)
-                    host = (parsed.hostname or "").lower()
-                    if (
-                        parsed.scheme == "https"
-                        and (host == accepted_host or host.endswith("." + accepted_host))
-                        and parsed.username is None
-                        and parsed.password is None
-                    ):
-                        permalink = value
-                except ValueError:
-                    continue
+                    break
+        if external_id:
+            break
+
+    # Generic "id" is accepted only from the provider result/data section.
+    if external_id is None:
+        for node in nodes:
+            value = node.get("id")
+            if isinstance(value, (str, int)):
+                candidate_id = str(value).strip()
+                if candidate_id and len(candidate_id) <= 255:
+                    external_id = candidate_id
+                    break
+
+    permalink = None
+    # Prefer explicitly named permalink fields over generic URLs.
+    for preferred_key in ("permalink", "post_url", "share_url", "link", "url"):
+        for node in nodes:
+            for key, value in node.items():
+                if str(key).lower() == preferred_key:
+                    permalink = valid_permalink(value)
+                    if permalink:
+                        break
+            if permalink:
+                break
+        if permalink:
+            break
 
     if external_id is None and platform == "linkedin" and permalink:
         match = re.search(r"(urn:li:(?:share|ugcPost):[A-Za-z0-9_-]+)", permalink)
