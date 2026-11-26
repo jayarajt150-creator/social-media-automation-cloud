@@ -1,25 +1,47 @@
-name: Daily Research (manual test)
+name: Daily Research
 
 on:
   workflow_dispatch:
+  schedule:
+    # 9:00 AM India Standard Time (03:30 UTC)
+    - cron: "30 3 * * *"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: daily-research
+  cancel-in-progress: false
 
 jobs:
-  research-check:
+  research:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Check research configuration
+      - name: Run daily trend research
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
         run: python scripts/research.py
+
+      - name: Save research cache and history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/research.json data/reports.md data/history.json
+          if git diff --cached --quiet; then
+            echo "No research changes to save."
+          else
+            git commit -m "Update daily trend research"
+            git push
+          fi
