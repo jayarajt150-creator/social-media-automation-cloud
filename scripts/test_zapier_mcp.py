@@ -53,22 +53,22 @@ async def main() -> int:
                     if tool_name not in tools_by_name:
                         print(f"ERROR: read-only {tool_name} tool is unavailable.")
                         return 1
-                    schema = getattr(tools_by_name[tool_name], "inputSchema", {}) or {}
-                    required = schema.get("required", [])
-                    if required:
-                        print(f"ERROR: {tool_name} requires arguments; refusing to guess: {required}")
-                        print(f"Input schema: {schema}")
-                        return 1
-                    print("Zapier MCP connected. Listing connections with a read-only tool.")
-                    result = await session.call_tool(tool_name, {})
-                    if getattr(result, "isError", False):
-                        print("Connection listing returned an error.")
-                        return 1
-                    for item in getattr(result, "content", []):
-                        if getattr(item, "type", None) == "text":
-                            print(item.text)
-                    if not getattr(result, "content", None):
-                        print("No connection data returned.")
+                    print("Zapier MCP connected. Listing LinkedIn and Instagram Business connections with a read-only tool.")
+                    selected_apis = ("LinkedInCLIAPI", "InstagramBusinessCLIAPI")
+                    for selected_api in selected_apis:
+                        print(f"\\n--- Connections for {selected_api} ---")
+                        result = await session.call_tool(
+                            tool_name,
+                            {"selected_api": selected_api},
+                        )
+                        if getattr(result, "isError", False):
+                            print(f"Connection listing returned an error for {selected_api}.")
+                            return 1
+                        for item in getattr(result, "content", []):
+                            if getattr(item, "type", None) == "text":
+                                print(item.text)
+                        if not getattr(result, "content", None):
+                            print(f"No connection data returned for {selected_api}.")
                     print("\\nRead-only connection listing complete. No publishing action was executed.")
                     return 0
 
