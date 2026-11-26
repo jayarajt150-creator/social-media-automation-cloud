@@ -1,4 +1,4 @@
-""""Read-only inspection of Zapier MCP tools and intended publishing actions.
+"""Read-only inspection of Zapier MCP tools and intended publishing actions.
 
 This script only lists tools, inspects schemas, or lists connections. It never
 enables an action, creates a Zap, or executes a write/publishing action.
