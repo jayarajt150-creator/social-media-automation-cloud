@@ -18,6 +18,11 @@ on:
         required: true
         type: boolean
         default: false
+      inspect_zapier_connections:
+        description: "List connected Zapier accounts using a read-only tool"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +56,14 @@ jobs:
         run: |
           python -m pip install "mcp>=1.26,<2"
           python scripts/test_zapier_mcp.py --inspect-schemas
+
+      - name: List connected Zapier accounts (read-only)
+        if: ${{ inputs.inspect_zapier_connections }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: |
+          python -m pip install "mcp>=1.26,<2"
+          python scripts/test_zapier_mcp.py --inspect-connections
 
       - name: Generate LinkedIn and Instagram content (generation only)
         env:
