@@ -43,7 +43,26 @@ try {
     }, null, 2));
   }
 
-  console.log("\\nSafety check: no publishing actions were executed.");
+  // Read-only discovery: inspect enabled apps, then search for the two target apps.
+  for (const [toolName, args] of [
+    ["inspect_zapier_actions", {}],
+    ["discover_zapier_actions", { app: "LinkedIn" }],
+    ["discover_zapier_actions", { app: "Instagram for Business" }],
+  ]) {
+    console.log(`\\n--- Read-only result: ${toolName} ${JSON.stringify(args)} ---`);
+    const response = await client.callTool({ name: toolName, arguments: args });
+    for (const item of (response.content ?? [])) {
+      if (item.type === "text") console.log(item.text);
+      else console.log(JSON.stringify({ type: item.type }));
+    }
+    if (response.isError) {
+      console.error(`Read-only call failed: ${toolName}`);
+      process.exitCode = 1;
+      break;
+    }
+  }
+
+  console.log("\\nSafety check: discovery only; no actions were enabled or executed.");
 } catch (error) {
   // Do not print request URLs or raw transport details: they may contain credentials.
   const message = String(error?.message ?? error)
