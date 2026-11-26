@@ -264,18 +264,6 @@ def main() -> int:
     print(f"Collected {len(candidates)} candidate links.")
     today = datetime.now(timezone.utc).date().isoformat()
 
-    # Persist source collection before calling Gemini, so a temporary model outage
-    # does not discard the research candidates.
-    CACHE.write_text(json.dumps({
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "date_utc": today,
-        "status": "collected_pending_analysis",
-        "model": model,
-        "candidate_count": len(candidates),
-        "topics": [],
-        "sources": candidates,
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
     models_to_try = [model]
     if fallback_model and fallback_model != model:
