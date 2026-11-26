@@ -6,6 +6,8 @@ integration. Use --dry-run for deterministic local rendering without API access.
 from __future__ import annotations
 import argparse, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import time
 from pathlib import Path
 from typing import Any
 from PIL import Image, ImageDraw, ImageFont
@@ -56,18 +58,72 @@ def build_prompt(topic: dict) -> str:
                           "instagram":{"caption":"string","hashtags":["string"],"slides":[{"headline":"string","body":"string"}]}}
     }, ensure_ascii=False)
 
+def _retry_after_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, min(float(value), 30.0))
+    except ValueError:
+        try:
+            retry_at = parsedate_to_datetime(value)
+            return max(0.0, min((retry_at - datetime.now(retry_at.tzinfo)).total_seconds(), 30.0))
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+
+def _gemini_error_message(exc: urllib.error.HTTPError, api_key: str) -> str:
+    """Extract only Google's short error message; never print headers or credentials."""
+    try:
+        payload = json.loads(exc.read().decode("utf-8", errors="replace"))
+        error = payload.get("error", {}) if isinstance(payload, dict) else {}
+        message = error.get("message", "") if isinstance(error, dict) else ""
+        status = error.get("status", "") if isinstance(error, dict) else ""
+        details = f": {message}" if isinstance(message, str) and message else ""
+        if isinstance(status, str) and status:
+            details += f" ({status})"
+    except (json.JSONDecodeError, UnicodeError):
+        details = ""
+    if api_key:
+        details = details.replace(api_key, "[REDACTED]")
+    return details[:600]
+
+
 def request_gemini(api_key: str, model: str, topic: dict) -> dict:
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
     body = {"contents":[{"role":"user","parts":[{"text":build_prompt(topic)}]}],
             "generationConfig":{"responseMimeType":"application/json","temperature":0.65,"maxOutputTokens":5000}}
     request = urllib.request.Request(endpoint, data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type":"application/json","x-goog-api-key":api_key}, method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response: result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Gemini API returned HTTP {exc.code}. Check model access and quota.") from exc
-    except (TimeoutError, urllib.error.URLError) as exc:
-        raise RuntimeError(f"Gemini request failed: {type(exc).__name__}.") from exc
+
+    retryable_statuses = {429, 500, 502, 503, 504}
+    max_attempts = 4
+    result = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            detail = _gemini_error_message(exc, api_key)
+            if exc.code not in retryable_statuses or attempt == max_attempts:
+                raise RuntimeError(
+                    f"Gemini API returned HTTP {exc.code}{detail}. "
+                    f"{'Retries exhausted.' if exc.code in retryable_statuses else 'Request was not retried.'}"
+                ) from exc
+            delay = _retry_after_seconds(exc.headers.get("Retry-After")) or float(2 ** attempt)
+            print(f"Gemini returned HTTP {exc.code}; retrying attempt {attempt + 1}/{max_attempts} in {delay:g}s.")
+            time.sleep(delay)
+        except (TimeoutError, urllib.error.URLError) as exc:
+            if attempt == max_attempts:
+                raise RuntimeError(
+                    f"Gemini network request failed after {max_attempts} attempts: {type(exc).__name__}."
+                ) from exc
+            delay = float(2 ** attempt)
+            print(f"Gemini network error ({type(exc).__name__}); retrying attempt {attempt + 1}/{max_attempts} in {delay:g}s.")
+            time.sleep(delay)
+
+    if result is None:
+        raise RuntimeError("Gemini request ended without a response.")
     parts = result.get("candidates",[{}])[0].get("content",{}).get("parts",[])
     raw = "".join(part.get("text","") for part in parts).strip()
     if not raw: raise ValueError("Gemini returned an empty response.")
