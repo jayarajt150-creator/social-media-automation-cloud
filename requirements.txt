@@ -1,1 +1,2 @@
 Pillow>=10.4,<13
+cloudinary>=1.41,<2
