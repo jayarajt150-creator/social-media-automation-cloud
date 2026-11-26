@@ -28,6 +28,6 @@ jobs:
 
       - name: Build and send daily platform status summary
         env:
-          PUBLISHING_ALERT_WEBHOOK_URL: \${{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}
-          GITHUB_RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
+          PUBLISHING_ALERT_WEBHOOK_URL: ${{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python scripts/publishing_notifications.py --daily-summary
