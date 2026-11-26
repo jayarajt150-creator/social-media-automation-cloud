@@ -23,6 +23,11 @@ on:
         required: true
         type: boolean
         default: false
+      list_zapier_tools:
+        description: "List available Zapier MCP tools and descriptions (read-only)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +53,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+
+      - name: Discover available Zapier MCP tools (read-only)
+        if: ${{ inputs.list_zapier_tools }}
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: |
+          python -m pip install "mcp>=1.26,<2"
+          python scripts/test_zapier_mcp.py --list-tools
 
       - name: Inspect Zapier publishing action schemas (read-only)
         if: ${{ inputs.test_zapier_mcp }}
