@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publishing_ledger import (
-    claim_platform, content_fingerprint, empty_ledger, load_ledger,
+    LEDGER_PATH, claim_platform, content_fingerprint, empty_ledger, load_ledger,
     publish_readiness, record_outcome, save_ledger,
 )
 
@@ -27,6 +27,19 @@ def sample_package():
 
 
 class PublishingLedgerTests(unittest.TestCase):
+    def test_verified_first_live_posts_are_seeded(self):
+        ledger = load_ledger(LEDGER_PATH)
+        linkedin_hash = "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf"
+        instagram_hash = "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e"
+        self.assertEqual(
+            ledger["items"][linkedin_hash]["platforms"]["linkedin"]["status"],
+            "succeeded",
+        )
+        self.assertEqual(
+            ledger["items"][instagram_hash]["platforms"]["instagram"]["status"],
+            "succeeded",
+        )
+
     def test_fingerprint_is_stable(self):
         package = sample_package()
         self.assertEqual(content_fingerprint(package), content_fingerprint(package))
