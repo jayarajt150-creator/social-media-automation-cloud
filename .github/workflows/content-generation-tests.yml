@@ -17,7 +17,12 @@ on:
     paths:
       - "scripts/generate_content.py"
       - "scripts/research.py"
+      - "scripts/publish_content.py"
+      - "scripts/publishing_ledger.py"
       - "scripts/test_generate_content.py"
+      - "scripts/test_publish_content.py"
+      - "scripts/test_publishing_ledger.py"
+      - ".github/workflows/generate-content.yml"
       - ".github/workflows/content-generation-tests.yml"
 
 permissions:
