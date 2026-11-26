@@ -137,6 +137,27 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertEqual(payload["content"], "Status message")
         self.assertEqual(payload["event"], "publishing_daily_summary")
 
+    def test_webhook_selects_slack_and_discord_payload_shapes(self):
+        class FakeResponse:
+            status = 204
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        cases = (
+            ("https://hooks.slack.com/services/test", "text"),
+            ("https://discord.com/api/webhooks/test", "content"),
+        )
+        for url, expected_key in cases:
+            with self.subTest(url=url), patch(
+                "publishing_notifications.urllib.request.urlopen",
+                return_value=FakeResponse(),
+            ) as mocked:
+                self.assertTrue(send_webhook("Platform alert", event="publishing_failure", webhook_url=url))
+                payload = json.loads(mocked.call_args.args[0].data.decode("utf-8"))
+                self.assertEqual(payload, {expected_key: "Platform alert"})
+
     def test_webhook_requires_https(self):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             send_webhook("Status", event="test", webhook_url="http://example.test/hook")
