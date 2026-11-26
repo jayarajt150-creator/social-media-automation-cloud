@@ -1,0 +1,216 @@
+"""Generate LinkedIn copy and a six-slide Instagram carousel.
+
+This module only generates local files. It has no social publishing or Cloudinary
+integration. Use --dry-run for deterministic local rendering without API access.
+"""
+from __future__ import annotations
+import argparse, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+RESEARCH_FILE = ROOT / "data" / "research.json"
+PUBLISHING_DIR = ROOT / "data" / "publishing"
+CONTENT_FILE = PUBLISHING_DIR / "latest_content.json"
+CONTENT_HISTORY_FILE = PUBLISHING_DIR / "content_history.json"
+CAROUSEL_DIR = PUBLISHING_DIR / "carousel"
+WIDTH, HEIGHT = 1080, 1350
+BG, INK, MUTED, ACCENT, ACCENT_PALE, WHITE = "#F5F4EF", "#17252D", "#64727A", "#167D78", "#DDECE8", "#FFFFFF"
+
+def load_json(path: Path, default: Any) -> Any:
+    if not path.exists(): return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def save_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+def select_topic(research: dict, history: list[dict]) -> dict:
+    topics = research.get("topics", [])
+    if not isinstance(topics, list) or not topics: raise ValueError("data/research.json contains no analyzed topics.")
+    if research.get("status") != "complete": raise ValueError("Research status is not complete; refusing to generate from partial research.")
+    used = {str(item.get("topic_title", "")).strip().casefold() for item in history}
+    for topic in topics:
+        title = str(topic.get("title", "")).strip()
+        if title and title.casefold() not in used: return topic
+    raise ValueError("All current research topics have already been used for content generation.")
+
+def build_prompt(topic: dict) -> str:
+    return json.dumps({
+        "task": "Create a high-quality social content package for a digital marketer.",
+        "source_topic": topic,
+        "audience": "business owners, marketers, and curious professionals",
+        "voice": "clear, insightful, practical, confident, human, never clickbait",
+        "requirements": [
+            "Use only facts and claims supported by the supplied topic. Do not invent statistics, quotes, or case studies.",
+            "LinkedIn: create a strong first-line hook, useful short paragraphs, practical insight, a natural discussion CTA, and 3-5 relevant hashtags.",
+            "Instagram: create a concise caption and 3-5 relevant hashtags.",
+            "Instagram carousel must contain exactly six slides, with a clear narrative: hook, context/problem, insight, practical steps, takeaway, engagement CTA.",
+            "Each slide headline must be concise (ideally under 9 words); body must be readable and specific (ideally 20-35 words).",
+            "Avoid repeating the same sentence across slides. Do not include markdown, emoji overload, or fabricated claims.",
+            "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, body, cta, hashtags. instagram keys: caption, hashtags, slides. Each slide has headline and body."
+        ],
+        "output_schema": {"linkedin":{"hook":"string","body":"string","cta":"string","hashtags":["string"]},
+                          "instagram":{"caption":"string","hashtags":["string"],"slides":[{"headline":"string","body":"string"}]}}
+    }, ensure_ascii=False)
+
+def request_gemini(api_key: str, model: str, topic: dict) -> dict:
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
+    body = {"contents":[{"role":"user","parts":[{"text":build_prompt(topic)}]}],
+            "generationConfig":{"responseMimeType":"application/json","temperature":0.65,"maxOutputTokens":5000}}
+    request = urllib.request.Request(endpoint, data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type":"application/json","x-goog-api-key":api_key}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response: result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Gemini API returned HTTP {exc.code}. Check model access and quota.") from exc
+    except (TimeoutError, urllib.error.URLError) as exc:
+        raise RuntimeError(f"Gemini request failed: {type(exc).__name__}.") from exc
+    parts = result.get("candidates",[{}])[0].get("content",{}).get("parts",[])
+    raw = "".join(part.get("text","") for part in parts).strip()
+    if not raw: raise ValueError("Gemini returned an empty response.")
+    try: return json.loads(raw)
+    except json.JSONDecodeError as exc: raise ValueError("Gemini did not return valid JSON.") from exc
+
+def clean_text(value: Any, field: str) -> str:
+    if not isinstance(value,str) or not value.strip(): raise ValueError(f"Generated field '{field}' must be a non-empty string.")
+    return value.strip()
+
+def normalize_hashtags(value: Any) -> list[str]:
+    if not isinstance(value,list): raise ValueError("Hashtags must be a list.")
+    tags=[]
+    for item in value[:5]:
+        if isinstance(item,str) and item.strip():
+            tag=re.sub(r"[^A-Za-z0-9_]","",item.strip().lstrip("#"))
+            if tag: tags.append("#"+tag)
+    return tags
+
+def validate_content(content: dict) -> dict:
+    if not isinstance(content,dict): raise ValueError("Generated content must be a JSON object.")
+    linkedin, instagram = content.get("linkedin"), content.get("instagram")
+    if not isinstance(linkedin,dict) or not isinstance(instagram,dict):
+        raise ValueError("Generated content must include linkedin and instagram objects.")
+    normalized_linkedin={"hook":clean_text(linkedin.get("hook"),"linkedin.hook"),
+        "body":clean_text(linkedin.get("body"),"linkedin.body"),
+        "cta":clean_text(linkedin.get("cta"),"linkedin.cta"),
+        "hashtags":normalize_hashtags(linkedin.get("hashtags"))}
+    slides=instagram.get("slides")
+    if not isinstance(slides,list) or len(slides)!=6: raise ValueError("Instagram carousel must contain exactly six slides.")
+    normalized_slides=[]
+    for index,slide in enumerate(slides,1):
+        if not isinstance(slide,dict): raise ValueError(f"Instagram slide {index} must be an object.")
+        normalized_slides.append({"headline":clean_text(slide.get("headline"),f"instagram.slides[{index}].headline"),
+                                  "body":clean_text(slide.get("body"),f"instagram.slides[{index}].body")})
+    return {"linkedin":normalized_linkedin,"instagram":{"caption":clean_text(instagram.get("caption"),"instagram.caption"),
+            "hashtags":normalize_hashtags(instagram.get("hashtags")),"slides":normalized_slides}}
+
+def font(size: int, bold: bool=False):
+    candidates=(["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf","/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
+        if bold else ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"])
+    for candidate in candidates:
+        if Path(candidate).exists(): return ImageFont.truetype(candidate,size=size)
+    return ImageFont.load_default()
+
+def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]:
+    words=value.split(); lines=[]; current=""
+    for word in words:
+        candidate=f"{current} {word}".strip()
+        if current and draw.textbbox((0,0),candidate,font=selected_font)[2]>max_width:
+            lines.append(current); current=word
+        else: current=candidate
+    if current: lines.append(current)
+    return lines
+
+def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
+                 max_width: int, line_gap: int=18, max_lines: int|None=None) -> int:
+    x,y=xy; lines=wrap_by_pixels(draw,value,selected_font,max_width)
+    if max_lines is not None and len(lines)>max_lines:
+        lines=lines[:max_lines]; last=lines[-1]
+        while last and draw.textbbox((0,0),last+"…",font=selected_font)[2]>max_width: last=last[:-1]
+        lines[-1]=last.rstrip()+"…"
+    bbox=selected_font.getbbox("Ag"); line_height=bbox[3]-bbox[1]+line_gap
+    for line in lines:
+        draw.text((x,y),line,font=selected_font,fill=fill); y+=line_height
+    return y
+
+def render_slide(slide: dict, index: int, topic_title: str, output: Path) -> None:
+    image=Image.new("RGB",(WIDTH,HEIGHT),BG); draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle((68,68,1012,1282),radius=34,outline="#D8DDD8",width=2)
+    draw.rounded_rectangle((104,112,220,126),radius=7,fill=ACCENT)
+    draw.text((104,164),"FIELD NOTES  /  DIGITAL MARKETING",font=font(23,True),fill=MUTED)
+    draw.text((104,224),f"{index:02d}  /  06",font=font(25,True),fill=ACCENT)
+    if index==1:
+        draw.rounded_rectangle((104,320,976,1110),radius=30,fill=INK)
+        draw.ellipse((780,360,1040,620),fill=ACCENT); draw.ellipse((858,438,970,550),fill=ACCENT_PALE)
+        headline_font=font(66,True); body_font=font(31)
+        y=draw_wrapped(draw,slide["headline"],(158,470),headline_font,WHITE,710,16,5)
+        draw_wrapped(draw,slide["body"],(160,max(y+35,780)),body_font,"#DDE5E5",690,16,6)
+    else:
+        draw.rounded_rectangle((104,330,976,1110),radius=30,fill=WHITE)
+        draw.text((154,390),"THE BIG IDEA",font=font(22,True),fill=ACCENT)
+        headline_font=font(57,True); body_font=font(34)
+        y=draw_wrapped(draw,slide["headline"],(154,470),headline_font,INK,760,15,5)
+        draw.rounded_rectangle((154,y+30,254,y+40),radius=5,fill=ACCENT)
+        draw_wrapped(draw,slide["body"],(154,y+95),body_font,MUTED,760,20,9)
+    draw.text((104,1184),"IDEAS THAT MOVE BUSINESS FORWARD",font=font(20,True),fill=MUTED)
+    draw.text((902,1180),"J",font=font(34,True),fill=ACCENT)
+    output.parent.mkdir(parents=True,exist_ok=True); image.save(output,format="PNG",optimize=True)
+
+def render_carousel(slides: list[dict], topic_title: str) -> list[str]:
+    CAROUSEL_DIR.mkdir(parents=True,exist_ok=True); paths=[]
+    for index,slide in enumerate(slides,1):
+        path=CAROUSEL_DIR/f"slide_{index:02d}.png"
+        render_slide(slide,index,topic_title,path); paths.append(str(path.relative_to(ROOT)))
+    return paths
+
+def demo_content(topic: dict) -> dict:
+    title=topic.get("title","A better way to think about digital marketing")
+    angle=topic.get("suggested_angle","Focus on useful strategy rather than output volume.")
+    hook=topic.get("hook","More content does not automatically create more impact.")
+    takeaways=topic.get("key_takeaways",[])
+    point1=takeaways[0] if len(takeaways)>0 else angle
+    point2=takeaways[1] if len(takeaways)>1 else "A clear point of view makes information more useful."
+    point3=takeaways[2] if len(takeaways)>2 else "Consistency matters when supported by a clear strategy."
+    return {"linkedin":{"hook":hook,"body":f"{angle}\n\n{point1}\n\n{point2}\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
+            "cta":"What would you add to this perspective?","hashtags":["DigitalMarketing","MarketingStrategy","BusinessGrowth"]},
+        "instagram":{"caption":f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
+            "hashtags":["DigitalMarketing","MarketingTips","BusinessStrategy"],
+            "slides":[{"headline":title,"body":hook},{"headline":"The real challenge","body":point1},
+                {"headline":"Look beyond volume","body":point2},{"headline":"Make it practical","body":point3},
+                {"headline":"The takeaway","body":angle},{"headline":"Your turn","body":"What is one change you will make to your approach? Share your answer and keep the conversation going."}]}}
+
+def main() -> int:
+    parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a six-slide Instagram carousel.")
+    parser.add_argument("--dry-run",action="store_true",help="Use deterministic sample copy; do not call Gemini.")
+    args=parser.parse_args()
+    research=load_json(RESEARCH_FILE,{}); history=load_json(CONTENT_HISTORY_FILE,[])
+    if not isinstance(history,list): raise ValueError("Publishing content history must be a JSON array.")
+    topic=select_topic(research,history)
+    if args.dry_run: generated=demo_content(topic); model_used="deterministic-dry-run"
+    else:
+        api_key=os.getenv("GEMINI_API_KEY","").strip(); model=os.getenv("GEMINI_MODEL","").strip()
+        if not api_key or not model: raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
+        generated=request_gemini(api_key,model,topic); model_used=model
+    content=validate_content(generated); slides=content["instagram"]["slides"]
+    image_paths=render_carousel(slides,topic.get("title",""))
+    package={"generated_at":datetime.now(timezone.utc).isoformat(),"status":"generated_not_published",
+        "publishing_enabled":False,"source_topic":topic,"model":model_used,"linkedin":content["linkedin"],
+        "instagram":{"caption":content["instagram"]["caption"],"hashtags":content["instagram"]["hashtags"],
+            "slides":slides,"image_paths":image_paths,"image_dimensions":f"{WIDTH}x{HEIGHT}"},
+        "safety":{"published":False,"cloudinary_uploaded":False,
+            "note":"Generation only. No social publishing or image upload is performed by this script."}}
+    save_json(CONTENT_FILE,package)
+    history.append({"generated_at":package["generated_at"],"topic_title":topic.get("title",""),"status":"generated_not_published"})
+    save_json(CONTENT_HISTORY_FILE,history[-300:])
+    print("Content generation completed."); print(f"Topic: {topic.get('title','')}")
+    print("LinkedIn post: generated"); print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")
+    print(f"Package: {CONTENT_FILE.relative_to(ROOT)}")
+    print("Safety: no Cloudinary upload and no social publishing occurred.")
+    return 0
+
+if __name__=="__main__":
+    try: sys.exit(main())
+    except Exception as exc:
+        print(f"Content generation failed: {type(exc).__name__}: {exc}"); sys.exit(1)
