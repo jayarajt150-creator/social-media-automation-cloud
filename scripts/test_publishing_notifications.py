@@ -39,6 +39,14 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertEqual(metadata["external_id"], "18065989619557253")
         self.assertIsNone(metadata["permalink"])
 
+    def test_prefers_provider_post_id_over_outer_zapier_request_id(self):
+        response = (
+            '{"request":{"id":"zapier-request-123"},'
+            '"results":[{"id":"instagram-media-456"}]}'
+        )
+        metadata = extract_publication_metadata(response, "instagram")
+        self.assertEqual(metadata["external_id"], "instagram-media-456")
+
     def test_rejects_unrelated_urls_as_post_permalinks(self):
         metadata = extract_publication_metadata(
             '{"results":[{"id":"123","url":"https://example.com/not-the-post"}]}',
@@ -161,6 +169,13 @@ class PublishingNotificationTests(unittest.TestCase):
     def test_webhook_requires_https(self):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             send_webhook("Status", event="test", webhook_url="http://example.test/hook")
+
+    def test_daily_workflow_uses_real_github_expression_markers(self):
+        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publishing-summary.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertNotIn("\\" + "$" + "{{", workflow)
+        self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
+        self.assertIn("$" + "{{ github.run_id }}", workflow)
 
     def test_step_summary_writes_markdown_to_github_path(self):
         with tempfile.TemporaryDirectory() as directory:
