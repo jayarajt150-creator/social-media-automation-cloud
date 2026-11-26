@@ -71,15 +71,24 @@ class PublishContentTests(unittest.TestCase):
         schema = {
             "type": "object",
             "properties": {
+                "selected_api": {"type": "string"},
+                "action": {"type": "string"},
                 "tool_name": {"type": "string"},
                 "params": {"type": "object"},
                 "connection_id": {"type": "string"},
             },
-            "required": ["tool_name", "params", "connection_id"],
+            "required": ["selected_api", "action"],
         }
         args = make_write_arguments(
-            schema, "linkedin_create_share_update", {"comment": "test"}, "connection-123"
+            schema,
+            "LinkedInCLIAPI",
+            "share",
+            "linkedin_create_share_update",
+            {"comment": "test"},
+            "connection-123",
         )
+        self.assertEqual(args["selected_api"], "LinkedInCLIAPI")
+        self.assertEqual(args["action"], "share")
         self.assertEqual(args["tool_name"], "linkedin_create_share_update")
         self.assertEqual(args["params"], {"comment": "test"})
         self.assertEqual(args["connection_id"], "connection-123")
