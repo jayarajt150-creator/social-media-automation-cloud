@@ -145,6 +145,7 @@ def record_outcome(
     status: str,
     *,
     external_id: str | None = None,
+    permalink: str | None = None,
     error: str | None = None,
 ) -> None:
     if platform not in PLATFORMS:
@@ -162,6 +163,7 @@ def record_outcome(
         "finished_at": utc_now(),
         "updated_at": utc_now(),
         "external_id": external_id,
+        "permalink": permalink,
         "error": (error or "")[:1000] or None,
     })
 

@@ -22,6 +22,7 @@ from publishing_ledger import (
     record_outcome,
     save_ledger,
 )
+from publishing_notifications import extract_publication_metadata
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -318,6 +319,7 @@ async def publish_package(package: dict[str, Any]) -> int:
                             ),
                         )
                         response_text = _result_text(result)
+                        response_metadata = extract_publication_metadata(response_text, platform)
                     except Exception as exc:
                         # The provider may have completed the post before a timeout or
                         # connection error reached this runner. Unknown must block retries.
@@ -343,39 +345,86 @@ async def publish_package(package: dict[str, Any]) -> int:
                             f"{platform} result is unknown; duplicate protection has blocked an automatic retry."
                         ) from exc
 
-                    if getattr(result, "isError", False):
-                        # An MCP/provider error does not prove that no post was created.
+                    if getattr(result, "isError", False) or response_metadata["provider_error"]:
+                        # A provider error is not proof that no post was created.
+                        error_detail = response_text or "Zapier returned an MCP/provider action error."
                         record_outcome(
-                            ledger, fingerprint, platform, "unknown",
-                            error=response_text or "Zapier returned an MCP action error.",
+                            ledger,
+                            fingerprint,
+                            platform,
+                            "unknown",
+                            external_id=response_metadata["external_id"],
+                            permalink=response_metadata["permalink"],
+                            error=error_detail,
                         )
                         persist_ledger_checkpoint(ledger)
                         package["publish_results"][platform] = {
                             "status": "unknown",
+                            "external_id": response_metadata["external_id"],
+                            "permalink": response_metadata["permalink"],
                             "response": response_text,
                         }
                         PACKAGE_FILE.write_text(
                             json.dumps(package, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8",
                         )
-                        print(f"{platform}: Zapier returned an action error; outcome marked unknown.")
+                        print(f"{platform}: provider returned an error; outcome marked unknown.")
                         print(response_text or "(No error details returned.)")
                         return 1
 
-                    # A no-error Zapier response means submitted, not independently
-                    # verified as live on the social platform.
-                    record_outcome(ledger, fingerprint, platform, "submitted")
+                    # Require a provider-issued post ID or platform permalink.
+                    # A transport-level success without either is not enough evidence.
+                    external_id = response_metadata["external_id"]
+                    permalink = response_metadata["permalink"]
+                    if not external_id and not permalink:
+                        error_detail = (
+                            "Zapier returned no recognizable platform post ID or permalink. "
+                            "The outcome is unknown; duplicate protection will block retries."
+                        )
+                        record_outcome(
+                            ledger, fingerprint, platform, "unknown",
+                            error=error_detail,
+                        )
+                        persist_ledger_checkpoint(ledger)
+                        package["publish_results"][platform] = {
+                            "status": "unknown",
+                            "response": response_text,
+                            "error": error_detail,
+                        }
+                        PACKAGE_FILE.write_text(
+                            json.dumps(package, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                        print(f"{platform}: no post ID or permalink returned; outcome marked unknown.")
+                        return 1
+
+                    # A provider-issued ID/permalink confirms the API response was
+                    # accepted, but is not independent proof of public visibility.
+                    record_outcome(
+                        ledger,
+                        fingerprint,
+                        platform,
+                        "submitted",
+                        external_id=external_id,
+                        permalink=permalink,
+                    )
                     persist_ledger_checkpoint(ledger)
                     submitted_platforms.append(platform)
                     package["publish_results"][platform] = {
-                        "status": "submitted_to_zapier",
+                        "status": "submitted",
+                        "external_id": external_id,
+                        "permalink": permalink,
                         "response": response_text,
                     }
                     PACKAGE_FILE.write_text(
                         json.dumps(package, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8",
                     )
-                    print(f"{platform}: Zapier action returned without an MCP error.")
+                    print(
+                        f"{platform}: platform response received "
+                        f"(post ID: {external_id or 'not returned'}; "
+                        f"permalink: {permalink or 'not returned'})."
+                    )
                     print(response_text or "(Zapier returned no textual result.)")
 
         if not submitted_platforms:
@@ -390,18 +439,19 @@ async def publish_package(package: dict[str, Any]) -> int:
             print("No provider requests were sent. Duplicate protection blocked both platforms.")
             return 0
 
-        package["status"] = "submitted_to_zapier"
+        package["status"] = "platform_response_received"
         package["publishing_enabled"] = True
         package["safety"]["published"] = False
         note = (
-            "Zapier returned without MCP errors for the submitted platform actions. Verify each post "
-            "on its platform. The durable ledger blocks duplicate content and uncertain retries."
+            "The publishing actions returned platform post identifiers or permalinks. This confirms "
+            "provider acceptance, not independent proof of public visibility. Check the recorded "
+            "platform links before treating a post as independently verified."
         )
         if blocked_platforms:
             note += " Duplicate content was skipped for: " + ", ".join(blocked_platforms) + "."
         package["safety"]["note"] = note
         PACKAGE_FILE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print("Both platform actions were submitted to Zapier. Duplicate-protection checkpoints are saved to main.")
+        print("Platform responses were received. Post IDs and returned permalinks were saved to the publishing ledger.")
         return 0
     except Exception as exc:
         print(f"Publishing stopped: {type(exc).__name__}: {str(exc)[:1000]}")

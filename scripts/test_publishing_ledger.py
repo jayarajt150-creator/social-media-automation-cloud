@@ -85,7 +85,14 @@ class PublishingLedgerTests(unittest.TestCase):
         fingerprint = claim_platform(ledger, package, "linkedin")
         with self.assertRaises(RuntimeError):
             claim_platform(ledger, package, "linkedin")
-        record_outcome(ledger, fingerprint, "linkedin", "succeeded", external_id="post-123")
+        record_outcome(
+            ledger, fingerprint, "linkedin", "succeeded",
+            external_id="post-123",
+            permalink="https://www.linkedin.com/feed/update/post-123/",
+        )
+        saved_state = ledger["items"][fingerprint]["platforms"]["linkedin"]
+        self.assertEqual(saved_state["external_id"], "post-123")
+        self.assertEqual(saved_state["permalink"], "https://www.linkedin.com/feed/update/post-123/")
         with self.assertRaises(RuntimeError):
             claim_platform(ledger, package, "linkedin")
 
