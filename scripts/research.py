@@ -104,6 +104,12 @@ def load_history() -> list[dict]:
         return []
 
 
+class GeminiHTTPError(RuntimeError):
+    def __init__(self, status: int, detail: str):
+        self.status = status
+        super().__init__(f"Gemini API HTTP {status}: {detail}")
+
+
 def gemini_research(api_key: str, model: str, candidates: list[dict], history: list[dict]) -> dict:
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
     prompt = {
@@ -129,12 +135,28 @@ def gemini_research(api_key: str, model: str, candidates: list[dict], history: l
         headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as response:
-            result = json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1200]
-        raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail}") from exc
+    retryable_statuses = {408, 429, 500, 502, 503, 504}
+    result = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as response:
+                result = json.loads(response.read())
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            if exc.code not in retryable_statuses or attempt == 2:
+                raise GeminiHTTPError(exc.code, detail) from exc
+            delay = 2 ** (attempt + 1)
+            print(f"Gemini {model} returned HTTP {exc.code}; retrying in {delay}s (attempt {attempt + 2}/3).")
+            time.sleep(delay)
+        except (TimeoutError, urllib.error.URLError) as exc:
+            if attempt == 2:
+                raise RuntimeError(f"Gemini {model} request timed out or failed: {exc}") from exc
+            delay = 2 ** (attempt + 1)
+            print(f"Gemini {model} network/timeout error; retrying in {delay}s (attempt {attempt + 2}/3).")
+            time.sleep(delay)
+    if result is None:
+        raise RuntimeError(f"Gemini {model} failed without returning a response.")
     parts = result.get("candidates", [{}])[0].get("content", {}).get("parts", [])
     text = "".join(p.get("text", "") for p in parts).strip()
     if not text:
@@ -170,13 +192,53 @@ def main() -> int:
     if not candidates:
         raise RuntimeError("No source results were collected. RSS/API sources may be temporarily unavailable.")
 
-    print(f"Collected {len(candidates)} candidate links. Requesting Gemini analysis.")
-    analysis = gemini_research(api_key, model, candidates, history)
+    print(f"Collected {len(candidates)} candidate links.")
     today = datetime.now(timezone.utc).date().isoformat()
+
+    # Persist source collection before calling Gemini, so a temporary model outage
+    # does not discard the research candidates.
+    CACHE.write_text(json.dumps({
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "date_utc": today,
+        "status": "collected_pending_analysis",
+        "model": model,
+        "candidate_count": len(candidates),
+        "topics": [],
+        "sources": candidates,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+    models_to_try = [model]
+    if fallback_model and fallback_model != model:
+        models_to_try.append(fallback_model)
+
+    analysis = None
+    last_error = None
+    for selected_model in models_to_try:
+        print(f"Requesting Gemini analysis with {selected_model}.")
+        try:
+            analysis = gemini_research(api_key, selected_model, candidates, history)
+            model = selected_model
+            break
+        except GeminiHTTPError as exc:
+            last_error = exc
+            if exc.status not in {408, 429, 500, 502, 503, 504}:
+                raise
+            print(f"Primary/fallback model {selected_model} remained unavailable after retries: {exc}")
+        except (RuntimeError, TimeoutError, urllib.error.URLError) as exc:
+            last_error = exc
+            print(f"Model {selected_model} failed: {exc}")
+
+    if analysis is None:
+        raise RuntimeError(
+            f"All configured Gemini models failed. Candidate links are saved in data/research.json. Last error: {last_error}"
+        )
+
     topics = analysis["topics"][:3]
     cache = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "date_utc": today,
+        "status": "complete",
         "model": model,
         "candidate_count": len(candidates),
         "topics": topics,
