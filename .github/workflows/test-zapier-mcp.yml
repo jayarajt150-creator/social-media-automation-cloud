@@ -1,0 +1,32 @@
+name: Test Zapier MCP Connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zapier-mcp-connection-test
+  cancel-in-progress: false
+
+jobs:
+  connection-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install MCP client
+        run: npm install --no-save --no-package-lock @modelcontextprotocol/sdk@^1 zod
+
+      - name: Test Zapier MCP connection (read-only)
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: node scripts/test_zapier_mcp.mjs
