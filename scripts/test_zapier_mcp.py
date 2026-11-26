@@ -1,11 +1,13 @@
-"""Read-only connectivity test for Zapier MCP.
+"""Read-only Zapier MCP inspection.
 
-This script initializes an MCP session and lists available tool names.
-It never calls tools/call and never prints credentials or tool arguments.
+Initializes the MCP session, lists available tool names, and prints schemas for
+specific read-only discovery tools. It never invokes any Zapier tool.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
+import json
 import os
 import sys
 
@@ -13,9 +15,22 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
+SCHEMA_TARGETS = {
+    "list_zapier_connections",
+    "discover_zapier_actions",
+    "inspect_zapier_actions",
+}
 
 
 async def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--inspect-schemas",
+        action="store_true",
+        help="Print schemas for the approved read-only inspection tools.",
+    )
+    args = parser.parse_args()
+
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
     if not token:
         print("ERROR: ZAPIER_MCP_TOKEN is not configured.")
@@ -30,15 +45,27 @@ async def main() -> int:
                 await session.initialize()
                 result = await session.list_tools()
 
-        names = sorted(tool.name for tool in result.tools)
+        tools_by_name = {tool.name: tool for tool in result.tools}
+        names = sorted(tools_by_name)
         print(f"Zapier MCP connection successful. Tools discovered: {len(names)}")
         for name in names:
             print(f"- {name}")
-        print("Read-only check complete. No Zapier tools were executed.")
+
+        if args.inspect_schemas:
+            print("\\nApproved read-only tool input schemas:")
+            for name in sorted(SCHEMA_TARGETS):
+                tool = tools_by_name.get(name)
+                if tool is None:
+                    print(f"\\n{name}: NOT AVAILABLE")
+                    continue
+                print(f"\\n{name}:")
+                print(json.dumps(tool.inputSchema, indent=2, sort_keys=True))
+
+        print("\\nSchema inspection complete. No Zapier tools were executed.")
         return 0
     except Exception as exc:
         # Avoid printing exception details because they may contain request metadata.
-        print(f"ERROR: Zapier MCP connection/discovery failed ({type(exc).__name__}).")
+        print(f"ERROR: Zapier MCP connection/inspection failed ({type(exc).__name__}).")
         return 1
 
 
