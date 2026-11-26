@@ -181,10 +181,18 @@ def load_history() -> list[dict]:
 
 def is_valid_http_url(value: object) -> bool:
     """Accept only absolute HTTP(S) URLs without embedded credentials or whitespace."""
-    if not isinstance(value, str) or not value or len(value) > 2048 or value != value.strip():
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > 2048
+        or value != value.strip()
+        or any(character.isspace() for character in value)
+    ):
         return False
     try:
         parsed = urllib.parse.urlsplit(value)
+        # Accessing .port also validates malformed/out-of-range port values.
+        _ = parsed.port
         return (
             parsed.scheme.lower() in {"http", "https"}
             and bool(parsed.hostname)
