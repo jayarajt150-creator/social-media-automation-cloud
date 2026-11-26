@@ -52,7 +52,7 @@ try {
   // Do not print request URLs or raw transport details: they may contain credentials.
   const message = String(error?.message ?? error)
     .split(token).join("[REDACTED]")
-    .replace(/https:\\/\\/mcp\\.zapier\\.com\\/[^\\s]*/g, "[Zapier MCP endpoint redacted]");
+    .replaceAll("https://mcp.zapier.com/", "[Zapier MCP endpoint redacted]/");
   console.error("Zapier MCP inspection failed:", message);
   process.exitCode = 1;
 } finally {
