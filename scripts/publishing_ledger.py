@@ -27,15 +27,17 @@ def _canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
-def content_fingerprint(package: dict[str, Any]) -> str:
-    """Hash post copy and slide content, excluding volatile upload URLs and timestamps."""
+def content_fingerprint(package: dict[str, Any], platform: str | None = None) -> str:
+    """Hash one platform's copy, excluding run timestamps and volatile Cloudinary URLs."""
     linkedin = package.get("linkedin")
     instagram = package.get("instagram")
     if not isinstance(linkedin, dict) or not isinstance(instagram, dict):
         raise ValueError("Content package must include LinkedIn and Instagram objects.")
+    if platform not in (None, *PLATFORMS):
+        raise ValueError(f"Unsupported platform: {platform}")
 
-    # Cloudinary URLs contain per-run identifiers. Including them would make an
-    # identical carousel look new after a retry, so fingerprint only the content.
+    # Cloudinary URLs contain per-run identifiers. Excluding them ensures that
+    # re-uploading identical slide content cannot bypass duplicate protection.
     linkedin_payload = {
         "hook": linkedin.get("hook"),
         "body": linkedin.get("body"),
@@ -47,7 +49,12 @@ def content_fingerprint(package: dict[str, Any]) -> str:
         "hashtags": instagram.get("hashtags"),
         "slides": instagram.get("slides"),
     }
-    payload = {"linkedin": linkedin_payload, "instagram": instagram_payload}
+    if platform == "linkedin":
+        payload = {"platform": "linkedin", "content": linkedin_payload}
+    elif platform == "instagram":
+        payload = {"platform": "instagram", "content": instagram_payload}
+    else:
+        payload = {"linkedin": linkedin_payload, "instagram": instagram_payload}
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -86,14 +93,17 @@ def save_ledger(ledger: dict[str, Any], path: Path = LEDGER_PATH) -> None:
         raise
 
 
-def get_or_create_item(ledger: dict[str, Any], package: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    fingerprint = content_fingerprint(package)
+def get_or_create_item(
+    ledger: dict[str, Any], package: dict[str, Any], platform: str | None = None
+) -> tuple[str, dict[str, Any]]:
+    fingerprint = content_fingerprint(package, platform)
     items = ledger.setdefault("items", {})
     source_topic = package.get("source_topic")
     source_title = source_topic.get("title", "") if isinstance(source_topic, dict) else ""
     item = items.setdefault(fingerprint, {
         "content_fingerprint": fingerprint,
         "source_topic": str(source_title),
+        "platform": platform,
         "generated_at": package.get("generated_at"),
         "platforms": {
             platform: {"status": "pending", "attempts": 0}
@@ -111,7 +121,7 @@ def claim_platform(ledger: dict[str, Any], package: dict[str, Any], platform: st
     """Claim one platform; uncertain or successful prior attempts are never retried."""
     if platform not in PLATFORMS:
         raise ValueError(f"Unsupported platform: {platform}")
-    fingerprint, item = get_or_create_item(ledger, package)
+    fingerprint, item = get_or_create_item(ledger, package, platform)
     state = item["platforms"][platform]
     status = state.get("status", "pending")
     if status in BLOCKING_STATUSES:
@@ -157,11 +167,12 @@ def record_outcome(
 
 
 def publish_readiness(ledger: dict[str, Any], package: dict[str, Any]) -> dict[str, str]:
-    fingerprint = content_fingerprint(package)
-    item = ledger.get("items", {}).get(fingerprint)
-    if not item:
-        return {platform: "pending" for platform in PLATFORMS}
-    return {
-        platform: item.get("platforms", {}).get(platform, {}).get("status", "pending")
-        for platform in PLATFORMS
-    }
+    readiness = {}
+    for platform in PLATFORMS:
+        fingerprint = content_fingerprint(package, platform)
+        item = ledger.get("items", {}).get(fingerprint)
+        readiness[platform] = (
+            item.get("platforms", {}).get(platform, {}).get("status", "pending")
+            if isinstance(item, dict) else "pending"
+        )
+    return readiness
