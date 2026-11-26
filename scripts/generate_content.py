@@ -5,7 +5,7 @@ integration. Use --dry-run for deterministic local rendering without API access.
 """
 from __future__ import annotations
 import argparse, json, os, re, sys, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import time
 from pathlib import Path
@@ -29,10 +29,78 @@ def save_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+MAX_RESEARCH_AGE = timedelta(hours=24)
+MAX_RESEARCH_FUTURE_SKEW = timedelta(minutes=10)
+
+
+def validate_research_freshness(
+    research: dict,
+    *,
+    now: datetime | None = None,
+    max_age: timedelta = MAX_RESEARCH_AGE,
+) -> datetime:
+    """Reject missing, incomplete, malformed, or stale research before generation."""
+    if not isinstance(research, dict):
+        raise ValueError("Research cache must be a JSON object.")
+    if research.get("status") != "complete":
+        raise ValueError(
+            "Research is not marked complete. Publishing is blocked until daily research succeeds."
+        )
+
+    raw_timestamp = research.get("generated_at")
+    if not isinstance(raw_timestamp, str) or not raw_timestamp.strip():
+        raise ValueError("Research cache has no generated_at timestamp; refusing to use it.")
+
+    try:
+        generated_at = datetime.fromisoformat(raw_timestamp.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Research generated_at is not a valid ISO-8601 timestamp.") from exc
+    if generated_at.tzinfo is None or generated_at.utcoffset() is None:
+        raise ValueError("Research generated_at must include a timezone offset.")
+
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None or current.utcoffset() is None:
+        raise ValueError("Freshness validation requires a timezone-aware current time.")
+    generated_at = generated_at.astimezone(timezone.utc)
+    current = current.astimezone(timezone.utc)
+    age = current - generated_at
+
+    if age < -MAX_RESEARCH_FUTURE_SKEW:
+        raise ValueError(
+            "Research timestamp is unexpectedly in the future; refusing to generate content."
+        )
+    if age > max_age:
+        age_hours = age.total_seconds() / 3600
+        raise ValueError(
+            f"Research is stale ({age_hours:.1f} hours old; maximum allowed is "
+            f"{max_age.total_seconds() / 3600:.0f} hours). Run daily research successfully "
+            "before generating or publishing."
+        )
+
+    topics = research.get("topics")
+    if not isinstance(topics, list) or not topics:
+        raise ValueError("Completed research contains no topics; refusing to generate content.")
+    if any(
+        not isinstance(topic, dict)
+        or not isinstance(topic.get("title"), str)
+        or not topic["title"].strip()
+        for topic in topics
+    ):
+        raise ValueError("Completed research contains an invalid topic entry; refusing to generate content.")
+
+    sources = research.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("Research cache contains no source records; refusing to use ungrounded topics.")
+    if not isinstance(research.get("candidate_count"), int) or research["candidate_count"] < 1:
+        raise ValueError("Research cache has an invalid candidate_count; refusing to use it.")
+
+    return generated_at
+
+
 def select_topic(research: dict, history: list[dict]) -> dict:
+    validate_research_freshness(research)
     topics = research.get("topics", [])
     if not isinstance(topics, list) or not topics: raise ValueError("data/research.json contains no analyzed topics.")
-    if research.get("status") != "complete": raise ValueError("Research status is not complete; refusing to generate from partial research.")
     used = {str(item.get("topic_title", "")).strip().casefold() for item in history}
     for topic in topics:
         title = str(topic.get("title", "")).strip()

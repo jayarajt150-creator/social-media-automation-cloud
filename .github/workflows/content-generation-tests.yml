@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/generate_content.py"
       - "scripts/research.py"
+      - "scripts/test_research.py"
       - "scripts/publish_content.py"
       - "scripts/publishing_ledger.py"
       - "scripts/test_generate_content.py"
@@ -19,6 +20,7 @@ on:
     paths:
       - "scripts/generate_content.py"
       - "scripts/research.py"
+      - "scripts/test_research.py"
       - "scripts/publish_content.py"
       - "scripts/publishing_ledger.py"
       - "scripts/test_generate_content.py"
@@ -55,4 +57,4 @@ jobs:
       - name: Run offline automation tests
         run: |
           cd scripts
-          python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py
+          python -m unittest -v test_generate_content.py test_research.py test_publishing_ledger.py test_publish_content.py

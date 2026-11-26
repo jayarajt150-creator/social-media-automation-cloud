@@ -9,6 +9,21 @@ Cloud-based content research, generation, and scheduled publishing for LinkedIn 
 - Research reports: `data/reports.md`.
 - Latest research cache: `data/research.json`.
 
+## Research freshness protection
+
+The content generator refuses to use research unless all of the following are true:
+
+- `status` is `complete`.
+- The `generated_at` timestamp is valid ISO-8601 and includes a timezone.
+- The research is no more than 24 hours old.
+- The timestamp is not more than 10 minutes in the future.
+- At least one titled topic and at least one source record are present.
+- `candidate_count` is a positive integer.
+
+The check runs inside `scripts/generate_content.py`, so it protects both scheduled and manually dispatched generation/publishing runs. A stale, partial, malformed, or empty cache stops the workflow before Cloudinary upload or any social publishing action.
+
+The research job no longer writes a `collected_pending_analysis` result over `data/research.json`. It validates Gemini's topics before touching successful outputs, stages the report, history, and cache, and replaces `data/research.json` last. The GitHub workflow commits research files only when the research script succeeds. Therefore a failed source collection, Gemini request, empty response, invalid history file, or failed staging step leaves the last committed successful research cache available.
+
 ## Duplicate-publishing protection
 
 The publishing workflow uses `data/publishing/publishing_ledger.json` as a durable per-platform record.

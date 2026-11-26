@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -100,10 +101,56 @@ def load_history() -> list[dict]:
         return []
     try:
         data = json.loads(HISTORY.read_text(encoding="utf-8"))
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
-        return [x for x in data if x.get("date", "") >= cutoff]
-    except (ValueError, OSError):
-        return []
+    except (ValueError, OSError) as exc:
+        raise RuntimeError("Research history is unreadable; refusing to overwrite it.") from exc
+    if not isinstance(data, list):
+        raise RuntimeError("Research history must be a JSON array; refusing to overwrite it.")
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
+    return [item for item in data if isinstance(item, dict) and item.get("date", "") >= cutoff]
+
+
+def validate_topics(analysis: dict) -> list[dict]:
+    """Require at least one usable topic before replacing the last good cache."""
+    if not isinstance(analysis, dict):
+        raise RuntimeError("Gemini research response must be a JSON object.")
+    topics = analysis.get("topics")
+    if not isinstance(topics, list) or not topics:
+        raise RuntimeError("Gemini returned no topics; previous successful research has been preserved.")
+    selected = topics[:3]
+    for index, topic in enumerate(selected, start=1):
+        if not isinstance(topic, dict):
+            raise RuntimeError(f"Gemini topic {index} is not a JSON object.")
+        title = topic.get("title")
+        if not isinstance(title, str) or not title.strip():
+            raise RuntimeError(f"Gemini topic {index} has no valid title.")
+    return selected
+
+
+def atomic_write_texts(updates: list[tuple[Path, str]]) -> None:
+    """Stage every output first, then atomically replace each target file."""
+    staged: list[tuple[str, Path]] = []
+    try:
+        for target, content in updates:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, temporary = tempfile.mkstemp(
+                prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+            )
+            staged.append((temporary, target))
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+        # The caller supplies research.json last so it remains the success marker.
+        for temporary, target in staged:
+            os.replace(temporary, target)
+    finally:
+        for temporary, _target in staged:
+            try:
+                Path(temporary).unlink(missing_ok=True)
+            except OSError:
+                pass
+
 
 
 class GeminiHTTPError(RuntimeError):
@@ -171,8 +218,8 @@ def gemini_research(api_key: str, model: str, candidates: list[dict], history: l
         parsed = json.loads(text)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Gemini response was not valid JSON: {text[:500]}") from exc
-    if not isinstance(parsed.get("topics"), list):
-        raise RuntimeError("Gemini response did not contain a topics array.")
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("topics"), list):
+        raise RuntimeError("Gemini response did not contain a valid topics array.")
     return parsed
 
 
@@ -215,19 +262,6 @@ def main() -> int:
         raise RuntimeError("No source results were collected. RSS/API sources may be temporarily unavailable.")
 
     print(f"Collected {len(candidates)} candidate links.")
-    today = datetime.now(timezone.utc).date().isoformat()
-
-    # Persist source collection before calling Gemini, so a temporary model outage
-    # does not discard the research candidates.
-    CACHE.write_text(json.dumps({
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "date_utc": today,
-        "status": "collected_pending_analysis",
-        "model": model,
-        "candidate_count": len(candidates),
-        "topics": [],
-        "sources": candidates,
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
     models_to_try = [model]
@@ -253,12 +287,15 @@ def main() -> int:
 
     if analysis is None:
         raise RuntimeError(
-            f"All configured Gemini models failed. Candidate links are saved in data/research.json. Last error: {last_error}"
+            f"All configured Gemini models failed. The previous successful research cache is preserved. "
+            f"Last error: {last_error}"
         )
 
-    topics = analysis["topics"][:3]
+    topics = validate_topics(analysis)
+    generated_at = datetime.now(timezone.utc)
+    today = generated_at.date().isoformat()
     cache = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": generated_at.isoformat(),
         "date_utc": today,
         "status": "complete",
         "model": model,
@@ -266,7 +303,6 @@ def main() -> int:
         "topics": topics,
         "sources": candidates,
     }
-    CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines = [f"# Daily Trend Research — {today}", "", f"Collected {len(candidates)} candidate links; selected {len(topics)} topics.", ""]
     for index, topic in enumerate(topics, 1):
@@ -277,11 +313,18 @@ def main() -> int:
         lines += ["", "**Sources:**"]
         lines += [f"- {url}" for url in topic.get("source_urls", [])]
         lines += [""]
-    REPORTS.write_text("\n".join(lines), encoding="utf-8")
 
+    next_history = list(history)
     for topic in topics:
-        history.append({"date": today, "title": topic.get("title", ""), "content_pillar": topic.get("content_pillar", ""), "angle": topic.get("suggested_angle", "")})
-    HISTORY.write_text(json.dumps(history[-300:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        next_history.append({"date": today, "title": topic.get("title", ""), "content_pillar": topic.get("content_pillar", ""), "angle": topic.get("suggested_angle", "")})
+
+    # Preserve the last successful result until collection, analysis, and
+    # topic validation all succeed. research.json is replaced last as the success marker.
+    atomic_write_texts([
+        (REPORTS, "\n".join(lines)),
+        (HISTORY, json.dumps(next_history[-300:], ensure_ascii=False, indent=2) + "\n"),
+        (CACHE, json.dumps(cache, ensure_ascii=False, indent=2) + "\n"),
+    ])
     print(f"Research complete. Saved {len(topics)} topics to data/research.json and data/reports.md.")
     print("No social posts were published.")
     return 0
