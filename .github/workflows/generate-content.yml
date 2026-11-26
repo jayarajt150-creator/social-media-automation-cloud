@@ -67,7 +67,7 @@ jobs:
       - name: Run offline validation tests
         run: |
           cd scripts
-          python -m unittest -v test_generate_content.py
+          python -m unittest -v test_generate_content.py test_publishing_ledger.py
 
       - name: Upload carousel images to Cloudinary
         if: ${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
