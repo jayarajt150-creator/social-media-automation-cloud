@@ -10,6 +10,8 @@ on:
       - "scripts/test_generate_content.py"
       - "scripts/test_publish_content.py"
       - "scripts/test_publishing_ledger.py"
+      - "data/publishing/publishing_ledger.json"
+      - "README.md"
       - ".github/workflows/generate-content.yml"
       - ".github/workflows/content-generation-tests.yml"
   push:
@@ -22,6 +24,8 @@ on:
       - "scripts/test_generate_content.py"
       - "scripts/test_publish_content.py"
       - "scripts/test_publishing_ledger.py"
+      - "data/publishing/publishing_ledger.json"
+      - "README.md"
       - ".github/workflows/generate-content.yml"
       - ".github/workflows/content-generation-tests.yml"
 
