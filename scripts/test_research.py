@@ -85,6 +85,26 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertIn("LinkedIn for Marketing Blog", feed_sources)
         self.assertIn("HubSpot Marketing Blog", feed_sources)
 
+    def test_collect_lane_reads_authoritative_social_marketing_feeds(self):
+        rss = b"""<?xml version="1.0"?>
+        <rss version="2.0"><channel>
+          <item><title>Official marketing update</title><link>https://example.com/official-update</link>
+            <description>Official source details</description></item>
+        </channel></rss>"""
+
+        def fake_http_get(url, *args, **kwargs):
+            if "hn.algolia.com" in url:
+                return b'{"hits":[]}'
+            return rss
+
+        with patch.object(research, "http_get", side_effect=fake_http_get):
+            items = research.collect_lane("Social media marketing", "social marketing")
+
+        sources = {item["source"] for item in items}
+        self.assertIn("Meta for Business", sources)
+        self.assertIn("LinkedIn for Marketing Blog", sources)
+        self.assertIn("HubSpot Marketing Blog", sources)
+
     def test_parse_rss_keeps_recent_items_and_skips_old_dated_items(self):
         recent_date = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
         old_date = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%a, %d %b %Y %H:%M:%S +0000")
