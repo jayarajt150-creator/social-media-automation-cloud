@@ -1,0 +1,277 @@
+{
+  "generated_at": "2026-11-26T12:03:49.925532+00:00",
+  "date_utc": "2026-11-26",
+  "status": "complete",
+  "model": "gemini-3.5-flash-lite",
+  "candidate_count": 30,
+  "topics": [
+    {
+      "title": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "why_now": "As generative AI tools flood the ecosystem with endless content creation capabilities, marketers face an acute paradox where high volume leads to greater operational complexity and harder differentiation choices.",
+      "key_takeaways": [
+        "AI-driven content generation creates massive volume, raising consumer noise levels.",
+        "Brand differentiation requires more than just raw output; it demands unique creative angles and strategic curation.",
+        "Marketers must balance workflow automation with deliberate decision-making to avoid commoditization."
+      ],
+      "suggested_angle": "Shift the conversation from 'how to generate more content with AI' to 'how to stand out when everyone has infinite content capability.'",
+      "hook": "Infinite AI content is cheap, but finding your brand's actual edge just got a whole lot harder. Are you falling into the AI marketing paradox?",
+      "caveats": [
+        "Avoid generic anti-AI rhetoric; acknowledge the efficiency gains while emphasizing strategic curation.",
+        "Ensure advice applies to broader business operations, not just solo creators."
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZHRFWnY4UnBiLUhxWDZJWUFTbWQ2MC1zcHFpQ2c1THVXY3dYcEhQNXhObzFWQ01LNFh0RFlBT01VbDJSMDVLNld2Y1M0NHpxNmJndHQzN2tkYzU0cWJIOWE1cm1xM0ludHRYLVJfSkdMbTFyZE4wbEhBem5WVVNKQmRLZl9uTjdDYUNIazdIR3FMall0OTFreVZKUlZaTEpXT3Bmaw?oc=5",
+        "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPT0czdTRpT3dvV3BSZExkNXRSSlRkdFV6Q2FUVmd1OTBHazFFc0ZoTWQtUmtFd2E2RU9EU2s1eGxxOGNwMEJCelN2MlpYd0NZZ2xyNjdUY29ieF9EM3JhMTAtd2lJUkpFTXNfMzAzR0J4U2VOSWRqaWVDRHV0V0hjZmJDd0hfbGtIUkJqbm1aNEo2aUhhb1pvQUl0UHBGTzNtMVRUcXQwRkVDRExNQkI2cHBWREJEc3NGX0pZd0QzSThrYTloUjg5cG0xcF9jNTFNdF9seThWTk42S0Nnc1NEQTVnVUJsb0U?oc=5"
+      ]
+    },
+    {
+      "title": "Connecting the Stack: Integrating AI Operations Platforms into Modern Marketing Audits",
+      "why_now": "Agencies and modern businesses are moving past basic standalone tools toward unified in-house AI platforms that seamlessly link audits, rankings, and live client data.",
+      "key_takeaways": [
+        "Siloed AI tools are being replaced by centralized operational platforms.",
+        "Connecting data streams like rankings and client insights directly to automated audits accelerates strategic pivots.",
+        "In-house data governance becomes a major differentiator for businesses scaling digital operations."
+      ],
+      "suggested_angle": "Provide a blueprint for transitioning from disjointed marketing software stacks to unified AI operations.",
+      "hook": "Your marketing tools shouldn't talk to each other once a month—they need a unified operational hub. Here is how modern teams are linking audits, rankings, and client data.",
+      "caveats": [
+        "Proprietary platforms mentioned in news may not fit smaller SMB budgets, so scale the advice appropriately.",
+        "Emphasize data privacy considerations when integrating client data into AI platforms."
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMi_gFBVV95cUxQdEUyazUyc2k0RkNaNFJfeGo5QnIyUm5nZVVpLXc1ZU9qT1dkMHY2cEh1bG04eEhzZjh0Q3hEUnJpbUtuWDNpeUJNcE9ERTdGbGJjcjAzTUJaY2hpYzRpZWVoMzlwUlRPY1ZiandJS0lCLW1pTmpMdDNhVURTSG13bjRfSi0yNTRONnlDUU4zS2Zhdmp4LV9vamtMa3FoNmlrdjNzeVRJRlFFT29tNS1vaUdiLU10cHFVaWp3YlpDVnJBRTZxU2FhMzZ2ZHVKSmx4dmlPendaSk5kcU5ja1dqZk9WQVFlVXlkOGp3dU1YNnJjV1dGVXlLWmpkYmNlQQ?oc=5",
+        "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNdjZEYV96RWFFVkRrR0Fzd0t5eUNNbm9NQUE3ZWpMWG1HUmExTTVRQ3d4T3ZqWWxIeTdrR0M2WGdoWktyR2Yzd0RaeU5VaGxtcDRUVEtzWm9tWTZGdHJyRjgzSnVvZmVFNEJ5RWJVREtaQVU3U3ZHYWFPRFF0TE5Dd0dFUGFBU3RwQXpPWGdjanRXb281YXN0V0RIVFMzV3BjOS1aeXoxYmlsdF9udHhQejNFUmIxWC1SMDRESnpwRzdlSGxqRVR2M0xGWHJIVXphb1BPOGE3N0V0N2RYMG5vWUhiSHpKNWJ5T3hXQWpJR2RlZw?oc=5"
+      ]
+    },
+    {
+      "title": "Advanced Amazon Advertising: Leveraging Sponsored Ads, DSP, and AMC for Growth",
+      "why_now": "E-commerce brands and marketers are increasingly looking beyond basic search placements to advanced Amazon ecosystem tools like Demand-Side Platforms (DSP) and Marketing Cloud (AMC) for competitive advantage.",
+      "key_takeaways": [
+        "Basic sponsored ads are no longer enough to maintain high growth margins on crowded marketplaces.",
+        "Amazon DSP allows brands to target audiences off-site, expanding top-of-funnel reach.",
+        "Amazon Marketing Cloud (AMC) enables custom analytics and cross-channel attribution that traditional dashboards miss."
+      ],
+      "suggested_angle": "Break down advanced marketplace marketing for mid-market business leaders who have maxed out basic sponsored listings.",
+      "hook": "Still relying solely on standard sponsored ads on Amazon? You are missing out on the advanced DSP and AMC strategies driving top-tier brand growth.",
+      "caveats": [
+        "Advanced tools like AMC and DSP require specialized expertise and higher budgets, making them less suitable for early-stage startups.",
+        "Focus on strategic implementation rather than endorsing specific agency partners."
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMirwFBVV95cUxPNEc4OFZTaTFfVFdLclowdFM3dGJZZDBOWFpTQTFaOTRjREx5MjhkdThiS2xwUWVNbXBKWVczR0pHTVhWZGxlTTQxYUN4cVpuZEFsb2VDeVVhX2pvX1A2dVlTU0NGRXdXUDdmazNsdWNBU2tkRTZkcVBocVc5SVlLV3o2T0tKOXhNZE9FMGVaTmdXekR3NlVGVnVWejBiMzJGTGJZTV9yc1ZtWlBYeHA0?oc=5"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Top Amazon advertising agencies: 12 partners compared on sponsored ads, DSP and AMC - Tech Funding News",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQNEc4OFZTaTFfVFdLclowdFM3dGJZZDBOWFpTQTFaOTRjREx5MjhkdThiS2xwUWVNbXBKWVczR0pHTVhWZGxlTTQxYUN4cVpuZEFsb2VDeVVhX2pvX1A2dVlTU0NGRXdXUDdmazNsdWNBU2tkRTZkcVBocVc5SVlLV3o2T0tKOXhNZE9FMGVaTmdXekR3NlVGVnVWejBiMzJGTGJZTV9yc1ZtWlBYeHA0?oc=5",
+      "snippet": "Top Amazon advertising agencies: 12 partners compared on sponsored ads, DSP and AMC &nbsp;&nbsp; Tech Funding News",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "5 Common Mistakes in Food Brand Marketing to Avoid - KTPL Blog",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPMFFhcEZlMkxQMUJCUWlKRkxnQ2tWczQ1MG1renQ4V0tUT1ljTXNNTHNCM2YtSndLX1JMcnJYVHg4MTFycnQtV3ctMk54ZFpzanlHbVBRcllUeVNhSFhXWUx1b25XNlpnZE9vM1h6OE9HOTZHNVQwY3NubkVLOFZyLXVxVzBVTHZRQ1hpV09nSnpjcU5tMHB2Z3Rn?oc=5",
+      "snippet": "5 Common Mistakes in Food Brand Marketing to Avoid &nbsp;&nbsp; KTPL Blog",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "RankRaze Announces Its Latest Digital Marketing Initiatives to Help Businesses Strengthen Their Online Presence - Issuewire",
+      "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxNYU16d21Uc1lIdE1QSDFLRXNpdXZONm9BRzBoaUJmYWhUR1FzLWlYcFAtUTZrR2ZhUmh6RThZMlBETmhkVVVGdGFuT1lHRDBHTHVEbVpLTE9INHJJT2d6bkc2V2h1TDRfWVMyVU9WZHMyN0N1XzR2LVl4MEVSbDBla1BBWjVhaXJ6eGNJdzllNG9MNXNmQnVTZEdOWXBGZVdyRnJSbG1BUVhsb1o0M0hUMkRGVUVQYUE5aWhmNFRaV3NYaHk3YmxHcHl4b0FGam9RVHJRMXA5RUNjcHphdzM0Yl9GM1NJdHkzLVE?oc=5",
+      "snippet": "RankRaze Announces Its Latest Digital Marketing Initiatives to Help Businesses Strengthen Their Online Presence &nbsp;&nbsp; Issuewire",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Hagerbet TV Retains Prism Digital as Digital Marketing Agency in Dubai for SEO, ASO and Web Design - EIN News",
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOMlNkM1YxdWt1UXhJUm1WdTIyS0VvQVFyVGlKRi1pLTJlcnlNOWVMcnFjSkZIdU93ME4wNlcyN1REX0dKdGJ5Ulo4UWJVQngwSXRYRU1ZMlBtZVlmZGU2N1ZWaE9ZMXAzNW1mVWxSeGgzb2ozOVdfcDN2a3FkU0tuNlA5Ty1GYlp6dUlzRU9BdG83UHBTRGRxMXA3WUljRjdYSVA4NlhvTVB6Z2J2OWtDVVpJLW55aFA1Nm94LVNfZzhTMVhBV1JyN1J5bVd3RGxqUEtwd013?oc=5",
+      "snippet": "Hagerbet TV Retains Prism Digital as Digital Marketing Agency in Dubai for SEO, ASO and Web Design &nbsp;&nbsp; EIN News",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Move Ahead Media Named Most Innovative Search Marketing Agency 2026 – APAC - Voice of ASIA",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOaEcwTldRMU5UQ3JROVhtcTRua3NwbHRMbkFlZk1TVjY0STJaQkFXOXprUm9QNm5BZkZJZnFSVmtPdnBjcmN1bVhvQXpsY2ZtZm14bHNrQkpudXNweUIxb3pmd0Q2QXp5MWpXNUlEUUtqTUtyRkNsRjZ0ZEV0ZUFoRFVGLW9NVFFOSnk5V19MQUxhMU9nWC16cXhjTDdHSU0tMDNKUmNhQ3Z4Y3c?oc=5",
+      "snippet": "Move Ahead Media Named Most Innovative Search Marketing Agency 2026 – APAC &nbsp;&nbsp; Voice of ASIA",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Rank Orbit Brings Marketing, Software Development and AI Together Under One Unified Business Growth Model - The Detroit News",
+      "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNdjZEYV96RWFFVkRrR0Fzd0t5eUNNbm9NQUE3ZWpMWG1HUmExTTVRQ3d4T3ZqWWxIeTdrR0M2WGdoWktyR2Yzd0RaeU5VaGxtcDRUVEtzWm9tWTZGdHJyRjgzSnVvZmVFNEJ5RWJVREtaQVU3U3ZHYWFPRFF0TE5Dd0dFUGFBU3RwQXpPWGdjanRXb281YXN0V0RIVFMzV3BjOS1aeXoxYmlsdF9udHhQejNFUmIxWC1SMDRESnpwRzdlSGxqRVR2M0xGWHJIVXphb1BPOGE3N0V0N2RYMG5vWUhiSHpKNWJ5T3hXQWpJR2RlZw?oc=5",
+      "snippet": "Rank Orbit Brings Marketing, Software Development and AI Together Under One Unified Business Growth Model &nbsp;&nbsp; The Detroit News",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Actual SEO Media, Inc. Unveils In-House AI Operations Platform Connecting Audits, Content, Rankings and Client Data - The Clarion-Ledger",
+      "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxQdEUyazUyc2k0RkNaNFJfeGo5QnIyUm5nZVVpLXc1ZU9qT1dkMHY2cEh1bG04eEhzZjh0Q3hEUnJpbUtuWDNpeUJNcE9ERTdGbGJjcjAzTUJaY2hpYzRpZWVoMzlwUlRPY1ZiandJS0lCLW1pTmpMdDNhVURTSG13bjRfSi0yNTRONnlDUU4zS2Zhdmp4LV9vamtMa3FoNmlrdjNzeVRJRlFFT29tNS1vaUdiLU10cHFVaWp3YlpDVnJBRTZxU2FhMzZ2ZHVKSmx4dmlPendaSk5kcU5ja1dqZk9WQVFlVXlkOGp3dU1YNnJjV1dGVXlLWmpkYmNlQQ?oc=5",
+      "snippet": "Actual SEO Media, Inc. Unveils In-House AI Operations Platform Connecting Audits, Content, Rankings and Client Data &nbsp;&nbsp; The Clarion-Ledger",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "BBC Helps Businesses Build Stronger Brands Through Strategic Branding, Digital Marketing and Technology - Issuewire",
+      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNeENOWmpORUo2bkptODMtTC1EZThGVVVSNTNBaWZ1TEF2dkZJNVpNU0p4UW1sdnluVVpfcEFhbXNWZ0lmcTJPZGVuejFiTmNCYzdfcHVIUHEtWWlzNDdfN1FlTmZLUmkzQnZhMzJwbmRjQWZOOW84b21xWV9GX2NEeXJwcmQtUkNFVzQtcnM5STZFdmUzQkNVY3Z0S2ljNko4NG1HeU44X0dQeEZyQ0RrOE93c19jeFhGeG5ydlZXUzkzaFFTNWl4MTN1MzhOWFJJVmRWM2w3emU5VVdqNEE?oc=5",
+      "snippet": "BBC Helps Businesses Build Stronger Brands Through Strategic Branding, Digital Marketing and Technology &nbsp;&nbsp; Issuewire",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Best PR Agencies in San Diego: Top Firms Ranked for 2026 - Everything-PR",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFB5T3NVSXVXclRzdUp4ZEJsUFlWRnRrUl9acGJYVjNXb2lkY2Z4NjNUSE1ic0lQZ0twS3ZkUmtSaTdLUHdzbERuNVhxTnlCcFpGLU9yYVdpWjJvVER0aTdpS29VMG5yZw?oc=5",
+      "snippet": "Best PR Agencies in San Diego: Top Firms Ranked for 2026 &nbsp;&nbsp; Everything-PR",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "XINNOVE Releases 2026 Editorial Ranking of Agencies for Platform-Specific Social Media Campaigns - The Detroit News",
+      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQaEVhbmNKRGUwaW1uUmJ6R0ZoWEFVZTlUWlpOZFlQcmFjczZBcUNpcXB2QS1oTzJ6OW5iNFZ6MllyUTZPSUhmajdUNFVPVEpNYzJ2NXR1bFI3TDlUOWZrQlVVR20yQnVza1g0cUs5c2ZmTVZiOWR1LTh6QU5maE83N1hDY3dZVlZmaXpaZmJGcHVCeVNwZzAyMUJvMmpOQU12bmxBZlo5SHpMSFI2cjlFNEV1ZG1TamRkZ3RFbWp1cy1wYUw4cnJkcURIUkF5d1R5WDFTY1ZDY0ZLMFNoODZfOTBMZi1Fc28?oc=5",
+      "snippet": "XINNOVE Releases 2026 Editorial Ranking of Agencies for Platform-Specific Social Media Campaigns &nbsp;&nbsp; The Detroit News",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Manish Kumar Launches Digital Marketing Course in Delhi NCR With Practical AI Training - The Tribune",
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOLW1hWmw2cDNNeGxKa3BoajhWNGQtQ2RLeWgwQkJ4TjVIRWFJSDhCQTVJLUJlWWlodXBRQ184N20xckRXNDByVl9FMXpKemNXakdZa19Bb3V3X3V1NFR4eVJBeWQtSDZMcWZRNzJFOXlVeURMSUlDVFNpdjB1UHMwZnRuTUdZZW5HLXRYNWFYSDV0d1pTVUVDWk1xQTNzT2JhdjlwX3ZVTUY5Qks1RV84clJCbnZucDZFRmdBc0xQYUo2eHVJcm9zOThn0gHOAUFVX3lxTFBWWmdHenpUVUxZcW9jeExhNmpudkdnVXVPdzhoWXA4cERyWnJWSEJuSHhhUWswQ196MHZ6TDdHUWZpWDQxckl4X3RDWEZKdk0yMDVpVTZoLU1sbHZrSzY0RVp5SElDZnFXeHpxMWJCMEhFR2pWbFlrVFF2aFBiQWwyODNHcHYyRlQyeHhtcXVtUElhN3RHUXV0STg3TllyV3E5MldNaGJRQktiR21XdnREbkNfeUdacFhZdGRtVE9RTnJ2cVIxQ0t2Zzc5UGRR?oc=5",
+      "snippet": "Manish Kumar Launches Digital Marketing Course in Delhi NCR With Practical AI Training &nbsp;&nbsp; The Tribune",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Ihor Volovoy - Co-founder and CEO, Elit-Web - yespress.io",
+      "url": "https://news.google.com/rss/articles/CBMiR0FVX3lxTFBjMC1vOVNnZTk2NEVOQ3lHM2xLMld1NG14OE1aRzVnZFA3TFpIODVaSUNoeGtXb29PaVVlNl9LOWVBY2RLUERV?oc=5",
+      "snippet": "Ihor Volovoy - Co-founder and CEO, Elit-Web &nbsp;&nbsp; yespress.io",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Advergreen Outlines Integrated Digital Marketing Approach for Singapore Businesses - FinancialContent",
+      "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOYVRrdXM4cktjV1V3Z3huMTlDcno0a1ZOVnFfT2pZdzh5OHpRaXZyYjNTUV9GWHNnS0RMcVVIR3BLZ0p6R21ZVlVXWlVRY3BIai1pdTVQVVRIM01WOE1EaGcyZTVlZ3U5cHh2RnI5R0VTM0tORVBuMGx4Vlh6U3R3MVBEU29GWkpvVTVzM1RKVThaWk5iU3g5Nmd0M2hQZUREZWx2UUJzS0ZEc1NqOXk3WEFyTVlrVlNBOVZ4TnJ4X2JSR1AtQlR5OEYydDNHaGZEc0JHSjRfdVFBb1M0VDZRZ2hoOA?oc=5",
+      "snippet": "Advergreen Outlines Integrated Digital Marketing Approach for Singapore Businesses &nbsp;&nbsp; FinancialContent",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Web Trainings Academy Expands Its Presence with a New Branch in Ameerpet, Hyderabad - The Tribune",
+      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOODYtTEwyeFVNbXRjOUxNMThNQ3dob3RxcnRuNVN0dEQ5TjhEaXZJQktyTE9FRklVU2Z0VURHcW1GZnV5ZGJWOFBQdldVcjJ5OURldjJ6M1hpVnJPWDNVd3VFZ3N6MWY3YUhHYVI3eXh1V0szU2hfUlJWNS1LUlEwWDRIY0JVeU15N0Z1UXg2LVdjU1hDR2E1SkxVWlA1TzJMSWF6TExCaEp6T3MwcnBmUk9LcGJoY3dh0gHIAUFVX3lxTE9jTFp5Z0w2XzlobVdhNkIwMWtQQ3RTWHN6bjU3V1pkSjBUWXl0cmhYTVFFUGFXZGZ4U1JvNnhPcVJLVlNGandrcGMxRFVHbENrdUhWYS1rR0lGWmFEaDliVVhORnItSDZ0UlRLd28yQnVsMFd3Qm5hX3p2a29aTzJDbFdGZDJFMnIzdy1ZYXlvNWNVcXUwNzBhcUlLdHZBZVJveUJjV09ZVG5Ba0dIMjNtWEVnX3gzN0xiUk1JVzBMUWNTMlhKelFY?oc=5",
+      "snippet": "Web Trainings Academy Expands Its Presence with a New Branch in Ameerpet, Hyderabad &nbsp;&nbsp; The Tribune",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "Asking Our Smart Speaker To Play Music, I Heard It Read Out A Reminder About My Wife's Appointment With A Divorce Lawyer - En Pareja",
+      "url": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxPLXdyWU1DdlkyUWNaNG1rYTB5ckYyS3ZvMjNYOUo0cS1KQlpJNl9kbEJwU04wc0VKTjc0MFRyNkJZS2RDUVUtdG1GUndNUVJRaWJ6cDM0OE1zb2F2Y016Nk5kVjhUcDZvdWpuamU2bDRXZzlja2JmSWkwemFmZktWX3FoYi1OT3d6YVlpM2pIbmtJNTBGcENyczdVMnRNTjUtNm56NzRlSzN1a3BlZWFYY25yT2NvNW5UMmw2M2lhSV9RanAtU3gzVVRJY0d2OENmZ3ZaWl91Q1FpcDNRckgwdU14Rk80d2F1emNpNVE4Qlp2WXdEVjZYdg?oc=5",
+      "snippet": "Asking Our Smart Speaker To Play Music, I Heard It Read Out A Reminder About My Wife's Appointment With A Divorce Lawyer &nbsp;&nbsp; En Pareja",
+      "source": "Google News",
+      "lane": "Digital marketing"
+    },
+    {
+      "title": "The AI Marketing Paradox: More Content, Harder Decisions - BW Marketing World",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZHRFWnY4UnBiLUhxWDZJWUFTbWQ2MC1zcHFpQ2c1THVXY3dYcEhQNXhObzFWQ01LNFh0RFlBT01VbDJSMDVLNld2Y1M0NHpxNmJndHQzN2tkYzU0cWJIOWE1cm1xM0ludHRYLVJfSkdMbTFyZE4wbEhBem5WVVNKQmRLZl9uTjdDYUNIazdIR3FMall0OTFreVZKUlZaTEpXT3Bmaw?oc=5",
+      "snippet": "The AI Marketing Paradox: More Content, Harder Decisions &nbsp;&nbsp; BW Marketing World",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "AI fails to deliver significant earnings gains for most banks despite productivity boost - ET CIO",
+      "url": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxQSzFvWXRCZ1R2dGFpY3VVTmstdElWRFhmWGQtVW1FbHg1bWR2RE4tUXhGdmFqTGtmU3lFUG5NNGRZdDFwNTIyajZnQzk2MVJTY01JNWE0MFJPSWFpdmpNa0MzNkoxd21welBRRHV4Slc0UThXWG5lS0JXOG1sSnpjS3p5SlkzNmJFcHJnSGkzODdKemxKNkFxQzVuejBxYUxUNDlBd0syQVJCMHYwemswVXBfUUFpVEFBQmRrZnVHenJ2QVVsRlVNQ2dDaVFRTm8zZncwem1DMC15cGpEZ2ZaS3B0Z29YLUUyb0R1Q2JNODBoUmp0Q2VYYUxzT2bSAYICQVVfeXFMTm5fU0p5bUREVUNuandTQUh6Vm1pUW1qaUNyckMxUnFTSjB3MWFBZVNwN29neGZLdHVkdFB6YnF4YUNpOWVSeFpjcEluTnV6RXhHRkNJVTI0RzFQSFVTRzBzREVhV3M2RzFqZGUzMUxlYm9sY0hWVjlHQ0lHV21KLVJwdHFKRU1sUkdfejAxcU1udmJmSS1EZXJvQnExQnlLdEJDX2RXWkNaOTR5N1QwNEZrN0lXNVJuVktsV2JXeDRxb19TcHlMN244aHA3YUwxcGFXZkJCU3J2NFc3S3dqanNjbVhQbWRMUTd3eDQ4d0lVd3llRHg3YlBMWUNCNU42UHNn?oc=5",
+      "snippet": "AI fails to deliver significant earnings gains for most banks despite productivity boost &nbsp;&nbsp; ET CIO",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "AI needs $4.2 trillion in new revenue. Which industries could create it? - CIO",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOd2tUaUtkVm5ad0RZRzNPZzJRdlUwZ1U4NWp4X1hTNFI4X0FxTElZUWNBTWJyT2w4X1B6REJUZjV1SlBNSlp4STVRZklkdGNqSjNSSzBrNy00QVV3SGRLODgwX1hUTFJ3WmFGVldMbzd1TmhWbU1sU0Y3NmJidGVzVF9qUUZfVmNwUFNvdVRTcG9tN245bjM5Qkp1aWpiM29hZGtmRnhtOFdaUDdkcFU0?oc=5",
+      "snippet": "AI needs $4.2 trillion in new revenue. Which industries could create it? &nbsp;&nbsp; CIO",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Anthropic’s IPO fuels global expansion as India enterprise push gains momentum - MediaNews4U",
+      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxORktxRXRlMUFEZkNIaXRhbmdRODJWY0ktY3E2ZjM3VzJBckRsNHVTOERzeGQtS2xWbEJWS0dyeVlDcEFVNi0xNDNwNDhPTDRtNEpmaGJGS1oxN0xZb00temFwekhZTDhyQVE3bDZHSERFRGVWTDVXdnZITGI0QmNCdXFLYXNqZGdPRkVsNmkxSnBsWGNNUzV0NTNsTVhnSldOMjBiSW12SE1xdw?oc=5",
+      "snippet": "Anthropic’s IPO fuels global expansion as India enterprise push gains momentum &nbsp;&nbsp; MediaNews4U",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Model Release: Gemini 4 Neon, GPT-6.2-Astra-Sol target business productivity - TechTarget",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPRHphN3RHUmwxdVhoR3RvLUp6aTRJcUdWc1NYNy1Qd2NzVkJ0V1Q1VWtMRTlRcktXMFZ2SDYwNUhZWGNfa2VEOTZIYk1ZY3VJVTJZa3VWdVdMSHBUdVJ3c2JsZmx0RWFxYUVrOFNFdDdvZXFlcExMZWhkVEc1N3lBU3hubVRFemQtanM5U3pQQ1RhOHNjN0VRQ01GQnBBU1lfZTl2d3FBVEJ2M3JrMi1xalBR?oc=5",
+      "snippet": "Model Release: Gemini 4 Neon, GPT-6.2-Astra-Sol target business productivity &nbsp;&nbsp; TechTarget",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "The Middle Powers of Creativity — LBB - LBB - Little Black Book",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBXTjVMc0w1cG5ya00wdE9BRW92V0lvTW5pNkRpN2dyZFQtT1UxUnZHMGpHMllzTDNseTgxNlZ5QlotWWQ3VENRd1I4OVpEakxvbHl5VFpiTEFPejFMVmZCTUc3Yzd1VFQ4aWc?oc=5",
+      "snippet": "The Middle Powers of Creativity — LBB &nbsp;&nbsp; LBB - Little Black Book",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Read the pitch decks of 23 startups looking to disrupt advertising and marketing with AI - Business Insider Africa",
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPeEdFMk5zTEl2bVVnRENxZ0xmRUdHdF9EWWFEQ0c5TzZoTGRlcFo5a01kd1FCYUlvcFMwQUdpaG55SnhDNENqTDVQaXlPbVllN0VpUy01STZuLTZkUTVNQWlLWkZUSzI5WHpLM0c1NXFGZjN3WEtucVg4WUJ1bDlpckhDMmVFalMxMzlOQTU4T25Kd3hWODE1Z0hwUHFOSFdBdDRvUU5EYnVWMU5UMDBjWklVR0FQcVEyZEpQYUdzZWM0OVNJOGNSRWJ4RFVXUQ?oc=5",
+      "snippet": "Read the pitch decks of 23 startups looking to disrupt advertising and marketing with AI &nbsp;&nbsp; Business Insider Africa",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Beach House Pictures launches branded and AI production division - Marketing-Interactive",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNcFB5OTBZZUxOUXpoYjhfM2RNOWJ4R0YzeW9tazE1aVA1Zm05Zk1RRTBXUnJsektNdm5nVzVhR1BjY3hNUUNYV0tBVW1TOVlvNkdHbWxWTUhLWC1GUXN0dkVrbEpOUV9YejVmbDhSbUk0dEEyTFhUTnRoS0J1NTg0c2pqcm5vR0dJdFUtdm4zd2lzd0JsOVJXTTgwWnBCbnZvRzA3Sw?oc=5",
+      "snippet": "Beach House Pictures launches branded and AI production division &nbsp;&nbsp; Marketing-Interactive",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Behind MarketBeat’s growth: Small team with growing AI advantage - SiouxFalls.Business",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNVTZ3VnNDU3VhSEtFN05YMUlsai1Ta1dCSEptd2UzVWtWcFRMaDlKemkwMjNxRlZZVDBkYlN5WnFhZU9vbVFpODJXdkZ2a3JscXdHRkd2Tm1OWGp2QzBwVUQ1Wm9qaUczbHpqcDFjWjg1U1BBTTV1c3d6aFQ1NmoxcnNDdkRPcEhTWWtqR1E3Nk40R3dxRUE?oc=5",
+      "snippet": "Behind MarketBeat’s growth: Small team with growing AI advantage &nbsp;&nbsp; SiouxFalls.Business",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "The Real Cost Of AI In The Workplace - Northern Rivers Times",
+      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQVGozMTVYVmlHV3V0NmNzRjdETE9PUEFEUGtDLW5lYkZaVzdFS1RKZld0WWZYWlhaa0Rxbngxc2E5WmFqaVowWE1BQlc3WVgzUFprUTloNmN0b1lBQ09xWkloY3NfX0JhU2xZRTRSRVJ0VU9YSGdxTnM4UjJWQksxcHFqY19oR0RKWmxibWRiUk1hZV95UUJyU2pyYVZheE9YdjZhdVRpbVcyYUdhQTBNbmlvdU1LSE5o?oc=5",
+      "snippet": "The Real Cost Of AI In The Workplace &nbsp;&nbsp; Northern Rivers Times",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "NoSLATE Pitches Hybrid AI Filmmaking With New SAP Spot - DesignRush",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE43YWJtMDhGNmNzdEx5eUZ6cDFFd1FnNW55UXRadV9mV0xwQVFTVk9pMUtIN3Qtd1NlVDRNbTQtemg0V3hOMTVaRVdlcHpTeE9uTExtaDZlejhiQ3UwZUFiZ24wNDQ2enZOOTQ2M3VORVRiTkxxaDhyMVI3RQ?oc=5",
+      "snippet": "NoSLATE Pitches Hybrid AI Filmmaking With New SAP Spot &nbsp;&nbsp; DesignRush",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Topview Launches Film Studio Hybrid AI Production Platform - Animation World Network",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOU25maGVzRnhnVU9DWThWMVViM0VlaWZicUllS0MxYW45MFh2Zm9DV0xoaGVMR1ZBdXZtZWprOE01NHpaODA0Y1VBTVJGNkVtVDJYbHY3b0YwWUc2MTV1dGdrT3FIbmJaU0VGVGZvZ25rX1JxVlcwUmtHcThWMWJBVjJMbm41N09QT3lr?oc=5",
+      "snippet": "Topview Launches Film Studio Hybrid AI Production Platform &nbsp;&nbsp; Animation World Network",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Google in Canada: How 2026 became the year AI moved into everyday business - Digital Journal",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNRVFGbXo5ZVZEUmo1QUU3S21aOFNWbzF2WmM2VEVFOGNUV3BqTVhVTXNvVDk2SndSVk1Zekt2bHQ3QzY4RUQ5dW9TbWwwaHFsaG5uZjlKblBMV0hvU2Ewc3BmUTFBSjVVS3kyd2hrMjI1dUhmYUhYZ3Y0bUgxQk14TllHUEFKUExOblp5bkRKa3YtOEhQMDFEY3hmblZkcUZaS2hkdWFDcDJjbjJUa19aUHhqWQ?oc=5",
+      "snippet": "Google in Canada: How 2026 became the year AI moved into everyday business &nbsp;&nbsp; Digital Journal",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "Adobe’s Jo Rought: Why AI alone won’t give your brand an edge as content becomes abundant - The Australian",
+      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPT0czdTRpT3dvV3BSZExkNXRSSlRkdFV6Q2FUVmd1OTBHazFFc0ZoTWQtUmtFd2E2RU9EU2s1eGxxOGNwMEJCelN2MlpYd0NZZ2xyNjdUY29ieF9EM3JhMTAtd2lJUkpFTXNfMzAzR0J4U2VOSWRqaWVDRHV0V0hjZmJDd0hfbGtIUkJqbm1aNEo2aUhhb1pvQUl0UHBGTzNtMVRUcXQwRkVDRExNQkI2cHBWREJEc3NGX0pZd0QzSThrYTloUjg5cG0xcF9jNTFNdF9seThWTk42S0Nnc1NEQTVnVUJsb0U?oc=5",
+      "snippet": "Adobe’s Jo Rought: Why AI alone won’t give your brand an edge as content becomes abundant &nbsp;&nbsp; The Australian",
+      "source": "Google News",
+      "lane": "AI for business"
+    },
+    {
+      "title": "From AI Native Advertising to Marketing System Delivery: BlueMedia launches partnership with ChatGPT Ads - ANTARA News",
+      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOa2FrLVhpbm9sLWJLdTFkbmVXR1dpeWZhQWNGNFd1UlFsYUZiLWVqWVh5UWFGZFhYU2VkcUUwVGxYeHhDbWk5VExVMV9jMTFJdGstM2o0WUZKdUQ3X0J0dWI5WWY1dHZ5NGl2S25IU3ZWd183TGtqeGhvNFpITlA2WlFwa2NnOEtscy1HaEI4ZUVKVHZuSUp3dy1TU1Q5ejJJcHpPbEpoQUo1WHFQZDFrZGszOE1CNk9RUWxGUkFXOWg5azVKMm5CcjBpLXBNTlU1OEFNVm1VMGdsU0JpZEHSAd4BQVVfeXFMTmthay1YaW5vbC1iS3UxZG5lV0dXaXlmYUFjRjRXdVJRbGFGYi1lallYeVFhRmRYWFNlZHFFMFRsWHh4Q21pOVRMVTFfYzExSXRrLTNqNFlGSnVEN19CdHViOVlmNXR2eTRpdktuSFN2VndfN0xranhobzRaSE5QNlpRcGtjZzhLbHMtR2hCOGVFSlR2bklKd3ctU1NUOXoySXB6T2xKaEFKNVhxUGQxa2RrMzhNQjZPUVFsRlJBVzloOWs1SjJuQnIwaS1wTU5VNThBTVZtVTBnbFNCaWRB?oc=5",
+      "snippet": "From AI Native Advertising to Marketing System Delivery: BlueMedia launches partnership with ChatGPT Ads &nbsp;&nbsp; ANTARA News",
+      "source": "Google News",
+      "lane": "AI for business"
+    }
+  ]
+}
