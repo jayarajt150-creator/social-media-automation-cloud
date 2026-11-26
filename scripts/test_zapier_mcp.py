@@ -34,6 +34,11 @@ async def main() -> int:
         help="Inspect the exact input schemas for the intended publishing actions.",
     )
     parser.add_argument(
+        "--inspect-instagram-page-options",
+        action="store_true",
+        help="Resolve Instagram Page ID dropdown choices using a read-only schema inspection.",
+    )
+    parser.add_argument(
         "--inspect-connections",
         action="store_true",
         help="List Zapier connections using the read-only connection tool.",
@@ -66,6 +71,30 @@ async def main() -> int:
                             print("Input schema:")
                             print(json.dumps(schema, indent=2, sort_keys=True) if schema else "(No input schema supplied.)")
                     print("\\nRead-only tool discovery complete. No action was executed.")
+                    return 0
+
+                if args.inspect_instagram_page_options:
+                    tool_name = "inspect_zapier_actions"
+                    if tool_name not in tools_by_name:
+                        print(f"ERROR: read-only {tool_name} tool is unavailable.")
+                        return 1
+                    print("Resolving Instagram Page ID dropdown choices using read-only inspection.")
+                    result = await session.call_tool(
+                        tool_name,
+                        {
+                            "tool_name": "instagram_for_business_publish_photo_s",
+                            "enum_property": "instagramPageId",
+                        },
+                    )
+                    if getattr(result, "isError", False):
+                        print("Instagram Page ID dropdown inspection returned an error.")
+                        return 1
+                    for item in getattr(result, "content", []):
+                        if getattr(item, "type", None) == "text":
+                            print(item.text)
+                    if not getattr(result, "content", None):
+                        print("No dropdown choices returned.")
+                    print("\\nRead-only dropdown inspection complete. No publishing action was executed.")
                     return 0
 
                 if args.inspect_connections:
