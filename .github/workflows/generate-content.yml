@@ -70,10 +70,10 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Validate publishing switches
-        if: \${{ inputs.publish_to_social }}
+        if: ${{ inputs.publish_to_social }}
         env:
-          DRY_RUN: \${{ inputs.dry_run }}
-          UPLOAD_TO_CLOUDINARY: \${{ inputs.upload_to_cloudinary }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          UPLOAD_TO_CLOUDINARY: ${{ inputs.upload_to_cloudinary }}
         run: |
           if [ "$DRY_RUN" = "true" ] || [ "$UPLOAD_TO_CLOUDINARY" != "true" ]; then
             echo "ERROR: real publishing requires dry_run=false and upload_to_cloudinary=true."
@@ -82,40 +82,40 @@ jobs:
           echo "Publishing configuration is valid. Real publishing remains isolated to the explicit publish step."
 
       - name: Discover available Zapier MCP tools (read-only)
-        if: \${{ inputs.list_zapier_tools }}
+        if: ${{ inputs.list_zapier_tools }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: python scripts/test_zapier_mcp.py --list-tools
 
       - name: Inspect Zapier publishing action schemas (read-only)
-        if: \${{ inputs.test_zapier_mcp }}
+        if: ${{ inputs.test_zapier_mcp }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: python scripts/test_zapier_mcp.py --inspect-schemas
 
       - name: Inspect Instagram Page ID dropdown choices (read-only)
-        if: \${{ inputs.inspect_instagram_page_options }}
+        if: ${{ inputs.inspect_instagram_page_options }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: python scripts/test_zapier_mcp.py --inspect-instagram-page-options
 
       - name: List connected Zapier accounts (read-only)
-        if: \${{ inputs.inspect_zapier_connections }}
+        if: ${{ inputs.inspect_zapier_connections }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: python scripts/test_zapier_mcp.py --inspect-connections
 
       - name: Inspect Zapier write tool schema (read-only)
-        if: \${{ inputs.inspect_zapier_write_schema }}
+        if: ${{ inputs.inspect_zapier_write_schema }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: python scripts/publish_content.py --inspect-write-schema
 
       - name: Generate LinkedIn and Instagram content (generation only)
         env:
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: \${{ secrets.GEMINI_MODEL }}
-          DRY_RUN: \${{ inputs.dry_run }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
             python scripts/generate_content.py --dry-run
@@ -129,21 +129,21 @@ jobs:
           python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py
 
       - name: Upload carousel images to Cloudinary
-        if: \${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
+        if: ${{ inputs.upload_to_cloudinary && !inputs.dry_run }}
         env:
-          CLOUDINARY_CLOUD_NAME: \${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: \${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: \${{ secrets.CLOUDINARY_API_SECRET }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
         run: python scripts/upload_to_cloudinary.py
 
       - name: Validate publishing payloads without posting
-        if: \${{ inputs.upload_to_cloudinary && !inputs.dry_run && !inputs.publish_to_social }}
+        if: ${{ inputs.upload_to_cloudinary && !inputs.dry_run && !inputs.publish_to_social }}
         run: python scripts/publish_content.py --dry-run
 
       - name: Publish LinkedIn update and Instagram carousel through Zapier
-        if: \${{ inputs.publish_to_social && !inputs.dry_run && inputs.upload_to_cloudinary }}
+        if: ${{ inputs.publish_to_social && !inputs.dry_run && inputs.upload_to_cloudinary }}
         env:
-          ZAPIER_MCP_TOKEN: \${{ secrets.ZAPIER_MCP_TOKEN }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
           ALLOW_SOCIAL_PUBLISHING: "YES"
         run: python scripts/publish_content.py --publish
 
