@@ -1,2 +1,53 @@
-# social-media-automation-cloud
-Cloud-based social media automation
+# Social Media Automation Cloud
+
+Cloud-based content research, generation, and scheduled publishing for LinkedIn and Instagram.
+
+## Scheduled workflows
+
+- Daily trend research: 9:00 AM India Standard Time.
+- Social publishing: Sunday, Tuesday, and Thursday at 5:00 PM India Standard Time.
+- Research reports: `data/reports.md`.
+- Latest research cache: `data/research.json`.
+
+## Duplicate-publishing protection
+
+The publishing workflow uses `data/publishing/publishing_ledger.json` as a durable per-platform record.
+
+Before each LinkedIn or Instagram write request, the publisher:
+
+1. Creates a separate content fingerprint for each platform: LinkedIn post text for LinkedIn, and Instagram caption, hashtags, and six slide texts for Instagram.
+2. Claims that platform as `in_progress`.
+3. Saves the ledger and commits it to `main`.
+4. Sends the Zapier publishing request only after the GitHub checkpoint succeeds.
+5. Saves and commits the resulting state before moving to the next platform.
+
+The fingerprint deliberately excludes generation timestamps and Cloudinary asset URLs. Re-generating the same post and uploading the same carousel again therefore does not create a new fingerprint solely because the upload URLs changed.
+
+The workflow requires `contents: write` permission and runs publishing only from `main`. If the ledger cannot be committed to `main`, the publisher stops before sending that platform's external write request.
+
+### Ledger statuses
+
+- `pending`: no attempt has been made.
+- `in_progress`: a claim was saved before the external request. A runner interruption may have happened before or after the request, so this status blocks retries.
+- `submitted`: Zapier returned without an MCP error. This blocks duplicates, but is not independent proof that the post is visible on the social platform.
+- `succeeded`: the post was independently verified.
+- `unknown`: the request returned an error or its outcome could not be determined. This blocks retries.
+- `failed`: an operator verified that the post was not created. This status allows a deliberate retry.
+
+Only `pending` and `failed` states can be claimed for another attempt. LinkedIn and Instagram are tracked independently.
+
+### Resolving an uncertain attempt
+
+Never reset `in_progress` or `unknown` automatically.
+
+1. Open the relevant LinkedIn or Instagram account and check whether the post exists. Also inspect the Zapier task history and the GitHub Actions log for that run.
+2. Open `data/publishing/publishing_ledger.json` on the `main` branch and find the entry using its `source_topic` or `content_fingerprint`.
+3. For a post that exists, change only that platform's status to `succeeded`. Add its post ID to `external_id` when available.
+4. Only when you have confirmed the platform did not create the post, change that platform's status to `failed`. This makes the exact same content eligible for a deliberate retry.
+5. Commit the ledger correction to `main`.
+
+If the outcome remains uncertain, leave the status as `unknown`. Do not delete the entry or clear the ledger to force a retry.
+
+### Activation boundary
+
+The first user-verified live publishing test (GitHub Actions run #27 on November 26, 2026) is seeded in the ledger as succeeded for both LinkedIn and Instagram, using the returned platform IDs. Other posts published before duplicate protection was activated are not retroactively recorded. The ledger protects future attempts for identical generated copy and slide text; it does not detect every semantically similar post with different wording.

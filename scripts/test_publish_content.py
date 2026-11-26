@@ -1,15 +1,22 @@
 """Offline tests for Zapier publishing payload construction."""
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publish_content import (
     INSTAGRAM_PAGE_ID,
     build_instagram_payload,
     build_linkedin_payload,
+    claim_and_persist_platform,
     make_write_arguments,
+    persist_ledger_checkpoint,
 )
+from publishing_ledger import claim_platform, empty_ledger, load_ledger
 
 
 def sample_package():
@@ -37,6 +44,53 @@ def sample_package():
 
 
 class PublishContentTests(unittest.TestCase):
+    def test_claim_is_persisted_before_any_provider_request(self):
+        package = sample_package()
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "publishing_ledger.json"
+            with patch("publish_content.LEDGER_PATH", ledger_path), patch.dict(
+                os.environ, {"GITHUB_ACTIONS": "false"},
+            ):
+                ledger = empty_ledger()
+                fingerprint = claim_and_persist_platform(ledger, package, "linkedin")
+                persisted = load_ledger(ledger_path)
+                self.assertEqual(
+                    persisted["items"][fingerprint]["platforms"]["linkedin"]["status"],
+                    "in_progress",
+                )
+                with self.assertRaisesRegex(RuntimeError, "current status is in_progress"):
+                    claim_platform(persisted, package, "linkedin")
+
+    def test_github_actions_refuses_publishing_from_non_main_branch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "publishing_ledger.json"
+            with patch("publish_content.LEDGER_PATH", ledger_path), patch.dict(
+                os.environ,
+                {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/feature/test"},
+            ):
+                with self.assertRaisesRegex(RuntimeError, "restricted to the main branch"):
+                    persist_ledger_checkpoint(empty_ledger())
+                self.assertFalse(ledger_path.exists())
+
+    def test_github_checkpoint_commits_and_pushes_ledger_to_main(self):
+        ledger_path = Path(__file__).resolve().parents[1] / "data" / "publishing" / "test_ledger_checkpoint.json"
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        calls = []
+
+        def fake_run(arguments, **kwargs):
+            calls.append(arguments)
+            return subprocess.CompletedProcess(arguments, 1 if arguments[1:3] == ["diff", "--cached"] else 0)
+
+        try:
+            with patch("publish_content.LEDGER_PATH", ledger_path), patch.dict(
+                os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main"},
+            ), patch("publish_content.subprocess.run", side_effect=fake_run):
+                persist_ledger_checkpoint(empty_ledger())
+            self.assertIn(["git", "push", "origin", "HEAD:refs/heads/main"], calls)
+            self.assertIn("git", calls[0][0])
+        finally:
+            ledger_path.unlink(missing_ok=True)
+
     def test_linkedin_payload_contains_post_and_hashtags(self):
         payload = build_linkedin_payload(sample_package())
         self.assertIn("A clear hook", payload["comment"])
