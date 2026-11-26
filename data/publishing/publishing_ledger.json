@@ -1,5 +1,46 @@
 {
   "version": 1,
-  "updated_at": "2026-11-26T00:00:00+00:00",
-  "items": {}
+  "updated_at": "2026-11-26T18:32:51.265015+00:00",
+  "items": {
+    "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
+      "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
+      "source_topic": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "platform": "linkedin",
+      "generated_at": "2026-11-26T17:38:05.141541+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "succeeded",
+          "attempts": 1,
+          "updated_at": "2026-11-26T18:32:51.265015+00:00",
+          "external_id": "urn:li:share:7531773315422806016",
+          "error": null,
+          "verification": "user_confirmed_live_in_first_test_run"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      }
+    },
+    "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e": {
+      "content_fingerprint": "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e",
+      "source_topic": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "platform": "instagram",
+      "generated_at": "2026-11-26T17:38:05.141541+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "succeeded",
+          "attempts": 1,
+          "updated_at": "2026-11-26T18:32:51.265015+00:00",
+          "external_id": "18065989619557253",
+          "error": null,
+          "verification": "user_confirmed_live_in_first_test_run"
+        }
+      }
+    }
+  }
 }
