@@ -59,7 +59,16 @@ async def main() -> int:
                     print(f"\\n{name}: NOT AVAILABLE")
                     continue
                 print(f"\\n{name}:")
-                print(json.dumps(tool.inputSchema, indent=2, sort_keys=True))
+                schema = tool.inputSchema or {}
+                required = schema.get("required", [])
+                properties = schema.get("properties", {})
+                print("Required fields: " + (", ".join(required) if required else "none"))
+                if not properties:
+                    print("Input fields: none")
+                for field, details in properties.items():
+                    field_type = details.get("type", "unspecified")
+                    description = details.get("description", "")
+                    print(f"- {field} ({field_type})" + (f": {description}" if description else ""))
 
         print("\nSchema inspection complete. No Zapier tools were executed.")
         return 0
