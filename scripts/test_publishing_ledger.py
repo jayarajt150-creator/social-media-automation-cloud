@@ -1,4 +1,5 @@
 """Offline tests for publishing ledger idempotency and outcome handling."""
+import copy
 import sys
 import tempfile
 import unittest
@@ -30,6 +31,16 @@ class PublishingLedgerTests(unittest.TestCase):
         package = sample_package()
         self.assertEqual(content_fingerprint(package), content_fingerprint(package))
 
+    def test_regenerated_cloudinary_urls_do_not_change_content_fingerprint(self):
+        package = sample_package()
+        regenerated = copy.deepcopy(package)
+        regenerated["generated_at"] = "2026-11-27T12:00:00+00:00"
+        regenerated["instagram"]["cloudinary_assets"] = [
+            {"slide": i, "secure_url": f"https://res.cloudinary.com/demo/new-run/{i}.png"}
+            for i in range(1, 7)
+        ]
+        self.assertEqual(content_fingerprint(package), content_fingerprint(regenerated))
+
     def test_claim_blocks_duplicate_in_progress_and_success(self):
         ledger = empty_ledger()
         package = sample_package()
@@ -39,6 +50,15 @@ class PublishingLedgerTests(unittest.TestCase):
         record_outcome(ledger, fingerprint, "linkedin", "succeeded", external_id="post-123")
         with self.assertRaises(RuntimeError):
             claim_platform(ledger, package, "linkedin")
+
+    def test_submitted_outcome_blocks_retry(self):
+        ledger = empty_ledger()
+        package = sample_package()
+        fingerprint = claim_platform(ledger, package, "instagram")
+        record_outcome(ledger, fingerprint, "instagram", "submitted")
+        self.assertEqual(publish_readiness(ledger, package)["instagram"], "submitted")
+        with self.assertRaisesRegex(RuntimeError, "current status is submitted"):
+            claim_platform(ledger, package, "instagram")
 
     def test_platforms_are_independent(self):
         ledger = empty_ledger()
