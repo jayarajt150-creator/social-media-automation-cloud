@@ -1,0 +1,60 @@
+name: Generate Social Content (No Publishing)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Use sample copy and skip Gemini API (recommended for first test)"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generate-social-content
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image generation dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Generate LinkedIn and Instagram content (generation only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python scripts/generate_content.py --dry-run
+          else
+            python scripts/generate_content.py
+          fi
+
+      - name: Run offline validation tests
+        run: |
+          cd scripts
+          python -m unittest -v test_generate_content.py
+
+      - name: Upload generated content and carousel as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-social-content
+          path: data/publishing/
+          if-no-files-found: error
+          retention-days: 14
