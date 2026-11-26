@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -100,10 +101,56 @@ def load_history() -> list[dict]:
         return []
     try:
         data = json.loads(HISTORY.read_text(encoding="utf-8"))
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
-        return [x for x in data if x.get("date", "") >= cutoff]
-    except (ValueError, OSError):
-        return []
+    except (ValueError, OSError) as exc:
+        raise RuntimeError("Research history is unreadable; refusing to overwrite it.") from exc
+    if not isinstance(data, list):
+        raise RuntimeError("Research history must be a JSON array; refusing to overwrite it.")
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
+    return [item for item in data if isinstance(item, dict) and item.get("date", "") >= cutoff]
+
+
+def validate_topics(analysis: dict) -> list[dict]:
+    """Require at least one usable topic before replacing the last good cache."""
+    if not isinstance(analysis, dict):
+        raise RuntimeError("Gemini research response must be a JSON object.")
+    topics = analysis.get("topics")
+    if not isinstance(topics, list) or not topics:
+        raise RuntimeError("Gemini returned no topics; previous successful research has been preserved.")
+    selected = topics[:3]
+    for index, topic in enumerate(selected, start=1):
+        if not isinstance(topic, dict):
+            raise RuntimeError(f"Gemini topic {index} is not a JSON object.")
+        title = topic.get("title")
+        if not isinstance(title, str) or not title.strip():
+            raise RuntimeError(f"Gemini topic {index} has no valid title.")
+    return selected
+
+
+def atomic_write_texts(updates: list[tuple[Path, str]]) -> None:
+    """Stage every output first, then atomically replace each target file."""
+    staged: list[tuple[str, Path]] = []
+    try:
+        for target, content in updates:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, temporary = tempfile.mkstemp(
+                prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+            )
+            staged.append((temporary, target))
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+        # The caller supplies research.json last so it remains the success marker.
+        for temporary, target in staged:
+            os.replace(temporary, target)
+    finally:
+        for temporary, _target in staged:
+            try:
+                Path(temporary).unlink(missing_ok=True)
+            except OSError:
+                pass
+
 
 
 class GeminiHTTPError(RuntimeError):
@@ -171,8 +218,8 @@ def gemini_research(api_key: str, model: str, candidates: list[dict], history: l
         parsed = json.loads(text)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Gemini response was not valid JSON: {text[:500]}") from exc
-    if not isinstance(parsed.get("topics"), list):
-        raise RuntimeError("Gemini response did not contain a topics array.")
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("topics"), list):
+        raise RuntimeError("Gemini response did not contain a valid topics array.")
     return parsed
 
 
