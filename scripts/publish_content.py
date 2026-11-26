@@ -349,12 +349,19 @@ async def publish_package(package: dict[str, Any]) -> int:
                         # A provider error is not proof that no post was created.
                         error_detail = response_text or "Zapier returned an MCP/provider action error."
                         record_outcome(
-                            ledger, fingerprint, platform, "unknown",
+                            ledger,
+                            fingerprint,
+                            platform,
+                            "unknown",
+                            external_id=response_metadata["external_id"],
+                            permalink=response_metadata["permalink"],
                             error=error_detail,
                         )
                         persist_ledger_checkpoint(ledger)
                         package["publish_results"][platform] = {
                             "status": "unknown",
+                            "external_id": response_metadata["external_id"],
+                            "permalink": response_metadata["permalink"],
                             "response": response_text,
                         }
                         PACKAGE_FILE.write_text(
