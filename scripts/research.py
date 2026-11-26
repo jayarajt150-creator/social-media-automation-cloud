@@ -25,9 +25,11 @@ HISTORY = DATA_DIR / "history.json"
 USER_AGENT = "Mozilla/5.0 (compatible; TrendResearchBot/1.0)"
 MAX_ITEMS = 30
 LANES = [
-    ("Digital marketing", "digital marketing SEO social media advertising"),
-    ("AI for business", "generative AI marketing business productivity"),
-    ("Cybersecurity and technology", "cybersecurity technology privacy small business"),
+    ("Digital marketing and SEO", "digital marketing SEO search engine optimization Google Ads conversion rate marketing analytics"),
+    ("AI tools and automation", "AI tools automation agents productivity workflows business marketing"),
+    ("Social media marketing", "Instagram LinkedIn TikTok social media algorithm creator marketing trends"),
+    ("Business growth and entrepreneurship", "small business growth entrepreneurship startup sales customer acquisition business strategy"),
+    ("Personal branding and marketing insights", "personal branding thought leadership LinkedIn creator economy marketing insights"),
 ]
 
 
@@ -113,13 +115,17 @@ class GeminiHTTPError(RuntimeError):
 def gemini_research(api_key: str, model: str, candidates: list[dict], history: list[dict]) -> dict:
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
     prompt = {
-        "task": "Select and analyze the three strongest timely social content opportunities for a digital marketer serving a broad business audience.",
+        "task": "Select and analyze the three strongest timely social content opportunities for a digital marketer, covering digital marketing and SEO; AI tools and automation; social media marketing; business growth and entrepreneurship; and personal branding and marketing insights.",
+        "content_pillars": [lane for lane, _ in LANES],
         "rules": [
             "Use only the supplied candidate sources. Do not invent facts, statistics, quotes, dates, or URLs.",
             "Prioritize recency, evidence quality, audience relevance, practical value, and discussion potential.",
+            "Use the supplied candidate lane to assign each topic to exactly one content_pillar from the provided list.",
+            "Across the three selected topics, aim for variety across content pillars. When quality is comparable, avoid selecting multiple topics from the same pillar; never force a weak topic just to fill a category.",
+            "Prefer timely topics with a strong human angle, useful business implications, and potential for an engaging or witty hook. Do not distort sources to make a topic funny.",
             "Avoid topics substantially similar to the recent topic history.",
             "Return no more than 3 topics. If evidence is weak, return fewer.",
-            "For every topic include title, why_now, key_takeaways (2-4), suggested_angle, hook, caveats, and source_urls copied exactly from candidates.",
+            "For every topic include content_pillar, title, why_now, key_takeaways (2-4), suggested_angle, hook, caveats, and source_urls copied exactly from candidates.",
             "Return valid JSON only, matching {topics:[...]}.",
         ],
         "candidates": candidates[:MAX_ITEMS],
@@ -180,9 +186,12 @@ def main() -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     history = load_history()
     all_candidates = []
+    per_lane_limit = max(1, MAX_ITEMS // len(LANES))
     for lane, query in LANES:
         print(f"Collecting: {lane}")
-        all_candidates.extend(collect_lane(lane, query))
+        lane_candidates = collect_lane(lane, query)
+        # Reserve space for every preference so early lanes cannot dominate the prompt.
+        all_candidates.extend(lane_candidates[:per_lane_limit])
 
     # Deduplicate by canonical URL and cap prompt size.
     unique = {}
@@ -248,7 +257,7 @@ def main() -> int:
 
     lines = [f"# Daily Trend Research — {today}", "", f"Collected {len(candidates)} candidate links; selected {len(topics)} topics.", ""]
     for index, topic in enumerate(topics, 1):
-        lines += [f"## {index}. {topic.get('title', 'Untitled topic')}", "", f"**Why now:** {topic.get('why_now', '')}", "", f"**Suggested angle:** {topic.get('suggested_angle', '')}", "", f"**Hook:** {topic.get('hook', '')}", "", "**Key takeaways:**"]
+        lines += [f"## {index}. {topic.get('title', 'Untitled topic')}", "", f"**Content pillar:** {topic.get('content_pillar', 'Unspecified')}", "", f"**Why now:** {topic.get('why_now', '')}", "", f"**Suggested angle:** {topic.get('suggested_angle', '')}", "", f"**Hook:** {topic.get('hook', '')}", "", "**Key takeaways:**"]
         lines += [f"- {x}" for x in topic.get("key_takeaways", [])]
         if topic.get("caveats"):
             lines += ["", f"**Caveats:** {topic['caveats']}"]
@@ -258,7 +267,7 @@ def main() -> int:
     REPORTS.write_text("\n".join(lines), encoding="utf-8")
 
     for topic in topics:
-        history.append({"date": today, "title": topic.get("title", ""), "angle": topic.get("suggested_angle", "")})
+        history.append({"date": today, "title": topic.get("title", ""), "content_pillar": topic.get("content_pillar", ""), "angle": topic.get("suggested_angle", "")})
     HISTORY.write_text(json.dumps(history[-300:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Research complete. Saved {len(topics)} topics to data/research.json and data/reports.md.")
     print("No social posts were published.")
