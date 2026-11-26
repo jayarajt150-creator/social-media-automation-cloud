@@ -1,6 +1,6 @@
 """Offline tests for content generation; no API or publishing calls."""
 from __future__ import annotations
-import tempfile, unittest
+import json, tempfile, unittest
 from pathlib import Path
 from PIL import Image
 import generate_content as generator
@@ -31,6 +31,29 @@ class ContentGeneratorTests(unittest.TestCase):
                 generator.render_slide(slide,index,"Test topic",path)
                 with Image.open(path) as image:
                     self.assertEqual(image.size,(1080,1350)); self.assertEqual(image.format,"PNG")
+
+    def test_gemini_parser_ignores_thought_parts(self):
+        expected = self.valid_content()
+        response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+            {"text": "Internal reasoning is not the requested output.", "thought": True},
+            {"text": json.dumps(expected)}
+        ]}}]}
+        self.assertEqual(generator.parse_gemini_response(response), expected)
+
+    def test_gemini_parser_accepts_markdown_fenced_json(self):
+        expected = self.valid_content()
+        fence = chr(96) * 3
+        response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+            {"text": "Here is the result:\n" + fence + "json\n" + json.dumps(expected) + "\n" + fence}
+        ]}}]}
+        self.assertEqual(generator.parse_gemini_response(response), expected)
+
+    def test_gemini_parser_reports_truncated_output(self):
+        response = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [
+            {"text": '{"linkedin":'}
+        ]}}]}
+        with self.assertRaisesRegex(ValueError, "MAX_TOKENS.*cut off"):
+            generator.parse_gemini_response(response)
 
     def test_no_publishing_methods_exist(self):
         self.assertFalse(hasattr(generator,"publish_to_linkedin"))
