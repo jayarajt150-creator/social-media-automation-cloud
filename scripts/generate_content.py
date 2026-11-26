@@ -80,11 +80,13 @@ def validate_research_freshness(
     topics = research.get("topics")
     if not isinstance(topics, list) or not topics:
         raise ValueError("Completed research contains no topics; refusing to generate content.")
-    if not any(
-        isinstance(topic, dict) and isinstance(topic.get("title"), str) and topic["title"].strip()
+    if any(
+        not isinstance(topic, dict)
+        or not isinstance(topic.get("title"), str)
+        or not topic["title"].strip()
         for topic in topics
     ):
-        raise ValueError("Completed research contains no valid titled topics; refusing to generate content.")
+        raise ValueError("Completed research contains an invalid topic entry; refusing to generate content.")
 
     sources = research.get("sources")
     if not isinstance(sources, list) or not sources:
