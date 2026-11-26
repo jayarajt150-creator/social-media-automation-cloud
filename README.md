@@ -15,7 +15,7 @@ The publishing workflow uses `data/publishing/publishing_ledger.json` as a durab
 
 Before each LinkedIn or Instagram write request, the publisher:
 
-1. Creates a content fingerprint from the LinkedIn post text, Instagram caption, hashtags, and six slide texts.
+1. Creates a separate content fingerprint for each platform: LinkedIn post text for LinkedIn, and Instagram caption, hashtags, and six slide texts for Instagram.
 2. Claims that platform as `in_progress`.
 3. Saves the ledger and commits it to `main`.
 4. Sends the Zapier publishing request only after the GitHub checkpoint succeeds.
