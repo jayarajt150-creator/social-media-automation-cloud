@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
 
@@ -60,6 +61,10 @@ async def main() -> int:
                         description = " ".join((tool.description or "").split())
                         print(f"\\n--- {tool.name} ---")
                         print(description or "(No description supplied.)")
+                        if tool.name == "inspect_zapier_actions":
+                            schema = getattr(tool, "inputSchema", None)
+                            print("Input schema:")
+                            print(json.dumps(schema, indent=2, sort_keys=True) if schema else "(No input schema supplied.)")
                     print("\\nRead-only tool discovery complete. No action was executed.")
                     return 0
 
