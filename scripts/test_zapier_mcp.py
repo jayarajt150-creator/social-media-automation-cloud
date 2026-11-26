@@ -1,13 +1,12 @@
-"""Read-only Zapier MCP inspection.
+"""Read-only inspection of the two intended Zapier publishing actions.
 
-Initializes the MCP session, lists available tool names, and prints schemas for
-specific read-only discovery tools. It never invokes any Zapier tool.
+This script only calls Zapier's inspection tool. It never enables an action,
+creates a Zap, or executes a write/publishing action.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import os
 import sys
 
@@ -15,11 +14,10 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
-SCHEMA_TARGETS = {
-    "list_zapier_connections",
-    "discover_zapier_actions",
-    "inspect_zapier_actions",
-}
+ACTION_NAMES = (
+    "linkedin_create_share_update",
+    "instagram_for_business_publish_photo_s",
+)
 
 
 async def main() -> int:
@@ -27,7 +25,7 @@ async def main() -> int:
     parser.add_argument(
         "--inspect-schemas",
         action="store_true",
-        help="Print schemas for the approved read-only inspection tools.",
+        help="Inspect the exact input schemas for the intended publishing actions.",
     )
     args = parser.parse_args()
 
@@ -43,38 +41,45 @@ async def main() -> int:
         ) as (read_stream, write_stream, _get_session_id):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
-                result = await session.list_tools()
+                listed = await session.list_tools()
+                tools_by_name = {tool.name: tool for tool in listed.tools}
+                inspect_tool = tools_by_name.get("inspect_zapier_actions")
 
-        tools_by_name = {tool.name: tool for tool in result.tools}
-        names = sorted(tools_by_name)
-        print(f"Zapier MCP connection successful. Tools discovered: {len(names)}")
-        for name in names:
-            print(f"- {name}")
+                if not args.inspect_schemas:
+                    print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
+                    return 0
 
-        if args.inspect_schemas:
-            print("\nApproved read-only tool input schemas:")
-            for name in sorted(SCHEMA_TARGETS):
-                tool = tools_by_name.get(name)
-                if tool is None:
-                    print(f"\\n{name}: NOT AVAILABLE")
-                    continue
-                print(f"\\n{name}:")
-                schema = tool.inputSchema or {}
-                required = schema.get("required", [])
+                if inspect_tool is None:
+                    print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
+                    return 1
+
+                schema = inspect_tool.inputSchema or {}
                 properties = schema.get("properties", {})
-                print("Required fields: " + (", ".join(required) if required else "none"))
-                if not properties:
-                    print("Input fields: none")
-                for field, details in properties.items():
-                    field_type = details.get("type", "unspecified")
-                    description = details.get("description", "")
-                    print(f"- {field} ({field_type})" + (f": {description}" if description else ""))
+                required = schema.get("required", [])
+                if "tool_name" not in properties or "tool_name" not in required:
+                    print("ERROR: inspect_zapier_actions does not expose the expected required tool_name input.")
+                    return 1
 
-        print("\nSchema inspection complete. No Zapier tools were executed.")
+                print("Zapier MCP connected. Inspecting action schemas only.")
+                for action_name in ACTION_NAMES:
+                    print(f"\n--- {action_name} ---")
+                    result = await session.call_tool(
+                        "inspect_zapier_actions",
+                        {"tool_name": action_name},
+                    )
+                    if getattr(result, "isError", False):
+                        print("Inspection returned an error.")
+                        continue
+                    for item in getattr(result, "content", []):
+                        if getattr(item, "type", None) == "text":
+                            print(item.text)
+                    if not getattr(result, "content", None):
+                        print("No schema content returned.")
+
+        print("\nRead-only inspection complete. No publishing action was executed.")
         return 0
     except Exception as exc:
-        # Avoid printing exception details because they may contain request metadata.
-        print(f"ERROR: Zapier MCP connection/inspection failed ({type(exc).__name__}).")
+        print(f"ERROR: Zapier MCP inspection failed ({type(exc).__name__}).")
         return 1
 
 
