@@ -1,32 +1,211 @@
-"""Initial cloud research runner.
+"""Daily trend research pipeline.
 
-This scaffold intentionally makes no API calls. It verifies configuration
-before the research implementation is added.
+Collects public RSS/search results, asks Gemini to rank and summarize them,
+and stores a dated research cache plus a 90-day topic history. It never publishes.
 """
+from __future__ import annotations
+
+import json
 import os
+import re
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+REPORTS = DATA_DIR / "reports.md"
+CACHE = DATA_DIR / "research.json"
+HISTORY = DATA_DIR / "history.json"
+USER_AGENT = "Mozilla/5.0 (compatible; TrendResearchBot/1.0)"
+MAX_ITEMS = 30
+LANES = [
+    ("Digital marketing", "digital marketing SEO social media advertising"),
+    ("AI for business", "generative AI marketing business productivity"),
+    ("Cybersecurity and technology", "cybersecurity technology privacy small business"),
+]
+
+
+def http_get(url: str, headers: dict | None = None, timeout: int = 20) -> bytes:
+    request_headers = {"User-Agent": USER_AGENT, "Accept": "application/rss+xml, application/json, text/xml"}
+    if headers:
+        request_headers.update(headers)
+    req = urllib.request.Request(url, headers=request_headers)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read()
+
+
+def parse_rss(xml_bytes: bytes, source: str, lane: str) -> list[dict]:
+    items = []
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return items
+    for node in root.findall(".//item")[:15]:
+        title = (node.findtext("title") or "").strip()
+        link = (node.findtext("link") or "").strip()
+        desc = re.sub(r"<[^>]+>", " ", node.findtext("description") or "")
+        desc = re.sub(r"\s+", " ", desc).strip()
+        if title and link:
+            items.append({"title": title[:300], "url": link, "snippet": desc[:700], "source": source, "lane": lane})
+    # Atom fallback
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    for node in root.findall(".//a:entry", ns)[:15]:
+        title = (node.findtext("a:title", default="", namespaces=ns) or "").strip()
+        link_node = node.find("a:link", ns)
+        link = link_node.attrib.get("href", "") if link_node is not None else ""
+        summary = node.findtext("a:summary", default="", namespaces=ns) or ""
+        if title and link:
+            items.append({"title": title[:300], "url": link, "snippet": summary[:700], "source": source, "lane": lane})
+    return items
+
+
+def collect_lane(lane: str, query: str) -> list[dict]:
+    results = []
+    encoded = urllib.parse.quote(query)
+    feeds = [
+        (f"https://www.reddit.com/search.rss?q={encoded}&sort=new&t=week", "Reddit"),
+        (f"https://news.google.com/rss/search?q={encoded}+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen", "Google News"),
+    ]
+    for url, source in feeds:
+        try:
+            results.extend(parse_rss(http_get(url), source, lane))
+        except Exception as exc:
+            print(f"Source warning ({source}, {lane}): {type(exc).__name__}: {exc}")
+    # Hacker News Algolia search is public and does not require an API key.
+    try:
+        hn_url = "https://hn.algolia.com/api/v1/search_by_date?" + urllib.parse.urlencode(
+            {"query": query, "tags": "story", "numericFilters": "created_at_i>" + str(int(time.time()) - 7 * 86400), "hitsPerPage": 10}
+        )
+        payload = json.loads(http_get(hn_url))
+        for hit in payload.get("hits", []):
+            title = (hit.get("title") or hit.get("story_title") or "").strip()
+            url = hit.get("url") or hit.get("story_url") or ""
+            if title and url:
+                results.append({"title": title[:300], "url": url, "snippet": (hit.get("story_text") or "")[:700], "source": "Hacker News", "lane": lane})
+    except Exception as exc:
+        print(f"Source warning (Hacker News, {lane}): {type(exc).__name__}: {exc}")
+    return results
+
+
+def load_history() -> list[dict]:
+    if not HISTORY.exists():
+        return []
+    try:
+        data = json.loads(HISTORY.read_text(encoding="utf-8"))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
+        return [x for x in data if x.get("date", "") >= cutoff]
+    except (ValueError, OSError):
+        return []
+
+
+def gemini_research(api_key: str, model: str, candidates: list[dict], history: list[dict]) -> dict:
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
+    prompt = {
+        "task": "Select and analyze the three strongest timely social content opportunities for a digital marketer serving a broad business audience.",
+        "rules": [
+            "Use only the supplied candidate sources. Do not invent facts, statistics, quotes, dates, or URLs.",
+            "Prioritize recency, evidence quality, audience relevance, practical value, and discussion potential.",
+            "Avoid topics substantially similar to the recent topic history.",
+            "Return no more than 3 topics. If evidence is weak, return fewer.",
+            "For every topic include title, why_now, key_takeaways (2-4), suggested_angle, hook, caveats, and source_urls copied exactly from candidates.",
+            "Return valid JSON only, matching {topics:[...]}.",
+        ],
+        "candidates": candidates[:MAX_ITEMS],
+        "recent_topic_history": history[-90:],
+    }
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": json.dumps(prompt, ensure_ascii=False)}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3, "maxOutputTokens": 5000},
+    }
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as response:
+            result = json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail}") from exc
+    parts = result.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    text = "".join(p.get("text", "") for p in parts).strip()
+    if not text:
+        raise RuntimeError("Gemini returned no text. Check model access and API quota.")
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Gemini response was not valid JSON: {text[:500]}") from exc
+    if not isinstance(parsed.get("topics"), list):
+        raise RuntimeError("Gemini response did not contain a topics array.")
+    return parsed
 
 
 def main() -> int:
     api_key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
-
-    missing = []
-    if not api_key:
-        missing.append("GEMINI_API_KEY")
-    if not model:
-        missing.append("GEMINI_MODEL")
-
-    if missing:
-        print("Configuration is incomplete. Missing GitHub Actions secrets: "
-              + ", ".join(missing))
-        print("No external API calls were made.")
+    if not api_key or not model:
+        print("Missing required GitHub Actions secrets: GEMINI_API_KEY and/or GEMINI_MODEL")
         return 1
 
-    print(f"Configuration detected for model: {model}")
-    print("Scaffold only: no research request has been sent and no content was published.")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    history = load_history()
+    all_candidates = []
+    for lane, query in LANES:
+        print(f"Collecting: {lane}")
+        all_candidates.extend(collect_lane(lane, query))
+
+    # Deduplicate by canonical URL and cap prompt size.
+    unique = {}
+    for item in all_candidates:
+        unique.setdefault(item["url"].split("?")[0], item)
+    candidates = list(unique.values())[:MAX_ITEMS]
+    if not candidates:
+        raise RuntimeError("No source results were collected. RSS/API sources may be temporarily unavailable.")
+
+    print(f"Collected {len(candidates)} candidate links. Requesting Gemini analysis.")
+    analysis = gemini_research(api_key, model, candidates, history)
+    today = datetime.now(timezone.utc).date().isoformat()
+    topics = analysis["topics"][:3]
+    cache = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "date_utc": today,
+        "model": model,
+        "candidate_count": len(candidates),
+        "topics": topics,
+        "sources": candidates,
+    }
+    CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    lines = [f"# Daily Trend Research — {today}", "", f"Collected {len(candidates)} candidate links; selected {len(topics)} topics.", ""]
+    for index, topic in enumerate(topics, 1):
+        lines += [f"## {index}. {topic.get('title', 'Untitled topic')}", "", f"**Why now:** {topic.get('why_now', '')}", "", f"**Suggested angle:** {topic.get('suggested_angle', '')}", "", f"**Hook:** {topic.get('hook', '')}", "", "**Key takeaways:**"]
+        lines += [f"- {x}" for x in topic.get("key_takeaways", [])]
+        if topic.get("caveats"):
+            lines += ["", f"**Caveats:** {topic['caveats']}"]
+        lines += ["", "**Sources:**"]
+        lines += [f"- {url}" for url in topic.get("source_urls", [])]
+        lines += [""]
+    REPORTS.write_text("\n".join(lines), encoding="utf-8")
+
+    for topic in topics:
+        history.append({"date": today, "title": topic.get("title", ""), "angle": topic.get("suggested_angle", "")})
+    HISTORY.write_text(json.dumps(history[-300:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Research complete. Saved {len(topics)} topics to data/research.json and data/reports.md.")
+    print("No social posts were published.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"Research failed: {type(exc).__name__}: {exc}")
+        sys.exit(1)
