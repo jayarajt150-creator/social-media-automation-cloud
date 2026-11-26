@@ -18,6 +18,7 @@ from publishing_ledger import (
     LEDGER_PATH,
     claim_platform,
     load_ledger,
+    publish_readiness,
     record_outcome,
     save_ledger,
 )
@@ -271,12 +272,33 @@ async def publish_package(package: dict[str, Any]) -> int:
                     raise RuntimeError("Zapier execute_zapier_write_action tool is unavailable.")
                 schema = _tool_schema(write_tool)
 
+                submitted_platforms: list[str] = []
+                blocked_platforms: list[str] = []
                 for platform, action, payload, connection_id in (
                     ("linkedin", LINKEDIN_TOOL, linkedin_payload, LINKEDIN_CONNECTION_ID),
                     ("instagram", INSTAGRAM_TOOL, instagram_payload, INSTAGRAM_CONNECTION_ID),
                 ):
                     # Claim + remote checkpoint must succeed before the external write begins.
-                    fingerprint = claim_and_persist_platform(ledger, package, platform)
+                    try:
+                        fingerprint = claim_and_persist_platform(ledger, package, platform)
+                    except RuntimeError as exc:
+                        if not str(exc).startswith(f"Refusing duplicate {platform} attempt:"):
+                            raise
+                        prior_status = publish_readiness(ledger, package)[platform]
+                        blocked_platforms.append(platform)
+                        package["publish_results"][platform] = {
+                            "status": "duplicate_blocked",
+                            "ledger_status": prior_status,
+                        }
+                        PACKAGE_FILE.write_text(
+                            json.dumps(package, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                        print(
+                            f"{platform}: duplicate blocked by ledger "
+                            f"(previous status: {prior_status})."
+                        )
+                        continue
                     package["publish_results"][platform] = {"status": "request_started"}
                     PACKAGE_FILE.write_text(
                         json.dumps(package, ensure_ascii=False, indent=2) + "\n",
@@ -344,6 +366,7 @@ async def publish_package(package: dict[str, Any]) -> int:
                     # verified as live on the social platform.
                     record_outcome(ledger, fingerprint, platform, "submitted")
                     persist_ledger_checkpoint(ledger)
+                    submitted_platforms.append(platform)
                     package["publish_results"][platform] = {
                         "status": "submitted_to_zapier",
                         "response": response_text,
@@ -355,13 +378,28 @@ async def publish_package(package: dict[str, Any]) -> int:
                     print(f"{platform}: Zapier action returned without an MCP error.")
                     print(response_text or "(Zapier returned no textual result.)")
 
+        if not submitted_platforms:
+            package["status"] = "duplicate_blocked"
+            package["publishing_enabled"] = False
+            package["safety"]["published"] = False
+            package["safety"]["note"] = (
+                "No Zapier writes were sent because both platform payloads were already present "
+                "in blocking ledger states."
+            )
+            PACKAGE_FILE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print("No provider requests were sent. Duplicate protection blocked both platforms.")
+            return 0
+
         package["status"] = "submitted_to_zapier"
         package["publishing_enabled"] = True
         package["safety"]["published"] = False
-        package["safety"]["note"] = (
-            "Zapier returned without MCP errors for both publishing actions. Verify each post on its platform. "
-            "The durable ledger blocks duplicate content and uncertain retries."
+        note = (
+            "Zapier returned without MCP errors for the submitted platform actions. Verify each post "
+            "on its platform. The durable ledger blocks duplicate content and uncertain retries."
         )
+        if blocked_platforms:
+            note += " Duplicate content was skipped for: " + ", ".join(blocked_platforms) + "."
+        package["safety"]["note"] = note
         PACKAGE_FILE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("Both platform actions were submitted to Zapier. Duplicate-protection checkpoints are saved to main.")
         return 0
