@@ -262,7 +262,6 @@ def main() -> int:
         raise RuntimeError("No source results were collected. RSS/API sources may be temporarily unavailable.")
 
     print(f"Collected {len(candidates)} candidate links.")
-    today = datetime.now(timezone.utc).date().isoformat()
 
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
     models_to_try = [model]
@@ -288,12 +287,15 @@ def main() -> int:
 
     if analysis is None:
         raise RuntimeError(
-            f"All configured Gemini models failed. Candidate links are saved in data/research.json. Last error: {last_error}"
+            f"All configured Gemini models failed. The previous successful research cache is preserved. "
+            f"Last error: {last_error}"
         )
 
-    topics = analysis["topics"][:3]
+    topics = validate_topics(analysis)
+    generated_at = datetime.now(timezone.utc)
+    today = generated_at.date().isoformat()
     cache = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": generated_at.isoformat(),
         "date_utc": today,
         "status": "complete",
         "model": model,
@@ -301,7 +303,6 @@ def main() -> int:
         "topics": topics,
         "sources": candidates,
     }
-    CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines = [f"# Daily Trend Research — {today}", "", f"Collected {len(candidates)} candidate links; selected {len(topics)} topics.", ""]
     for index, topic in enumerate(topics, 1):
@@ -312,11 +313,18 @@ def main() -> int:
         lines += ["", "**Sources:**"]
         lines += [f"- {url}" for url in topic.get("source_urls", [])]
         lines += [""]
-    REPORTS.write_text("\n".join(lines), encoding="utf-8")
 
+    next_history = list(history)
     for topic in topics:
-        history.append({"date": today, "title": topic.get("title", ""), "content_pillar": topic.get("content_pillar", ""), "angle": topic.get("suggested_angle", "")})
-    HISTORY.write_text(json.dumps(history[-300:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        next_history.append({"date": today, "title": topic.get("title", ""), "content_pillar": topic.get("content_pillar", ""), "angle": topic.get("suggested_angle", "")})
+
+    # Preserve the last successful result until collection, analysis, and
+    # topic validation all succeed. research.json is replaced last as the success marker.
+    atomic_write_texts([
+        (REPORTS, "\n".join(lines)),
+        (HISTORY, json.dumps(next_history[-300:], ensure_ascii=False, indent=2) + "\n"),
+        (CACHE, json.dumps(cache, ensure_ascii=False, indent=2) + "\n"),
+    ])
     print(f"Research complete. Saved {len(topics)} topics to data/research.json and data/reports.md.")
     print("No social posts were published.")
     return 0
