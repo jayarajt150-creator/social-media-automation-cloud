@@ -9,7 +9,7 @@ import asyncio
 import os
 import sys
 
-from mcp.client.session import ClientSession
+from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
