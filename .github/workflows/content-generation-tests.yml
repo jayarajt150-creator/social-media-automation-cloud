@@ -20,6 +20,7 @@ on:
     paths:
       - "scripts/generate_content.py"
       - "scripts/research.py"
+      - "scripts/test_research.py"
       - "scripts/publish_content.py"
       - "scripts/publishing_ledger.py"
       - "scripts/test_generate_content.py"
