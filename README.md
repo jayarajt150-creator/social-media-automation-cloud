@@ -50,4 +50,4 @@ If the outcome remains uncertain, leave the status as `unknown`. Do not delete t
 
 ### Activation boundary
 
-The ledger starts empty. Posts published before duplicate protection was activated are not retroactively recorded. The ledger protects future attempts for identical generated copy and slide text; it does not detect every semantically similar post with different wording.
+The first user-verified live publishing test (GitHub Actions run #27 on November 26, 2026) is seeded in the ledger as succeeded for both LinkedIn and Instagram, using the returned platform IDs. Other posts published before duplicate protection was activated are not retroactively recorded. The ledger protects future attempts for identical generated copy and slide text; it does not detect every semantically similar post with different wording.
