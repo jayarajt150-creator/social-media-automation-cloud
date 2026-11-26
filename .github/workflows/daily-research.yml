@@ -29,12 +29,15 @@ jobs:
           python-version: "3.12"
 
       - name: Run daily trend research
+        id: research
+        continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
         run: python scripts/research.py
 
       - name: Save research cache and history
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -45,3 +48,7 @@ jobs:
             git commit -m "Update daily trend research"
             git push
           fi
+
+      - name: Mark workflow failed if research failed
+        if: steps.research.outcome == 'failure'
+        run: exit 1
