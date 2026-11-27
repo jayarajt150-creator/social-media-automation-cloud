@@ -31,11 +31,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 
-LINKEDIN_TOOL = "linkedin_create_share_update"
-INSTAGRAM_TOOL = "instagram_for_business_publish_photo_s"
-LINKEDIN_CONNECTION_ID = "02b3a2a4-8488-8a31-84fc-e306af78ef2c"
-INSTAGRAM_CONNECTION_ID = "02cb3f55-3d8f-800b-b50d-256c33e8367e"
-INSTAGRAM_PAGE_ID = "17841480650886012"
+LINKEDIN_TOOL = os.environ.get("LINKEDIN_TOOL", "linkedin_create_share_update").strip()
+INSTAGRAM_TOOL = os.environ.get("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s").strip()
+LINKEDIN_CONNECTION_ID = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip() or "02b3a2a4-8488-8a31-84fc-e306af78ef2c"
+INSTAGRAM_CONNECTION_ID = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip() or "02cb3f55-3d8f-800b-b50d-256c33e8367e"
+INSTAGRAM_PAGE_ID = os.environ.get("INSTAGRAM_PAGE_ID", "").strip() or "17841480650886012"
 
 
 def load_package() -> dict[str, Any]:
@@ -95,10 +95,11 @@ def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Instagram caption is empty.")
     if len(caption) > 2200:
         raise ValueError("Instagram caption exceeds 2,200 characters.")
+    page_id = os.environ.get("INSTAGRAM_PAGE_ID", "").strip() or INSTAGRAM_PAGE_ID
     return {
         "media": urls,
         "caption": caption,
-        "instagramPageId": INSTAGRAM_PAGE_ID,
+        "instagramPageId": page_id,
     }
 
 
@@ -275,9 +276,20 @@ async def publish_package(package: dict[str, Any]) -> int:
 
                 submitted_platforms: list[str] = []
                 blocked_platforms: list[str] = []
+                effective_linkedin_conn = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip() or LINKEDIN_CONNECTION_ID
+                effective_instagram_conn = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip() or INSTAGRAM_CONNECTION_ID
+                if (
+                    effective_linkedin_conn == "02b3a2a4-8488-8a31-84fc-e306af78ef2c"
+                    or effective_instagram_conn == "02cb3f55-3d8f-800b-b50d-256c33e8367e"
+                ):
+                    print(
+                        "NOTICE: Using default author Zapier connection IDs. "
+                        "If publishing fails with 401/404, configure LINKEDIN_CONNECTION_ID, "
+                        "INSTAGRAM_CONNECTION_ID, and INSTAGRAM_PAGE_ID in GitHub Secrets."
+                    )
                 for platform, action, payload, connection_id in (
-                    ("linkedin", LINKEDIN_TOOL, linkedin_payload, LINKEDIN_CONNECTION_ID),
-                    ("instagram", INSTAGRAM_TOOL, instagram_payload, INSTAGRAM_CONNECTION_ID),
+                    ("linkedin", LINKEDIN_TOOL, linkedin_payload, effective_linkedin_conn),
+                    ("instagram", INSTAGRAM_TOOL, instagram_payload, effective_instagram_conn),
                 ):
                     # Claim + remote checkpoint must succeed before the external write begins.
                     try:

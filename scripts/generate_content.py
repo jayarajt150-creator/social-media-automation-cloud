@@ -322,10 +322,28 @@ def validate_content(content: dict) -> dict:
             "hashtags":normalize_hashtags(instagram.get("hashtags")),"slides":normalized_slides}}
 
 def font(size: int, bold: bool=False):
-    candidates=(["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf","/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
-        if bold else ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"])
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+            "C:/Windows/Fonts/segoeuib.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+            "C:/Windows/Fonts/segoeui.ttf",
+        ]
+    )
     for candidate in candidates:
-        if Path(candidate).exists(): return ImageFont.truetype(candidate,size=size)
+        if Path(candidate).exists(): return ImageFont.truetype(candidate, size=size)
+    try:
+        font_name = "arialbd.ttf" if bold else "arial.ttf"
+        return ImageFont.truetype(font_name, size=size)
+    except OSError:
+        pass
     return ImageFont.load_default()
 
 def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]:

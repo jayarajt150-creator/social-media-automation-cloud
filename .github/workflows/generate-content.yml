@@ -154,6 +154,10 @@ jobs:
 
       - name: Validate publishing payloads without posting
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_to_cloudinary && !inputs.dry_run && !inputs.publish_to_social }}
+        env:
+          LINKEDIN_CONNECTION_ID: ${{ secrets.LINKEDIN_CONNECTION_ID }}
+          INSTAGRAM_CONNECTION_ID: ${{ secrets.INSTAGRAM_CONNECTION_ID }}
+          INSTAGRAM_PAGE_ID: ${{ secrets.INSTAGRAM_PAGE_ID }}
         run: python scripts/publish_content.py --dry-run
 
       - name: Publish LinkedIn update and Instagram carousel through Zapier
@@ -161,6 +165,9 @@ jobs:
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
           ALLOW_SOCIAL_PUBLISHING: "YES"
+          LINKEDIN_CONNECTION_ID: ${{ secrets.LINKEDIN_CONNECTION_ID }}
+          INSTAGRAM_CONNECTION_ID: ${{ secrets.INSTAGRAM_CONNECTION_ID }}
+          INSTAGRAM_PAGE_ID: ${{ secrets.INSTAGRAM_PAGE_ID }}
         run: python scripts/publish_content.py --publish
 
       - name: Add publishing status to the workflow summary

@@ -91,3 +91,27 @@ Publishing failure alerts and daily summaries use the optional `PUBLISHING_ALERT
 ### Activation boundary
 
 The first user-verified live publishing test (GitHub Actions run #27 on November 26, 2026) is seeded in the ledger as succeeded for both LinkedIn and Instagram, using the returned platform IDs. Other posts published before duplicate protection was activated are not retroactively recorded. The ledger protects future attempts for identical generated copy and slide text; it does not detect every semantically similar post with different wording.
+
+## Required Setup & GitHub Secrets
+
+Configure these in your GitHub repository under **Settings → Secrets and variables → Actions → Repository secrets**:
+
+### Core Secrets
+- `GEMINI_API_KEY`: Google Gemini API key from Google AI Studio.
+- `GEMINI_MODEL`: Recommended `gemini-2.5-flash` or `gemini-3.5-flash-lite`.
+- `CLOUDINARY_CLOUD_NAME`: Cloudinary cloud name.
+- `CLOUDINARY_API_KEY`: Cloudinary API key.
+- `CLOUDINARY_API_SECRET`: Cloudinary API secret.
+- `ZAPIER_MCP_TOKEN`: Zapier MCP Bearer Token (from Zapier Developer Platform / MCP connect endpoint).
+
+### Social Connection Secrets (Overrides default author IDs)
+- `LINKEDIN_CONNECTION_ID`: Your LinkedIn Zapier Connection ID.
+- `INSTAGRAM_CONNECTION_ID`: Your Instagram Business Zapier Connection ID.
+- `INSTAGRAM_PAGE_ID`: Your connected Instagram Business Page ID.
+
+> **Tip to find your IDs:**
+> Run the **Generate and Publish Social Content** workflow via `workflow_dispatch` with `inspect_zapier_connections: true` and `inspect_instagram_page_options: true`. Check the Actions log to copy your IDs.
+
+### Optional Alert Secrets
+- `PUBLISHING_ALERT_WEBHOOK_URL`: Slack, Discord, or webhook URL for notifications.
+

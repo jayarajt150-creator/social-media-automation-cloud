@@ -383,8 +383,9 @@ def main() -> int:
 
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
     models_to_try = [model]
-    if fallback_model and fallback_model != model:
-        models_to_try.append(fallback_model)
+    for candidate_model in [fallback_model, "gemini-2.5-flash", "gemini-1.5-flash"]:
+        if candidate_model and candidate_model not in models_to_try:
+            models_to_try.append(candidate_model)
 
     analysis = None
     last_error = None
