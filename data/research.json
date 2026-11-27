@@ -1,62 +1,40 @@
 {
-  "generated_at": "2026-11-27T07:12:10.318616+00:00",
+  "generated_at": "2026-11-27T16:49:14.666206+00:00",
   "date_utc": "2026-11-27",
   "status": "complete",
   "model": "gemini-3.5-flash-lite",
   "candidate_count": 20,
   "topics": [
     {
-      "content_pillar": "Social media marketing",
-      "title": "Dr. Marcus Collins on why better products lose to safer brands in B2B",
-      "why_now": "B2B marketers constantly focus on product superiority, but recent insights from Dr. Marcus Collins highlight that enterprise buyers prioritize defensible decisions over the absolute best product.",
+      "content_pillar": "Digital marketing and SEO",
+      "title": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
+      "why_now": "As search engines aggressively roll out AI interfaces and conversational answers, digital marketers need to evaluate the tangible financial performance of AI-driven ad real estate versus traditional search placements.",
       "key_takeaways": [
-        "Four out of the top five emotional jobs-to-be-done for B2B buyers center on relationships and internal organizational confidence.",
-        "Better products frequently lose to safer, more established brands because buyers want to minimize personal risk.",
-        "Marketers need to address internal buying group dynamics rather than solely trying to create standard product demand."
+        "AI-driven search environments are fundamentally shifting how users interact with commercial queries.",
+        "Marketers must reassess attribution models for clicks originating from AI search features.",
+        "Understanding ad value variations helps optimize paid media budgets for upcoming search shifts."
       ],
-      "suggested_angle": "Challenge product-first marketing strategies by showing why building internal confidence and safe brand perception wins deals.",
-      "hook": "Your product can be twice as good as the competition, but if buying a safer brand helps your customer keep their job, you still lose.",
-      "caveats": [
-        "Focuses primarily on enterprise buying groups and may require adaptation for SMB sales cycles."
-      ],
+      "suggested_angle": "Analyze whether high-intent users clicking through AI search placements convert better or if they just cost more for the same return.",
+      "hook": "Are you paying top dollar for AI search clicks that look fancy but convert at the exact same rate?",
+      "caveats": "Specific performance benchmark data across varying industries remains limited.",
       "source_urls": [
-        "https://feeds.feedblitz.com/~/973860629/0/linkedinmarketing~Dr-Marcus-Collins-on-why-better-products-lose-to-safer-brands-in-BB"
+        "https://news.google.com/rss/articles/CBMihgFBVV95cUxQRmpXRnJQSlRVSUhydHZ1R0tmNlpCRk5VS0lqcURWTXNtR0RseUV5Mm12cWNrQnZJNXQwNjdCbmVFdU82YUtCbjJsamg2SUZsMWdwWTBNMEZoTGFjcTV5dF9rRGdhVE9SS19tWmFwclFVLVI2Z0M0X0QyNUltTVFUR0k4RXB2QQ?oc=5"
       ]
     },
     {
-      "content_pillar": "AI tools and automation",
-      "title": "Claude Cowork skills: How they work and what to build",
-      "why_now": "Desktop-access AI modes like Claude Cowork represent a massive shift from chat windows to automated local workflows.",
+      "content_pillar": "Business growth and entrepreneurship",
+      "title": "Jay Abraham shares a strategic blueprint for multiplying small business growth - ASBN Small Business Network",
+      "why_now": "Growth strategies are evolving as business owners look for reliable, high-leverage frameworks to scale operations without inflating acquisition costs.",
       "key_takeaways": [
-        "Claude Cowork can access desktop files and complete multi-step tasks directly.",
-        "Skills function as repeatable instruction sets that standardize specific marketing workflows.",
-        "Combining workspace integration with custom skills drives productivity far beyond basic text generation."
+        "Leveraging existing assets, joint ventures, and hidden marketing leverage can radically multiply business growth.",
+        "Small businesses often overlook non-traditional revenue streams sitting right inside their current ecosystem.",
+        "Strategic partnerships provide a safer pathway to scaling compared to pure ad-spend increases."
       ],
-      "suggested_angle": "Demonstrate how marketers can move from generic AI prompts to building customized local desktop workflows.",
-      "hook": "Stop treating AI like an interactive chatbot when it can literally sit on your desktop and clear out your operational backlog.",
-      "caveats": [
-        "Requires careful permissions management when giving tools access to local desktop files."
-      ],
+      "suggested_angle": "Break down classic business growth levers and modernize them for current digital channels.",
+      "hook": "Stop trying to out-spend your competitors on ads when you're sitting on hidden growth levers right inside your current network.",
+      "caveats": "High-level strategic frameworks require meticulous operational execution to yield results.",
       "source_urls": [
-        "https://blog.hubspot.com/marketing/claude-cowork-skills"
-      ]
-    },
-    {
-      "content_pillar": "Personal branding and marketing insights",
-      "title": "Trustpilot’s Lesson for Marketers: Build Trust Before You Ask for Action",
-      "why_now": "As digital channels get noisier, conversion rates drop when marketers lead with immediate demands instead of building foundational trust.",
-      "key_takeaways": [
-        "Modern audiences require warm-up across integrated funnels before they are ready to convert.",
-        "Leading with trust and offering real value first mirrors successful sales interactions.",
-        "Treating awareness, consideration, and conversion as a connected continuum rather than isolated steps drives stronger results."
-      ],
-      "suggested_angle": "Advocate for relationship-first marketing frameworks that prioritize audience warmth over aggressive early-stage lead generation.",
-      "hook": "If you are asking for the sale before you have earned an ounce of trust, you are just running digital spam.",
-      "caveats": [
-        "Brand-building initiatives require longer attribution windows which can challenge short-term ROI targets."
-      ],
-      "source_urls": [
-        "https://feeds.feedblitz.com/~/973067582/0/linkedinmarketing~Trustpilot%e2%80%99s-Lesson-for-Marketers-Build-Trust-Before-You-Ask-for-Action"
+        "https://news.google.com/rss/articles/CBMieEFVX3lxTFBzQmV1Y0JoV3pQcWJDNktPX3pXcVVrY3VacUcyUlNYSUNNbEFVdU5XVlBFamVYYkJLcEJNTjFyTEhpRG8tVzItcU13Uk1jNkNTN3FZblFlQ0dYUnpKYlg0Ujg5aFhmcEJFSF9pSlhEc1NUak93TER5VA?oc=5"
       ]
     }
   ],
@@ -94,12 +72,12 @@
       "published_at": "2026-11-24T19:40:04+00:00"
     },
     {
-      "title": "Multi-location SEO: Why one strategy doesn’t fit every location - Search Engine Land",
-      "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQRFlDVl9uOGc0MS16b2ZkZ3lEbG5oVEViVmpNXzJBcWVIcHdyZ2hkUWdTNXd0WE5DNlJCdHhrVXlPdDdWNGVCTERURE44endnSUUtcUxHNHloUWQ4VkFlVnZMcThmclNkcm90TW5hYUpsRHkxR3lOZkM5NWlLRkNTdWdxNWVhc3RBTmc?oc=5",
-      "snippet": "Multi-location SEO: Why one strategy doesn’t fit every location &nbsp;&nbsp; Search Engine Land",
+      "title": "The latest AI-powered martech news and releases - MarTech",
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBra2tjM1Z6R0tQZmxSUHdPTFNsNlczNWdlUjRLVFFMUEtBMHlTSnJxTnJ5dUNPMFNFeXFzdkxDV25pX0l1eWp3bXJSOTZyRzlORm9CaU05S25iMVUzdVMxTHZzeGc5eFNOTDVHRHpxZVkwY09hWEtn?oc=5",
+      "snippet": "The latest AI-powered martech news and releases &nbsp;&nbsp; MarTech",
       "source": "Google News",
       "lane": "Digital marketing and SEO",
-      "published_at": "2026-11-23T14:00:00+00:00"
+      "published_at": "2026-11-25T08:00:00+00:00"
     },
     {
       "title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
@@ -118,12 +96,12 @@
       "published_at": "2026-11-23T21:12:08+00:00"
     },
     {
-      "title": "How AI Marketing Agents Work for Small Businesses - Business.com",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE53bWh2VkhFQ2tlQmdkQTA2Q1dnV0ZQbzQ5c2NHdXk3Y1poOTNzRmkyMVJtd1hrdUo3c2wtbUkyT3R2MTQ5SG4tVWQtSklzX2E5OHloVmxReDBxVkJ5UTBCVDNNRUI?oc=5",
-      "snippet": "How AI Marketing Agents Work for Small Businesses &nbsp;&nbsp; Business.com",
+      "title": "The AI Marketing Stack: What's Useful and What's Just Hype - Nasscom",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPMkphaHFSMHcwOVNHUGF6b2dpbnE0aXJROVQ0WFNxYnFTeUtmZzZEU3o3Q2lWdU9UaS1xclBTcjloeUtPQVBrdHdFSnBsRjBCQjJ4cjJubnNtRmk2Q0Q3T1Rid2tIbTQtR3ZzWlZEdXNIcGpQTnROMEFtWFVzWWkzdldVYjVfUERLT1VVQk9oLXpzcnhBSmJWcUFvRQ?oc=5",
+      "snippet": "The AI Marketing Stack: What's Useful and What's Just Hype &nbsp;&nbsp; Nasscom",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-24T15:03:10+00:00"
+      "published_at": "2026-11-25T16:08:22+00:00"
     },
     {
       "title": "AI search volatility: What it means for your traffic",
@@ -134,12 +112,12 @@
       "published_at": "2026-11-20T13:30:06+00:00"
     },
     {
-      "title": "The AI Marketing Stack: What's Useful and What's Just Hype - Nasscom",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPMkphaHFSMHcwOVNHUGF6b2dpbnE0aXJROVQ0WFNxYnFTeUtmZzZEU3o3Q2lWdU9UaS1xclBTcjloeUtPQVBrdHdFSnBsRjBCQjJ4cjJubnNtRmk2Q0Q3T1Rid2tIbTQtR3ZzWlZEdXNIcGpQTnROMEFtWFVzWWkzdldVYjVfUERLT1VVQk9oLXpzcnhBSmJWcUFvRQ?oc=5",
-      "snippet": "The AI Marketing Stack: What's Useful and What's Just Hype &nbsp;&nbsp; Nasscom",
+      "title": "How to Future-Proof Your Data Career as Coding Agents Take Over Routine Work - KDnuggets",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZXIyeHBoMVRLcVM0SFdWUTFzTVRVRlFyQ2p6Tkp4SXRjU0s3M1kxNlI3aGFXR2d5YWhNSWthanBJZHdTR1BtUDlnUDBKem02SXQwdmdaMGlTUi01bnFrRjJiVXVKVTQ5X3o3MHV0YXI4M2RpaE9MUHFDbTd3VnZ1OGZwRGszQngyamFfNG54UFRYb0VybHdiZE1OVzVZTjhjeExYcw?oc=5",
+      "snippet": "How to Future-Proof Your Data Career as Coding Agents Take Over Routine Work &nbsp;&nbsp; KDnuggets",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-25T16:08:22+00:00"
+      "published_at": "2026-11-26T15:06:34+00:00"
     },
     {
       "title": "Claude Cowork skills: How they work and what to build",
@@ -150,12 +128,12 @@
       "published_at": "2026-11-19T13:30:03+00:00"
     },
     {
-      "title": "12 Major Social Media Trends in 2027 - Coursera",
-      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE1GWGlUV0x1eEtIcVBKTGxZNG5BOEY0M1hjazRkbHl5ekJsS1ZMWl9kbmZPTEdzQ0pNanQzQ1FtSlJ2UnE5d0p2a2Q1XzlKb1BINUl1dzdFWnFFX21uYk55Q09sMA?oc=5",
-      "snippet": "12 Major Social Media Trends in 2027 &nbsp;&nbsp; Coursera",
+      "title": "Meta Ads Cost Optimization, Short-Form Video Production, and Industry News - Social Media Examiner",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1UamNqU3FRczdja0o0Wm5OZlRRbTdNVklPU1h5QnBMc2RTdnpxRnlnaU1Kb0FjWGNoXzJBU2t6T1RnN3NCYjd4Z3VWekRxNl96VTlrVHRIcTY?oc=5",
+      "snippet": "Meta Ads Cost Optimization, Short-Form Video Production, and Industry News &nbsp;&nbsp; Social Media Examiner",
       "source": "Google News",
       "lane": "Social media marketing",
-      "published_at": "2026-11-20T08:00:00+00:00"
+      "published_at": "2026-11-24T10:41:58+00:00"
     },
     {
       "title": "From measurement to capital allocation: How leaders are putting incrementality to work",
@@ -174,12 +152,12 @@
       "published_at": "2026-11-23T00:00:00+00:00"
     },
     {
-      "title": "Meta Ads Cost Optimization, Short-Form Video Production, and Industry News - Social Media Examiner",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1UamNqU3FRczdja0o0Wm5OZlRRbTdNVklPU1h5QnBMc2RTdnpxRnlnaU1Kb0FjWGNoXzJBU2t6T1RnN3NCYjd4Z3VWekRxNl96VTlrVHRIcTY?oc=5",
-      "snippet": "Meta Ads Cost Optimization, Short-Form Video Production, and Industry News &nbsp;&nbsp; Social Media Examiner",
+      "title": "5 Social Media News Stories You Need to Read Right Now - Brandwatch",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQZ0R1b1lGMHlfbVNlNEZnSjFZT0ZHODdCTHo4alZaZEc3TG1tazBXa2NFdkRVX29tSC10aHlvVzZNXzVxVzNkclNXdlotVDNzYWprZEFzTUo4Q0JqQUlWekJ6YktpQjcxZjhWY1dlWHE0MDlqMDk5aFExYUN6dHF5V0taekNCb0ZfYWxDMFY1b2Q?oc=5",
+      "snippet": "5 Social Media News Stories You Need to Read Right Now &nbsp;&nbsp; Brandwatch",
       "source": "Google News",
       "lane": "Social media marketing",
-      "published_at": "2026-11-24T10:41:58+00:00"
+      "published_at": "2026-11-23T08:00:00+00:00"
     },
     {
       "title": "Finding His Squad Again in a Facebook Group",
