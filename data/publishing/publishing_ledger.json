@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-26T18:32:51.265015+00:00",
+  "updated_at": "2026-11-27T16:56:49.238537+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -40,6 +40,25 @@
           "external_id": "18065989619557253",
           "error": null,
           "verification": "user_confirmed_live_in_first_test_run"
+        }
+      }
+    },
+    "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022": {
+      "content_fingerprint": "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022",
+      "source_topic": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
+      "platform": "linkedin",
+      "generated_at": "2026-11-27T16:56:43.405389+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-11-27T16:56:49.238474+00:00",
+          "updated_at": "2026-11-27T16:56:49.238490+00:00",
+          "error": null
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
         }
       }
     }
