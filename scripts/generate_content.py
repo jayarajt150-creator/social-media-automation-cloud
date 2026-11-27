@@ -19,7 +19,126 @@ CONTENT_FILE = PUBLISHING_DIR / "latest_content.json"
 CONTENT_HISTORY_FILE = PUBLISHING_DIR / "content_history.json"
 CAROUSEL_DIR = PUBLISHING_DIR / "carousel"
 WIDTH, HEIGHT = 1080, 1350
-BG, INK, MUTED, ACCENT, ACCENT_PALE, WHITE = "#F5F4EF", "#17252D", "#64727A", "#167D78", "#DDECE8", "#FFFFFF"
+
+THEMES = [
+    # 0: Midnight Cyan (High-contrast tech & modern analytics)
+    {
+        "bg": "#0B0F19",
+        "card_hero": "#111827",
+        "card_body": "#111827",
+        "outline": "#1F2937",
+        "accent": "#06B6D4",
+        "accent_text": "#0B0F19",
+        "title": "#F9FAFB",
+        "body": "#D1D5DB",
+        "muted": "#9CA3AF",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#E5E7EB",
+    },
+    # 1: Clean Editorial Stone (Refined, crisp publication feel)
+    {
+        "bg": "#F5F3EF",
+        "card_hero": "#18181B",
+        "card_body": "#FFFFFF",
+        "outline": "#E4E4E7",
+        "accent": "#E11D48",
+        "accent_text": "#FFFFFF",
+        "title": "#18181B",
+        "body": "#52525B",
+        "muted": "#71717A",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#D4D4D8",
+    },
+    # 2: Deep Obsidian & Electric Lime (Bold, modern agency aesthetic)
+    {
+        "bg": "#121417",
+        "card_hero": "#1C2026",
+        "card_body": "#1C2026",
+        "outline": "#2E3440",
+        "accent": "#84CC16",
+        "accent_text": "#121417",
+        "title": "#FFFFFF",
+        "body": "#CBD5E1",
+        "muted": "#94A3B8",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#E2E8F0",
+    },
+    # 3: Nordic Slate & Royal Cobalt (Clean, authoritative B2B look)
+    {
+        "bg": "#F0F4F8",
+        "card_hero": "#0F172A",
+        "card_body": "#FFFFFF",
+        "outline": "#CBD5E1",
+        "accent": "#2563EB",
+        "accent_text": "#FFFFFF",
+        "title": "#0F172A",
+        "body": "#475569",
+        "muted": "#64748B",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#CBD5E1",
+    },
+    # 4: Warm Terracotta & Sand (Warm, human, thought leadership)
+    {
+        "bg": "#FAF5F0",
+        "card_hero": "#292524",
+        "card_body": "#FFFFFF",
+        "outline": "#E7E5E4",
+        "accent": "#EA580C",
+        "accent_text": "#FFFFFF",
+        "title": "#1C1917",
+        "body": "#57534E",
+        "muted": "#78716C",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#E7E5E4",
+    },
+    # 5: Deep Forest & Emerald (Sophisticated, organic strategy)
+    {
+        "bg": "#0D1B16",
+        "card_hero": "#142921",
+        "card_body": "#142921",
+        "outline": "#1D3B30",
+        "accent": "#10B981",
+        "accent_text": "#0D1B16",
+        "title": "#F0FDF4",
+        "body": "#A7F3D0",
+        "muted": "#6EE7B7",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#D1FAE5",
+    },
+    # 6: Modern Monochrome & Crimson (Minimalist Swiss typography)
+    {
+        "bg": "#FFFFFF",
+        "card_hero": "#0A0A0A",
+        "card_body": "#F4F4F5",
+        "outline": "#E4E4E7",
+        "accent": "#DC2626",
+        "accent_text": "#FFFFFF",
+        "title": "#09090B",
+        "body": "#3F3F46",
+        "muted": "#71717A",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#D4D4D8",
+    },
+    # 7: Twilight Indigo & Violet (Creative, AI, forward-looking insights)
+    {
+        "bg": "#0F0B1E",
+        "card_hero": "#1A1435",
+        "card_body": "#1A1435",
+        "outline": "#2B2254",
+        "accent": "#8B5CF6",
+        "accent_text": "#FFFFFF",
+        "title": "#FAF5FF",
+        "body": "#E9D5FF",
+        "muted": "#C084FC",
+        "hero_title": "#FFFFFF",
+        "hero_body": "#F3E8FF",
+    },
+]
+
+def get_theme(topic_title: str) -> dict:
+    import hashlib
+    seed = int(hashlib.sha256(topic_title.encode("utf-8")).hexdigest()[:8], 16)
+    return THEMES[seed % len(THEMES)]
 
 def load_json(path: Path, default: Any) -> Any:
     if not path.exists(): return default
@@ -368,34 +487,69 @@ def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
         draw.text((x,y),line,font=selected_font,fill=fill); y+=line_height
     return y
 
-def render_slide(slide: dict, index: int, topic_title: str, output: Path) -> None:
-    image=Image.new("RGB",(WIDTH,HEIGHT),BG); draw=ImageDraw.Draw(image)
-    draw.rounded_rectangle((68,68,1012,1282),radius=34,outline="#D8DDD8",width=2)
-    draw.rounded_rectangle((104,112,220,126),radius=7,fill=ACCENT)
-    draw.text((104,164),"FIELD NOTES  /  DIGITAL MARKETING",font=font(23,True),fill=MUTED)
-    draw.text((104,224),f"{index:02d}  /  06",font=font(25,True),fill=ACCENT)
-    if index==1:
-        draw.rounded_rectangle((104,320,976,1110),radius=30,fill=INK)
-        draw.ellipse((780,360,1040,620),fill=ACCENT); draw.ellipse((858,438,970,550),fill=ACCENT_PALE)
-        headline_font=font(66,True); body_font=font(31)
-        y=draw_wrapped(draw,slide["headline"],(158,470),headline_font,WHITE,710,16,5)
-        draw_wrapped(draw,slide["body"],(160,max(y+35,780)),body_font,"#DDE5E5",690,16,6)
+def render_slide(slide: dict, index: int, topic_title: str, output: Path, pillar: str = "") -> None:
+    theme = get_theme(topic_title)
+    image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
+    draw = ImageDraw.Draw(image)
+    
+    # Outer frame
+    draw.rounded_rectangle((56, 56, 1024, 1294), radius=32, outline=theme["outline"], width=2)
+    
+    # Top header bar (no field notes, dynamic pillar / category)
+    category_text = (pillar or "").strip().upper()
+    if not category_text and topic_title:
+        category_text = "STRATEGY & INSIGHTS"
+    
+    if category_text:
+        draw.text((104, 130), category_text, font=font(21, True), fill=theme["accent"])
+    
+    draw.text((880, 130), f"{index:02d} / 06", font=font(21, True), fill=theme["muted"])
+    draw.line((104, 180, 976, 180), fill=theme["outline"], width=1)
+    
+    if index == 1:
+        # Cover / Hero Slide
+        draw.rounded_rectangle((104, 230, 976, 1140), radius=28, fill=theme["card_hero"])
+        
+        # Accent pill tag
+        draw.rounded_rectangle((154, 290, 310, 334), radius=12, fill=theme["accent"])
+        draw.text((172, 302), "INSIGHT", font=font(18, True), fill=theme["accent_text"])
+        
+        headline_font = font(64, True)
+        y = draw_wrapped(draw, slide["headline"], (154, 380), headline_font, theme["hero_title"], 720, line_gap=16, max_lines=5)
+        
+        body_font = font(32)
+        draw_wrapped(draw, slide["body"], (154, max(y + 40, 750)), body_font, theme["hero_body"], 720, line_gap=16, max_lines=6)
+        
+        # Bottom swipe cue
+        draw.text((154, 1060), "SWIPE FOR TAKEAWAYS →", font=font(20, True), fill=theme["accent"])
     else:
-        draw.rounded_rectangle((104,330,976,1110),radius=30,fill=WHITE)
-        draw.text((154,390),"THE BIG IDEA",font=font(22,True),fill=ACCENT)
-        headline_font=font(57,True); body_font=font(34)
-        y=draw_wrapped(draw,slide["headline"],(154,470),headline_font,INK,760,15,5)
-        draw.rounded_rectangle((154,y+30,254,y+40),radius=5,fill=ACCENT)
-        draw_wrapped(draw,slide["body"],(154,y+95),body_font,MUTED,760,20,9)
-    draw.text((104,1184),"IDEAS THAT MOVE BUSINESS FORWARD",font=font(20,True),fill=MUTED)
-    draw.text((902,1180),"J",font=font(34,True),fill=ACCENT)
-    output.parent.mkdir(parents=True,exist_ok=True); image.save(output,format="PNG",optimize=True)
+        # Body / Takeaway Slides
+        draw.rounded_rectangle((104, 230, 976, 1140), radius=28, fill=theme["card_body"])
+        
+        draw.text((154, 290), f"POINT {index - 1}", font=font(21, True), fill=theme["accent"])
+        
+        headline_font = font(56, True)
+        y = draw_wrapped(draw, slide["headline"], (154, 350), headline_font, theme["title"], 720, line_gap=15, max_lines=5)
+        
+        draw.rounded_rectangle((154, y + 30, 230, y + 36), radius=3, fill=theme["accent"])
+        
+        body_font = font(34)
+        draw_wrapped(draw, slide["body"], (154, y + 65), body_font, theme["body"], 720, line_gap=18, max_lines=9)
+    
+    # Bottom footer branding
+    draw.text((104, 1205), "IDEAS THAT MOVE BUSINESS FORWARD", font=font(19, True), fill=theme["muted"])
+    draw.text((915, 1198), "J", font=font(34, True), fill=theme["accent"])
+    
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output, format="PNG", optimize=True)
 
-def render_carousel(slides: list[dict], topic_title: str) -> list[str]:
-    CAROUSEL_DIR.mkdir(parents=True,exist_ok=True); paths=[]
-    for index,slide in enumerate(slides,1):
-        path=CAROUSEL_DIR/f"slide_{index:02d}.png"
-        render_slide(slide,index,topic_title,path); paths.append(str(path.relative_to(ROOT)))
+def render_carousel(slides: list[dict], topic_title: str, pillar: str = "") -> list[str]:
+    CAROUSEL_DIR.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for index, slide in enumerate(slides, 1):
+        path = CAROUSEL_DIR / f"slide_{index:02d}.png"
+        render_slide(slide, index, topic_title, path, pillar)
+        paths.append(str(path.relative_to(ROOT)))
     return paths
 
 def demo_content(topic: dict) -> dict:
@@ -427,7 +581,7 @@ def main() -> int:
         if not api_key or not model: raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
         generated=request_gemini(api_key,model,topic); model_used=model
     content=validate_content(generated); slides=content["instagram"]["slides"]
-    image_paths=render_carousel(slides,topic.get("title",""))
+    image_paths=render_carousel(slides, topic.get("title", ""), topic.get("content_pillar", ""))
     package={"generated_at":datetime.now(timezone.utc).isoformat(),"status":"generated_not_published",
         "publishing_enabled":False,"source_topic":topic,"model":model_used,"linkedin":content["linkedin"],
         "instagram":{"caption":content["instagram"]["caption"],"hashtags":content["instagram"]["hashtags"],
