@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T07:48:44.052800+00:00",
+  "generated_at": "2026-11-28T12:12:50.338551+00:00",
   "date_utc": "2026-11-28",
   "status": "complete",
   "model": "gemini-3.5-flash-lite",
@@ -7,50 +7,50 @@
   "topics": [
     {
       "content_pillar": "Digital marketing and SEO",
-      "title": "New filtering and reporting capabilities in the Search Analytics API",
-      "why_now": "Google recently rolled out powerful updates to the Search Console Performance report and Search Analytics API, including branded query filters and multi-device segmentation, giving technical marketers sharper data tools right now.",
+      "title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "why_now": "Site speed and Core Web Vitals remain top priorities, but improper CDN migrations frequently cause severe crawling and indexing hiccups that catch tech teams off guard.",
       "key_takeaways": [
-        "Leverage new branded query filters to cleanly separate navigational traffic from prospecting traffic.",
-        "Utilize multi-country and multi-device filtering for more precise geographic and platform-specific SEO audits.",
-        "Integrate multimodal search reporting to track how modern visual and text queries impact overall organic performance."
+        "CDNs lower visitor latency and protect backend origin servers from traffic spikes.",
+        "Deployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly.",
+        "Edge caching strategies must balance asset delivery speeds with fresh content visibility."
       ],
-      "suggested_angle": "Show technical SEOs and data marketers how to stop drowning in aggregate Google Search Console data and use the latest API enhancements to build cleaner, more actionable performance reports.",
-      "hook": "Your organic traffic data is lying to you because you're looking at aggregates. Here is how Google's latest API updates let you finally filter out the noise.",
-      "caveats": "API updates require development resources to implement and pull custom reports, meaning small teams may not immediately benefit without existing BI dashboards.",
+      "suggested_angle": "Provide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.",
+      "hook": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO.",
+      "caveats": "Technical implementation varies greatly depending on the specific CDN provider and origin server infrastructure.",
       "source_urls": [
-        "https://developers.google.com/search/blog/2026/11/search-analytics-api-update"
+        "https://developers.google.com/search/blog/2026/11/crawling-cdn"
       ]
     },
     {
       "content_pillar": "AI tools and automation",
-      "title": "11 best no-code AI agent builders to automate your workflows - Hostinger",
-      "why_now": "As workflow automation reaches an inflection point, marketers are looking beyond basic chat interfaces toward autonomous agents that can execute multi-step operational tasks without developer intervention.",
+      "title": "AI search volatility: What it means for your traffic",
+      "why_now": "With over half of marketers actively optimizing content for answer engines in early 2026, understanding how AI search volatility impacts organic traffic is an urgent operational concern.",
       "key_takeaways": [
-        "No-code AI agent builders allow non-technical marketers to chain tasks like data enrichment, lead routing, and reporting generation.",
-        "Moving from static prompts to autonomous agents reduces manual overhead on repetitive marketing operations.",
-        "Choosing the right builder depends heavily on existing stack integrations and data security compliance."
+        "AI search volatility introduces unpredictable traffic swings distinct from traditional algorithmic updates.",
+        "Answer Engine Optimization (AEO) requires tracking performance across both traditional SERPs and generative AI answers.",
+        "Content teams must adapt their measurement frameworks to account for fluctuating visibility in LLM-driven interfaces."
       ],
-      "suggested_angle": "Explain how modern marketing teams can deploy no-code AI agents to reclaim hours of busywork without hiring developers or writing complex Python scripts.",
-      "hook": "If your team is still manually copying data between tools, you aren't using AI—you're just using a very expensive calculator. Here is how no-code agents change that.",
-      "caveats": "Autonomous AI agents can still experience hallucination loops or break when underlying third-party software APIs change unexpectedly.",
+      "suggested_angle": "Help SEO managers diagnose whether traffic drops are due to standard seasonality or volatile answer engine shifts, offering a tactical response framework.",
+      "hook": "Google algorithm updates used to keep SEOs up at night. Now, AI search volatility is throwing a completely new wrench into organic traffic projections.",
+      "caveats": "Data collection and tracking for AI search surfaces are still maturing, making precise attribution difficult.",
       "source_urls": [
-        "https://news.google.com/rss/articles/CBMickFVX3lxTE83MnhxbmpGclQ5ZnVQWGFkUkd4WUJtUWdjcWtrWXI3S2dlV1JFWGphc3ZURno4UE9Bd256UmJ0UmJkbWdmQnB1aFpFY29YdVdvQWJ5czBjZVBaZ1hScnpJZGo2eUZxQmlXS2poV2JRZnBodw?oc=5"
+        "https://blog.hubspot.com/marketing/ai-search-volatility"
       ]
     },
     {
-      "content_pillar": "Business growth and entrepreneurship",
-      "title": "How To Build More Buyable B2B Brands",
-      "why_now": "Recent B2B Institute research highlights that enterprise buying groups prioritize internal defense and risk mitigation over simply buying the 'best' product, forcing a major evolution in commercial growth strategy.",
+      "content_pillar": "Social media marketing",
+      "title": "CRM for political campaigns: Key terms and FAQs answered",
+      "why_now": "As digital outreach techniques expand beyond commercial sectors, understanding specialized CRM structures offers valuable crossover lessons for large-scale community and supporter management.",
       "key_takeaways": [
-        "B2B buyers look for the vendor choice they can most easily defend within their own organizations, making emotional reassurance critical.",
-        "The buying group—not the individual lead—is the true unit of decision-making and requires consensus-driven marketing.",
-        "Building a 'buyable' brand means focusing on relationship confidence rather than solely pushing product features."
+        "Political campaign CRMs prioritize supporter engagement, volunteer coordination, and donor relationship tracking over standard sales pipelines.",
+        "Managing multi-tiered outreach requires systems designed for complex, fast-moving audience segments.",
+        "The underlying database architecture provides blueprint ideas for community-driven and advocacy-heavy marketing campaigns."
       ],
-      "suggested_angle": "Challenge conventional B2B demand-generation playbooks by proving why companies lose deals not because their product is inferior, but because their brand feels too risky for an internal champion to defend.",
-      "hook": "The best product doesn't win in B2B. The safest choice does. Here is how to restructure your brand so enterprise buying groups can defend buying from you.",
-      "caveats": "Shifting from short-term lead generation to long-term brand buyability requires executive patience and buy-in that can be difficult to measure quarterly.",
+      "suggested_angle": "Explore what commercial marketers can learn from political CRMs about managing high-engagement, decentralized volunteer and supporter networks.",
+      "hook": "Think your enterprise CRM is complicated? Look inside a political campaign CRM and see how high-stakes supporter management actually works.",
+      "caveats": "The toolset is highly specific to election and advocacy cycles, so commercial adaptation requires strategic filtering.",
       "source_urls": [
-        "https://feeds.feedblitz.com/~/973411166/0/linkedinmarketing~How-To-Build-More-Buyable-BB-Brands"
+        "https://blog.hubspot.com/marketing/crm-for-political-campaigns"
       ]
     }
   ],
@@ -112,12 +112,12 @@
       "published_at": "2026-11-23T21:12:08+00:00"
     },
     {
-      "title": "10 Best AI Tools for Business (November 2026) - Unite.AI",
-      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9rVlhCRnlJS201bW41R2R2b1hpSF9NaFFIMDg5S24xQlpkcE9VRWpsV3d1alU4d0pXWVlSM2JvR3FqN3B5VVlaZmpoclBvYU13b1d5Uks5ZXVDZ0VF?oc=5",
-      "snippet": "10 Best AI Tools for Business (November 2026) &nbsp;&nbsp; Unite.AI",
+      "title": "Microsoft Stock And 2 AI Software Leaders For Productivity Focused Investors - Yahoo Finance Singapore",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPUlFxbWRDc2Z2TVNXN3k1NFBsRkc3OU04QW51ZUR2RTRVY1JTS3h0c1hsenNfQjJ5RGZid3JZSG4zS1FOMExuUlNXd2c2a1QydllFSllhaEQ0aTdUbUE5akRsNGZZRW5OQ215OGNoQWtOb1luVHdaZUdGQVpGc1Bya2kyZTE?oc=5",
+      "snippet": "Microsoft Stock And 2 AI Software Leaders For Productivity Focused Investors &nbsp;&nbsp; Yahoo Finance Singapore",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-25T08:00:00+00:00"
+      "published_at": "2026-11-25T12:14:19+00:00"
     },
     {
       "title": "AI search volatility: What it means for your traffic",
@@ -128,12 +128,12 @@
       "published_at": "2026-11-20T13:30:06+00:00"
     },
     {
-      "title": "11 best no-code AI agent builders to automate your workflows - Hostinger",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE83MnhxbmpGclQ5ZnVQWGFkUkd4WUJtUWdjcWtrWXI3S2dlV1JFWGphc3ZURno4UE9Bd256UmJ0UmJkbWdmQnB1aFpFY29YdVdvQWJ5czBjZVBaZ1hScnpJZGo2eUZxQmlXS2poV2JRZnBodw?oc=5",
-      "snippet": "11 best no-code AI agent builders to automate your workflows &nbsp;&nbsp; Hostinger",
+      "title": "10 Best AI Tools for Business (November 2026) - Unite.AI",
+      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9rVlhCRnlJS201bW41R2R2b1hpSF9NaFFIMDg5S24xQlpkcE9VRWpsV3d1alU4d0pXWVlSM2JvR3FqN3B5VVlaZmpoclBvYU13b1d5Uks5ZXVDZ0VF?oc=5",
+      "snippet": "10 Best AI Tools for Business (November 2026) &nbsp;&nbsp; Unite.AI",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-27T17:37:39+00:00"
+      "published_at": "2026-11-25T08:00:00+00:00"
     },
     {
       "title": "Claude Cowork skills: How they work and what to build",
