@@ -50,6 +50,63 @@ class ResearchPipelineTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "source URL"):
                     research.validate_topics({"topics": [topic]}, self.candidate_sources())
 
+    def test_validate_topics_discards_only_topic_with_invalid_citation(self):
+        topics = research.validate_topics({
+            "topics": [
+                {"title": "Valid Topic A", "source_urls": ["https://example.com/a"]},
+                {"title": "Hallucinated Topic", "source_urls": ["https://attacker.example/not-collected"]},
+                {"title": "Valid Topic B", "source_urls": ["https://example.com/b"]},
+            ]
+        }, self.candidate_sources())
+        self.assertEqual([t["title"] for t in topics], ["Valid Topic A", "Valid Topic B"])
+
+    def test_validate_topics_discards_topic_when_any_source_url_is_invalid(self):
+        topics = research.validate_topics({
+            "topics": [
+                {
+                    "title": "Mixed Valid And Invalid",
+                    "source_urls": ["https://example.com/a", "https://example.com/not-in-candidates"],
+                },
+                {"title": "Clean Topic", "source_urls": ["https://example.com/b"]},
+            ]
+        }, self.candidate_sources())
+        self.assertEqual([t["title"] for t in topics], ["Clean Topic"])
+
+    def test_request_validated_topics_retries_when_all_topics_fail_validation(self):
+        responses = [
+            {"topics": [{"title": "Bad", "source_urls": ["https://example.com/hallucinated"]}]},
+            {"topics": [{"title": "Good", "source_urls": ["https://example.com/a"]}]},
+        ]
+        with patch.object(research, "gemini_research", side_effect=responses) as mocked:
+            topics, used_model = research.request_validated_topics(
+                "test-key",
+                ["primary-model", "fallback-model"],
+                self.candidate_sources(),
+                [],
+                validation_retries=1,
+            )
+        self.assertEqual(used_model, "primary-model")
+        self.assertEqual([t["title"] for t in topics], ["Good"])
+        self.assertEqual(mocked.call_count, 2)
+
+    def test_request_validated_topics_falls_back_to_next_model_after_retries(self):
+        responses = [
+            {"topics": [{"title": "Bad 1", "source_urls": ["https://example.com/hallucinated"]}]},
+            {"topics": [{"title": "Bad 2", "source_urls": ["https://example.com/hallucinated"]}]},
+            {"topics": [{"title": "Good Fallback", "source_urls": ["https://example.com/b"]}]},
+        ]
+        with patch.object(research, "gemini_research", side_effect=responses) as mocked:
+            topics, used_model = research.request_validated_topics(
+                "test-key",
+                ["primary-model", "fallback-model"],
+                self.candidate_sources(),
+                [],
+                validation_retries=1,
+            )
+        self.assertEqual(used_model, "fallback-model")
+        self.assertEqual([t["title"] for t in topics], ["Good Fallback"])
+        self.assertEqual(mocked.call_count, 3)
+
     def test_validate_topics_rejects_url_not_in_candidates(self):
         invalid_urls = (
             "https://attacker.example/fake-source",

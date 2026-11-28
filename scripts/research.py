@@ -203,8 +203,8 @@ def is_valid_http_url(value: object) -> bool:
         return False
 
 
-def validate_topics(analysis: dict, candidates: list[dict]) -> list[dict]:
-    """Validate topics and require every cited URL to be an exact collected candidate URL."""
+def filter_valid_topics(analysis: dict, candidates: list[dict]) -> tuple[list[dict], list[str]]:
+    """Separate valid topics from ones with missing or non-collected source URLs."""
     if not isinstance(analysis, dict):
         raise RuntimeError("Gemini research response must be a JSON object.")
     topics = analysis.get("topics")
@@ -219,25 +219,61 @@ def validate_topics(analysis: dict, candidates: list[dict]) -> list[dict]:
     if not candidate_urls:
         raise RuntimeError("No valid candidate URLs are available for source validation.")
 
-    selected = topics[:3]
-    for index, topic in enumerate(selected, start=1):
+    valid_topics: list[dict] = []
+    rejected_reasons: list[str] = []
+    for index, topic in enumerate(topics, start=1):
         if not isinstance(topic, dict):
-            raise RuntimeError(f"Gemini topic {index} is not a JSON object.")
+            rejected_reasons.append(f"Gemini topic {index} is not a JSON object.")
+            continue
         title = topic.get("title")
         if not isinstance(title, str) or not title.strip():
-            raise RuntimeError(f"Gemini topic {index} has no valid title.")
+            rejected_reasons.append(f"Gemini topic {index} has no valid title.")
+            continue
 
         source_urls = topic.get("source_urls")
         if not isinstance(source_urls, list) or not source_urls:
-            raise RuntimeError(f"Gemini topic {index} must include at least one collected source URL.")
+            rejected_reasons.append(
+                f"Gemini topic {index} must include at least one collected source URL."
+            )
+            continue
+
+        bad_reason = None
         for source_url in source_urls:
             if not is_valid_http_url(source_url):
-                raise RuntimeError(f"Gemini topic {index} contains an invalid source URL.")
+                bad_reason = f"Gemini topic {index} contains an invalid source URL."
+                break
             if source_url not in candidate_urls:
-                raise RuntimeError(
+                bad_reason = (
                     f"Gemini topic {index} cited a URL that was not in the collected candidates: {source_url}"
                 )
-    return selected
+                break
+        if bad_reason:
+            rejected_reasons.append(bad_reason)
+            continue
+
+        valid_topics.append(topic)
+        if len(valid_topics) >= 3:
+            break
+
+    return valid_topics, rejected_reasons
+
+
+def validate_topics(analysis: dict, candidates: list[dict]) -> list[dict]:
+    """Keep valid topics (up to 3), discarding only topics with invalid citations.
+
+    Raises RuntimeError only when zero valid topics remain, preserving the last
+    successful research cache.
+    """
+    valid_topics, rejected_reasons = filter_valid_topics(analysis, candidates)
+    for reason in rejected_reasons:
+        print(f"Discarding invalid topic: {reason}")
+    if not valid_topics:
+        details = "; ".join(rejected_reasons)
+        raise RuntimeError(
+            "No valid topics remained after source validation; previous successful research has been preserved. "
+            f"Details: {details}"
+        )
+    return valid_topics
 
 
 def atomic_write_texts(updates: list[tuple[Path, str]]) -> None:
@@ -337,11 +373,66 @@ def gemini_research(api_key: str, model: str, candidates: list[dict], history: l
     return parsed
 
 
+def request_validated_topics(
+    api_key: str,
+    models_to_try: list[str],
+    candidates: list[dict],
+    history: list[dict],
+    *,
+    validation_retries: int = 1,
+) -> tuple[list[dict], str]:
+    """Request topics from Gemini, retrying/falling back if validation rejects all topics."""
+    last_error = None
+    for selected_model in models_to_try:
+        for attempt in range(1, validation_retries + 2):
+            attempt_note = f" (validation retry {attempt - 1}/{validation_retries})" if attempt > 1 else ""
+            print(f"Requesting Gemini analysis with {selected_model}{attempt_note}.")
+            try:
+                analysis = gemini_research(api_key, selected_model, candidates, history)
+                topics = validate_topics(analysis, candidates)
+                return topics, selected_model
+            except GeminiHTTPError as exc:
+                last_error = exc
+                if exc.status not in {408, 429, 500, 502, 503, 504}:
+                    raise
+                print(f"Primary/fallback model {selected_model} remained unavailable after retries: {exc}")
+                break
+            except (TimeoutError, urllib.error.URLError) as exc:
+                last_error = exc
+                print(f"Model {selected_model} failed: {exc}")
+                break
+            except RuntimeError as exc:
+                last_error = exc
+                print(f"Model {selected_model} returned unusable output: {exc}")
+                if attempt <= validation_retries:
+                    continue
+                break
+
+    raise RuntimeError(
+        f"All configured Gemini models failed. The previous successful research cache is preserved. "
+        f"Last error: {last_error}"
+    )
+
+
+def _record_error_file(message: str) -> None:
+    error_file = os.getenv("RESEARCH_ERROR_FILE", "").strip()
+    if not error_file:
+        return
+    try:
+        path = Path(error_file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(message.strip() + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def main() -> int:
     api_key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
     if not api_key or not model:
-        print("Missing required GitHub Actions secrets: GEMINI_API_KEY and/or GEMINI_MODEL")
+        message = "Missing required GitHub Actions secrets: GEMINI_API_KEY and/or GEMINI_MODEL"
+        print(message)
+        _record_error_file(message)
         return 1
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -387,30 +478,7 @@ def main() -> int:
         if candidate_model and candidate_model not in models_to_try:
             models_to_try.append(candidate_model)
 
-    analysis = None
-    last_error = None
-    for selected_model in models_to_try:
-        print(f"Requesting Gemini analysis with {selected_model}.")
-        try:
-            analysis = gemini_research(api_key, selected_model, candidates, history)
-            model = selected_model
-            break
-        except GeminiHTTPError as exc:
-            last_error = exc
-            if exc.status not in {408, 429, 500, 502, 503, 504}:
-                raise
-            print(f"Primary/fallback model {selected_model} remained unavailable after retries: {exc}")
-        except (RuntimeError, TimeoutError, urllib.error.URLError) as exc:
-            last_error = exc
-            print(f"Model {selected_model} failed: {exc}")
-
-    if analysis is None:
-        raise RuntimeError(
-            f"All configured Gemini models failed. The previous successful research cache is preserved. "
-            f"Last error: {last_error}"
-        )
-
-    topics = validate_topics(analysis, candidates)
+    topics, model = request_validated_topics(api_key, models_to_try, candidates, history)
     generated_at = datetime.now(timezone.utc)
     today = generated_at.date().isoformat()
     cache = {
@@ -453,5 +521,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as exc:
-        print(f"Research failed: {type(exc).__name__}: {exc}")
+        message = f"Research failed: {type(exc).__name__}: {exc}"
+        print(message)
+        _record_error_file(message)
         sys.exit(1)

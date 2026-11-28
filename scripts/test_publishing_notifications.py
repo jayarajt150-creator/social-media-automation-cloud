@@ -9,8 +9,10 @@ from unittest.mock import patch
 
 from publishing_notifications import (
     extract_publication_metadata,
+    format_research_alert,
     format_status_summary,
     latest_platform_statuses,
+    load_research_status,
     send_webhook,
     write_github_step_summary,
 )
@@ -176,6 +178,66 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertNotIn("\\" + "$" + "{{", workflow)
         self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
         self.assertIn("$" + "{{ github.run_id }}", workflow)
+
+    def test_daily_research_workflow_has_failure_alert_and_valid_expressions(self):
+        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "daily-research.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertNotIn("\\" + "$" + "{{", workflow)
+        self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
+        self.assertIn("--research-failure-alert", workflow)
+        self.assertIn("--research-run-summary", workflow)
+
+    def test_load_research_status_detects_fresh_and_stale_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "research.json"
+            cache_path.write_text(json.dumps({
+                "generated_at": "2026-11-27T03:30:00+00:00",
+                "status": "complete",
+                "topics": [{"title": "Topic 1"}, {"title": "Topic 2"}],
+            }), encoding="utf-8")
+
+            fresh = load_research_status(
+                cache_path,
+                now=datetime(2026, 11, 27, 15, 30, tzinfo=timezone.utc),
+            )
+            self.assertTrue(fresh["ok"])
+            self.assertEqual(fresh["status"], "ok")
+            self.assertEqual(fresh["topic_count"], 2)
+
+            stale = load_research_status(
+                cache_path,
+                now=datetime(2026, 11, 28, 15, 30, tzinfo=timezone.utc),
+            )
+            self.assertFalse(stale["ok"])
+            self.assertEqual(stale["status"], "stale")
+            self.assertEqual(stale["age_hours"], 36.0)
+
+    def test_daily_summary_flags_stale_or_missed_daily_research(self):
+        message = format_status_summary(
+            {"items": {}},
+            now=datetime(2026, 11, 28, 15, 30, tzinfo=timezone.utc),
+            research_status={
+                "ok": False,
+                "status": "stale",
+                "detail": "Last updated 2026-11-27T03:30:00+00:00 (36.0h ago; exceeds 24h limit).",
+            },
+        )
+        self.assertIn("Daily research: STALE/MISSED", message)
+        self.assertIn("36.0h ago", message)
+
+    def test_format_research_alert_includes_error_and_run_url(self):
+        message = format_research_alert(
+            heading="Daily research workflow failure",
+            status="failed",
+            research_status={"ok": True, "status": "ok", "detail": "Last updated 2026-11-27T16:49:14+00:00 (2 topics)."},
+            error_detail="Research failed: RuntimeError: All configured Gemini models failed.",
+            now=datetime(2026, 11, 28, 3, 35, tzinfo=timezone.utc),
+            run_url="https://github.com/example/repo/actions/runs/123",
+        )
+        self.assertIn("Daily research workflow failure", message)
+        self.assertIn("Status: FAILED", message)
+        self.assertIn("All configured Gemini models failed.", message)
+        self.assertIn("https://github.com/example/repo/actions/runs/123", message)
 
     def test_step_summary_writes_markdown_to_github_path(self):
         with tempfile.TemporaryDirectory() as directory:

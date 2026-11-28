@@ -34,10 +34,13 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          RESEARCH_ERROR_FILE: /tmp/daily_research_error.txt
         run: python scripts/research.py
 
       - name: Save research cache and history
+        id: save
         if: steps.research.outcome == 'success'
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -49,6 +52,23 @@ jobs:
             git push
           fi
 
-      - name: Mark workflow failed if research failed
-        if: steps.research.outcome == 'failure'
+      - name: Add research status to the workflow summary
+        if: always() && steps.research.outcome == 'success' && steps.save.outcome == 'success'
+        env:
+          RESEARCH_OUTCOME: succeeded
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/publishing_notifications.py --research-run-summary
+
+      - name: Send daily research failure alert
+        if: always() && (steps.research.outcome != 'success' || steps.save.outcome == 'failure')
+        continue-on-error: true
+        env:
+          PUBLISHING_ALERT_WEBHOOK_URL: ${{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}
+          RESEARCH_ERROR_FILE: /tmp/daily_research_error.txt
+          RESEARCH_OUTCOME: ${{ steps.research.outcome == 'success' && 'save_failed' || 'failed' }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/publishing_notifications.py --research-failure-alert
+
+      - name: Mark workflow failed if research or commit failed
+        if: steps.research.outcome != 'success' || steps.save.outcome == 'failure'
         run: exit 1

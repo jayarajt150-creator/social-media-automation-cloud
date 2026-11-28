@@ -35,7 +35,7 @@ Each research lane now combines its existing community/search discovery sources 
 
 Official feeds are assigned to relevant content lanes rather than blindly copied into every lane. RSS/Atom entries with a parseable publication date older than 30 days are skipped; entries without a usable date remain eligible and are not assigned a `published_at` value.
 
-Gemini is told to copy source URLs exactly from collected candidates. Before any report, history, or cache files are replaced, Python now verifies that every selected topic has at least one source URL, that each URL is a valid absolute HTTP(S) URL, and that each URL exactly matches one of the URLs supplied in the candidate list. Missing, malformed, invented, altered, or external-to-the-candidate-list URLs fail the research run, preserving the last successful cache.
+Gemini is told to copy source URLs exactly from collected candidates. Before any report, history, or cache files are replaced, Python verifies that each selected topic has at least one source URL, that each URL is a valid absolute HTTP(S) URL, and that each URL exactly matches one of the URLs supplied in the candidate list. If a single topic contains a missing, malformed, invented, altered, or non-collected URL, only that topic is discarded while the remaining valid topics are kept. If zero valid topics remain, the script retries and falls back across configured Gemini models before failing closed and preserving the last successful cache.
 
 ## Duplicate-publishing protection
 
@@ -84,9 +84,9 @@ The ledger now records the returned `external_id` and `permalink` for each platf
 
 Publishing failure alerts and daily summaries use the optional `PUBLISHING_ALERT_WEBHOOK_URL` GitHub Actions secret. The notifier sends the expected `text` field to Slack, `content` to Discord, and a generic JSON body (including `text`, `content`, `message`, and event metadata) to a Zapier Catch Hook or other generic receiver. Configure it under **Repository Settings → Secrets and variables → Actions → New repository secret**. Do not commit the webhook URL to the repository. If this secret is not configured, summaries are still written to the GitHub Actions job summary, but no external notification is sent.
 
-- A failure alert is attempted when a scheduled or manually requested publishing workflow fails.
-- A daily status summary runs at 9:00 PM India Standard Time every day and reports the latest recorded status for LinkedIn and Instagram, including topic, post ID, and permalink where available.
-- Every publishing run also writes its platform status to the GitHub Actions job summary.
+- A failure alert is attempted when a scheduled or manually requested publishing workflow fails, or when the Daily Research workflow fails to collect/validate research or commit updates.
+- A daily status summary runs at 9:00 PM India Standard Time every day and reports both daily research freshness (flagging stale or missed runs older than 24 hours) and the latest recorded status for LinkedIn and Instagram, including topic, post ID, and permalink where available.
+- Every publishing and daily research run also writes its status to the GitHub Actions job summary.
 
 ### Activation boundary
 

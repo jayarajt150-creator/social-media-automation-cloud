@@ -15,6 +15,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_PATH = ROOT / "data" / "publishing" / "publishing_ledger.json"
+RESEARCH_CACHE_PATH = ROOT / "data" / "research.json"
+RESEARCH_MAX_AGE_HOURS = 24
 PLATFORMS = ("linkedin", "instagram")
 
 
@@ -207,10 +209,122 @@ def latest_platform_statuses(ledger: dict[str, Any]) -> dict[str, dict[str, Any]
     return latest
 
 
-def format_status_summary(
-    ledger: dict[str, Any],
+def load_research_status(
+    cache_path: Path = RESEARCH_CACHE_PATH,
     *,
-    heading: str = "Daily publishing summary",
+    now: datetime | None = None,
+    max_age_hours: int = RESEARCH_MAX_AGE_HOURS,
+) -> dict[str, Any]:
+    """Inspect data/research.json and report whether daily research is fresh or stale/missed."""
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    if not cache_path.exists():
+        return {
+            "ok": False,
+            "status": "missing",
+            "generated_at": None,
+            "age_hours": None,
+            "topic_count": 0,
+            "detail": "Research cache file is missing.",
+        }
+
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": None,
+            "age_hours": None,
+            "topic_count": 0,
+            "detail": f"Research cache is unreadable ({type(exc).__name__}).",
+        }
+
+    if not isinstance(cache, dict):
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": None,
+            "age_hours": None,
+            "topic_count": 0,
+            "detail": "Research cache is not a JSON object.",
+        }
+
+    generated_at_raw = cache.get("generated_at")
+    topics = cache.get("topics")
+    topic_count = len(topics) if isinstance(topics, list) else 0
+    if not isinstance(generated_at_raw, str) or not generated_at_raw.strip():
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": None,
+            "age_hours": None,
+            "topic_count": topic_count,
+            "detail": "Research cache is missing generated_at.",
+        }
+
+    try:
+        generated_at = datetime.fromisoformat(generated_at_raw.strip().replace("Z", "+00:00"))
+    except (TypeError, ValueError, OverflowError):
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": generated_at_raw,
+            "age_hours": None,
+            "topic_count": topic_count,
+            "detail": f"Research cache has invalid generated_at: {generated_at_raw}",
+        }
+
+    if generated_at.tzinfo is None:
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": generated_at_raw,
+            "age_hours": None,
+            "topic_count": topic_count,
+            "detail": "Research cache generated_at is missing a timezone.",
+        }
+
+    age_seconds = (now.astimezone(timezone.utc) - generated_at.astimezone(timezone.utc)).total_seconds()
+    age_hours = round(age_seconds / 3600.0, 1)
+    if cache.get("status") != "complete" or topic_count == 0:
+        return {
+            "ok": False,
+            "status": "invalid",
+            "generated_at": generated_at_raw,
+            "age_hours": age_hours,
+            "topic_count": topic_count,
+            "detail": f"Research cache status={cache.get('status')!r}, topics={topic_count}.",
+        }
+
+    if age_seconds > max_age_hours * 3600:
+        return {
+            "ok": False,
+            "status": "stale",
+            "generated_at": generated_at_raw,
+            "age_hours": age_hours,
+            "topic_count": topic_count,
+            "detail": f"Last updated {generated_at_raw} ({age_hours}h ago; exceeds {max_age_hours}h limit).",
+        }
+
+    return {
+        "ok": True,
+        "status": "ok",
+        "generated_at": generated_at_raw,
+        "age_hours": age_hours,
+        "topic_count": topic_count,
+        "detail": f"Last updated {generated_at_raw} ({topic_count} topics).",
+    }
+
+
+def format_research_alert(
+    *,
+    heading: str,
+    status: str,
+    research_status: dict[str, Any],
+    error_detail: str | None = None,
     now: datetime | None = None,
     run_url: str | None = None,
 ) -> str:
@@ -220,7 +334,41 @@ def format_status_summary(
     lines = [
         f"{heading} — {now.astimezone(timezone.utc).strftime('%d %b %Y %H:%M UTC')}",
         "",
+        f"Status: {status.upper()}",
+        f"Research cache: {str(research_status.get('status', 'unknown')).upper()} — {research_status.get('detail', '')}",
     ]
+    if error_detail:
+        clean_error = " ".join(str(error_detail).split())
+        lines.append(f"Error: {clean_error[:500]}")
+    if run_url:
+        lines.extend(["", f"Workflow run: {run_url}"])
+    return "\n".join(lines)
+
+
+def format_status_summary(
+    ledger: dict[str, Any],
+    *,
+    heading: str = "Daily publishing summary",
+    now: datetime | None = None,
+    run_url: str | None = None,
+    research_status: dict[str, Any] | None = None,
+) -> str:
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    lines = [
+        f"{heading} — {now.astimezone(timezone.utc).strftime('%d %b %Y %H:%M UTC')}",
+        "",
+    ]
+    if research_status is not None:
+        if research_status.get("ok"):
+            lines.append(f"Daily research: OK — {research_status.get('detail', '')}")
+        else:
+            state = "STALE/MISSED" if research_status.get("status") == "stale" else str(
+                research_status.get("status", "invalid")
+            ).upper()
+            lines.append(f"Daily research: {state} — {research_status.get('detail', '')}")
+        lines.append("")
     statuses = latest_platform_statuses(ledger)
     for platform in PLATFORMS:
         entry = statuses[platform]
@@ -304,18 +452,65 @@ def send_webhook(
     return True
 
 
+def _read_error_detail() -> str | None:
+    error_file = os.environ.get("RESEARCH_ERROR_FILE", "").strip()
+    if error_file:
+        try:
+            content = Path(error_file).read_text(encoding="utf-8").strip()
+            if content:
+                return content
+        except OSError:
+            pass
+    env_error = os.environ.get("RESEARCH_ERROR", "").strip()
+    return env_error or None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--daily-summary", action="store_true")
     group.add_argument("--failure-alert", action="store_true")
     group.add_argument("--run-summary", action="store_true")
+    group.add_argument("--research-failure-alert", action="store_true")
+    group.add_argument("--research-run-summary", action="store_true")
     args = parser.parse_args()
 
     try:
+        run_url = os.environ.get("GITHUB_RUN_URL")
+        if args.research_failure_alert or args.research_run_summary:
+            research_status = load_research_status(RESEARCH_CACHE_PATH)
+            if args.research_failure_alert:
+                outcome = os.environ.get("RESEARCH_OUTCOME", "failed")
+                error_detail = _read_error_detail()
+                if not error_detail and outcome == "save_failed":
+                    error_detail = "Failed to commit or push updated daily research files."
+                message = format_research_alert(
+                    heading="Daily research workflow failure",
+                    status=outcome,
+                    research_status=research_status,
+                    error_detail=error_detail,
+                    run_url=run_url,
+                )
+                write_github_step_summary("## " + message.replace("\n", "\n\n"))
+                print(message)
+                send_webhook(message, event="research_failure")
+                return 0
+
+            outcome = os.environ.get("RESEARCH_OUTCOME", "succeeded")
+            message = format_research_alert(
+                heading="Daily research run status",
+                status=outcome,
+                research_status=research_status,
+                run_url=run_url,
+            )
+            write_github_step_summary("## " + message.replace("\n", "\n\n"))
+            print(message)
+            return 0
+
         from publishing_ledger import load_ledger, LEDGER_PATH
 
         ledger = load_ledger(LEDGER_PATH)
+        research_status = load_research_status(RESEARCH_CACHE_PATH) if args.daily_summary else None
         if args.failure_alert:
             heading = "Publishing workflow failure"
             event = "publishing_failure"
@@ -329,7 +524,8 @@ def main() -> int:
         message = format_status_summary(
             ledger,
             heading=heading,
-            run_url=os.environ.get("GITHUB_RUN_URL"),
+            run_url=run_url,
+            research_status=research_status,
         )
         write_github_step_summary("## " + message.replace("\n", "\n\n"))
         print(message)
