@@ -103,6 +103,41 @@ class ContentGeneratorTests(unittest.TestCase):
                 with Image.open(path) as image:
                     self.assertEqual(image.size,(1080,1350)); self.assertEqual(image.format,"PNG")
 
+    def test_renders_cover_slide_with_photo_and_emerald_highlight(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "slide_01.png"
+            fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
+            slide = {
+                "headline": "Claude just released an insane update for desktop apps",
+                "highlight": "insane update",
+                "body": "Build and run apps directly on Mac and Windows.",
+            }
+            generator.render_slide(slide, 1, "Claude Update", path, pillar="AI tools and automation", cover_image=fake_photo)
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (1080, 1350))
+                self.assertEqual(image.format, "PNG")
+
+    def test_find_highlight_span_matches_requested_words_and_falls_back(self):
+        words = ["CLAUDE", "JUST", "RELEASED", "AN", "INSANE", "UPDATE"]
+        self.assertEqual(generator.find_highlight_span(words, "insane update"), (4, 5))
+        fallback = generator.find_highlight_span(words, "not present")
+        self.assertIsNotNone(fallback)
+
+    def test_extract_og_image_url_parses_meta_tags(self):
+        html = '<html><head><meta property="og:image" content="/images/hero.jpg"></head></html>'
+        self.assertEqual(
+            generator.extract_og_image_url(html, "https://example.com/post"),
+            "https://example.com/images/hero.jpg",
+        )
+
+    def test_validate_content_preserves_optional_highlight_and_cover_prompt(self):
+        content = self.valid_content()
+        content["instagram"]["cover_image_prompt"] = "Moody studio portrait of a marketer at a desk"
+        content["instagram"]["slides"][0]["highlight"] = "Slide 1"
+        normalized = generator.validate_content(content)
+        self.assertEqual(normalized["instagram"]["cover_image_prompt"], "Moody studio portrait of a marketer at a desk")
+        self.assertEqual(normalized["instagram"]["slides"][0]["highlight"], "Slide 1")
+
     def test_gemini_parser_ignores_thought_parts(self):
         expected = self.valid_content()
         response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
