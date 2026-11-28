@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-28T16:54:42.432969+00:00",
+  "updated_at": "2026-11-28T16:54:43.400402+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -106,6 +106,25 @@
         "instagram": {
           "status": "pending",
           "attempts": 0
+        }
+      }
+    },
+    "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262": {
+      "content_fingerprint": "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "instagram",
+      "generated_at": "2026-11-28T16:54:32.148300+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-11-28T16:54:43.400333+00:00",
+          "updated_at": "2026-11-28T16:54:43.400347+00:00",
+          "error": null
         }
       }
     }
