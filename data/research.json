@@ -1,40 +1,56 @@
 {
-  "generated_at": "2026-11-27T16:49:14.666206+00:00",
-  "date_utc": "2026-11-27",
+  "generated_at": "2026-11-28T07:48:44.052800+00:00",
+  "date_utc": "2026-11-28",
   "status": "complete",
   "model": "gemini-3.5-flash-lite",
   "candidate_count": 20,
   "topics": [
     {
       "content_pillar": "Digital marketing and SEO",
-      "title": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
-      "why_now": "As search engines aggressively roll out AI interfaces and conversational answers, digital marketers need to evaluate the tangible financial performance of AI-driven ad real estate versus traditional search placements.",
+      "title": "New filtering and reporting capabilities in the Search Analytics API",
+      "why_now": "Google recently rolled out powerful updates to the Search Console Performance report and Search Analytics API, including branded query filters and multi-device segmentation, giving technical marketers sharper data tools right now.",
       "key_takeaways": [
-        "AI-driven search environments are fundamentally shifting how users interact with commercial queries.",
-        "Marketers must reassess attribution models for clicks originating from AI search features.",
-        "Understanding ad value variations helps optimize paid media budgets for upcoming search shifts."
+        "Leverage new branded query filters to cleanly separate navigational traffic from prospecting traffic.",
+        "Utilize multi-country and multi-device filtering for more precise geographic and platform-specific SEO audits.",
+        "Integrate multimodal search reporting to track how modern visual and text queries impact overall organic performance."
       ],
-      "suggested_angle": "Analyze whether high-intent users clicking through AI search placements convert better or if they just cost more for the same return.",
-      "hook": "Are you paying top dollar for AI search clicks that look fancy but convert at the exact same rate?",
-      "caveats": "Specific performance benchmark data across varying industries remains limited.",
+      "suggested_angle": "Show technical SEOs and data marketers how to stop drowning in aggregate Google Search Console data and use the latest API enhancements to build cleaner, more actionable performance reports.",
+      "hook": "Your organic traffic data is lying to you because you're looking at aggregates. Here is how Google's latest API updates let you finally filter out the noise.",
+      "caveats": "API updates require development resources to implement and pull custom reports, meaning small teams may not immediately benefit without existing BI dashboards.",
       "source_urls": [
-        "https://news.google.com/rss/articles/CBMihgFBVV95cUxQRmpXRnJQSlRVSUhydHZ1R0tmNlpCRk5VS0lqcURWTXNtR0RseUV5Mm12cWNrQnZJNXQwNjdCbmVFdU82YUtCbjJsamg2SUZsMWdwWTBNMEZoTGFjcTV5dF9rRGdhVE9SS19tWmFwclFVLVI2Z0M0X0QyNUltTVFUR0k4RXB2QQ?oc=5"
+        "https://developers.google.com/search/blog/2026/11/search-analytics-api-update"
+      ]
+    },
+    {
+      "content_pillar": "AI tools and automation",
+      "title": "11 best no-code AI agent builders to automate your workflows - Hostinger",
+      "why_now": "As workflow automation reaches an inflection point, marketers are looking beyond basic chat interfaces toward autonomous agents that can execute multi-step operational tasks without developer intervention.",
+      "key_takeaways": [
+        "No-code AI agent builders allow non-technical marketers to chain tasks like data enrichment, lead routing, and reporting generation.",
+        "Moving from static prompts to autonomous agents reduces manual overhead on repetitive marketing operations.",
+        "Choosing the right builder depends heavily on existing stack integrations and data security compliance."
+      ],
+      "suggested_angle": "Explain how modern marketing teams can deploy no-code AI agents to reclaim hours of busywork without hiring developers or writing complex Python scripts.",
+      "hook": "If your team is still manually copying data between tools, you aren't using AI—you're just using a very expensive calculator. Here is how no-code agents change that.",
+      "caveats": "Autonomous AI agents can still experience hallucination loops or break when underlying third-party software APIs change unexpectedly.",
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMickFVX3lxTE83MnhxbmpGclQ5ZnVQWGFkUkd4WUJtUWdjcWtrWXI3S2dlV1JFWGphc3ZURno4UE9Bd256UmJ0UmJkbWdmQnB1aFpFY29YdVdvQWJ5czBjZVBaZ1hScnpJZGo2eUZxQmlXS2poV2JRZnBodw?oc=5"
       ]
     },
     {
       "content_pillar": "Business growth and entrepreneurship",
-      "title": "Jay Abraham shares a strategic blueprint for multiplying small business growth - ASBN Small Business Network",
-      "why_now": "Growth strategies are evolving as business owners look for reliable, high-leverage frameworks to scale operations without inflating acquisition costs.",
+      "title": "How To Build More Buyable B2B Brands",
+      "why_now": "Recent B2B Institute research highlights that enterprise buying groups prioritize internal defense and risk mitigation over simply buying the 'best' product, forcing a major evolution in commercial growth strategy.",
       "key_takeaways": [
-        "Leveraging existing assets, joint ventures, and hidden marketing leverage can radically multiply business growth.",
-        "Small businesses often overlook non-traditional revenue streams sitting right inside their current ecosystem.",
-        "Strategic partnerships provide a safer pathway to scaling compared to pure ad-spend increases."
+        "B2B buyers look for the vendor choice they can most easily defend within their own organizations, making emotional reassurance critical.",
+        "The buying group—not the individual lead—is the true unit of decision-making and requires consensus-driven marketing.",
+        "Building a 'buyable' brand means focusing on relationship confidence rather than solely pushing product features."
       ],
-      "suggested_angle": "Break down classic business growth levers and modernize them for current digital channels.",
-      "hook": "Stop trying to out-spend your competitors on ads when you're sitting on hidden growth levers right inside your current network.",
-      "caveats": "High-level strategic frameworks require meticulous operational execution to yield results.",
+      "suggested_angle": "Challenge conventional B2B demand-generation playbooks by proving why companies lose deals not because their product is inferior, but because their brand feels too risky for an internal champion to defend.",
+      "hook": "The best product doesn't win in B2B. The safest choice does. Here is how to restructure your brand so enterprise buying groups can defend buying from you.",
+      "caveats": "Shifting from short-term lead generation to long-term brand buyability requires executive patience and buy-in that can be difficult to measure quarterly.",
       "source_urls": [
-        "https://news.google.com/rss/articles/CBMieEFVX3lxTFBzQmV1Y0JoV3pQcWJDNktPX3pXcVVrY3VacUcyUlNYSUNNbEFVdU5XVlBFamVYYkJLcEJNTjFyTEhpRG8tVzItcU13Uk1jNkNTN3FZblFlQ0dYUnpKYlg0Ujg5aFhmcEJFSF9pSlhEc1NUak93TER5VA?oc=5"
+        "https://feeds.feedblitz.com/~/973411166/0/linkedinmarketing~How-To-Build-More-Buyable-BB-Brands"
       ]
     }
   ],
@@ -96,12 +112,12 @@
       "published_at": "2026-11-23T21:12:08+00:00"
     },
     {
-      "title": "The AI Marketing Stack: What's Useful and What's Just Hype - Nasscom",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPMkphaHFSMHcwOVNHUGF6b2dpbnE0aXJROVQ0WFNxYnFTeUtmZzZEU3o3Q2lWdU9UaS1xclBTcjloeUtPQVBrdHdFSnBsRjBCQjJ4cjJubnNtRmk2Q0Q3T1Rid2tIbTQtR3ZzWlZEdXNIcGpQTnROMEFtWFVzWWkzdldVYjVfUERLT1VVQk9oLXpzcnhBSmJWcUFvRQ?oc=5",
-      "snippet": "The AI Marketing Stack: What's Useful and What's Just Hype &nbsp;&nbsp; Nasscom",
+      "title": "10 Best AI Tools for Business (November 2026) - Unite.AI",
+      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9rVlhCRnlJS201bW41R2R2b1hpSF9NaFFIMDg5S24xQlpkcE9VRWpsV3d1alU4d0pXWVlSM2JvR3FqN3B5VVlaZmpoclBvYU13b1d5Uks5ZXVDZ0VF?oc=5",
+      "snippet": "10 Best AI Tools for Business (November 2026) &nbsp;&nbsp; Unite.AI",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-25T16:08:22+00:00"
+      "published_at": "2026-11-25T08:00:00+00:00"
     },
     {
       "title": "AI search volatility: What it means for your traffic",
@@ -112,12 +128,12 @@
       "published_at": "2026-11-20T13:30:06+00:00"
     },
     {
-      "title": "How to Future-Proof Your Data Career as Coding Agents Take Over Routine Work - KDnuggets",
-      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZXIyeHBoMVRLcVM0SFdWUTFzTVRVRlFyQ2p6Tkp4SXRjU0s3M1kxNlI3aGFXR2d5YWhNSWthanBJZHdTR1BtUDlnUDBKem02SXQwdmdaMGlTUi01bnFrRjJiVXVKVTQ5X3o3MHV0YXI4M2RpaE9MUHFDbTd3VnZ1OGZwRGszQngyamFfNG54UFRYb0VybHdiZE1OVzVZTjhjeExYcw?oc=5",
-      "snippet": "How to Future-Proof Your Data Career as Coding Agents Take Over Routine Work &nbsp;&nbsp; KDnuggets",
+      "title": "11 best no-code AI agent builders to automate your workflows - Hostinger",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE83MnhxbmpGclQ5ZnVQWGFkUkd4WUJtUWdjcWtrWXI3S2dlV1JFWGphc3ZURno4UE9Bd256UmJ0UmJkbWdmQnB1aFpFY29YdVdvQWJ5czBjZVBaZ1hScnpJZGo2eUZxQmlXS2poV2JRZnBodw?oc=5",
+      "snippet": "11 best no-code AI agent builders to automate your workflows &nbsp;&nbsp; Hostinger",
       "source": "Google News",
       "lane": "AI tools and automation",
-      "published_at": "2026-11-26T15:06:34+00:00"
+      "published_at": "2026-11-27T17:37:39+00:00"
     },
     {
       "title": "Claude Cowork skills: How they work and what to build",
