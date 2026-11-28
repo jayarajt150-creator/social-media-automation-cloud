@@ -10,11 +10,11 @@ class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
         return {"linkedin":{"hook":"A useful opening hook.","body":"A practical post body.","cta":"What do you think?","hashtags":["DigitalMarketing","#Strategy"]},
             "instagram":{"caption":"A concise caption.","hashtags":["Marketing"],
-                "slides":[{"headline":f"Slide {i}","body":f"Useful explanation for slide {i}."} for i in range(1,7)]}}
+                "slides":[{"headline":f"Slide {i}","body":f"Useful explanation for slide {i}."} for i in range(1,5)]}}
 
-    def test_requires_exactly_six_slides(self):
+    def test_requires_exactly_four_slides(self):
         content=self.valid_content(); content["instagram"]["slides"].pop()
-        with self.assertRaisesRegex(ValueError,"exactly six"): generator.validate_content(content)
+        with self.assertRaisesRegex(ValueError,"exactly four"): generator.validate_content(content)
 
     def test_normalizes_hashtags(self):
         normalized=generator.validate_content(self.valid_content())
@@ -95,7 +95,7 @@ class ContentGeneratorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no source records"):
             generator.validate_research_freshness(research)
 
-    def test_renders_six_1080_by_1350_pngs(self):
+    def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
             for index,slide in enumerate(self.valid_content()["instagram"]["slides"],1):
                 path=Path(directory)/f"slide_{index:02d}.png"

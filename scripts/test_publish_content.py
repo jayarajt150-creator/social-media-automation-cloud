@@ -37,7 +37,7 @@ def sample_package():
                     "slide": i,
                     "secure_url": f"https://res.cloudinary.com/demo/image/upload/slide_{i}.png",
                 }
-                for i in range(1, 7)
+                for i in range(1, 5)
             ],
         },
     }
@@ -97,9 +97,9 @@ class PublishContentTests(unittest.TestCase):
         self.assertIn("#Strategy", payload["comment"])
         self.assertEqual(payload["visibility__code"], "anyone")
 
-    def test_instagram_payload_contains_six_ordered_assets_and_account(self):
+    def test_instagram_payload_contains_four_ordered_assets_and_account(self):
         payload = build_instagram_payload(sample_package())
-        self.assertEqual(len(payload["media"]), 6)
+        self.assertEqual(len(payload["media"]), 4)
         self.assertTrue(payload["media"][0].endswith("slide_1.png"))
         self.assertEqual(payload["instagramPageId"], INSTAGRAM_PAGE_ID)
 
@@ -109,7 +109,7 @@ class PublishContentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_instagram_payload(package)
 
-    def test_instagram_requires_exactly_six_assets(self):
+    def test_instagram_requires_exactly_four_assets(self):
         package = sample_package()
         package["instagram"]["cloudinary_assets"].pop()
         with self.assertRaises(ValueError):

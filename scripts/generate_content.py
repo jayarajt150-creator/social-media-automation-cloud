@@ -1,4 +1,4 @@
-"""Generate LinkedIn copy and a six-slide Instagram carousel.
+"""Generate LinkedIn copy and a four-slide Instagram carousel.
 
 This module only generates local files. It has no social publishing or Cloudinary
 integration. Use --dry-run for deterministic local rendering without API access.
@@ -149,9 +149,9 @@ def build_prompt(topic: dict) -> str:
             "Write scroll-stopping hooks. Open with a surprising insight, relatable pain point, bold but defensible observation, curiosity gap, or witty line. Avoid generic openings and empty clickbait.",
             "LinkedIn: the first line must work as a strong standalone hook. Follow with short, easy-to-scan paragraphs, practical takeaways, and a natural question or discussion CTA. Include 3-5 relevant hashtags.",
             "Instagram caption: lead with an engaging hook, maintain a playful conversational tone, and end with a specific comment, save, or share prompt. Include 3-5 relevant hashtags.",
-            "Instagram carousel must contain exactly six slides, with a clear narrative: punchy news-style cover hook, relatable problem, useful insight, practical steps, memorable takeaway, and engaging CTA.",
+            "Instagram carousel must contain exactly four slides, with a clear narrative: punchy news-style cover hook (slide 1), key insight & context (slide 2), practical action steps (slide 3), and memorable takeaway + engaging CTA (slide 4).",
             "Instagram slide 1 is a viral news-cover slide: write a bold, scroll-stopping headline (7-12 words) designed for ALL-CAPS display, plus a 'highlight' field containing the exact 2-4 consecutive key words from that headline to highlight in emerald green.",
-            "Each slide headline must be concise (ideally under 10 words for slides 2-6); body must be readable, specific, and useful (ideally 20-35 words). Include an optional 'highlight' (2-3 exact words from the headline) on each slide. Use occasional witty lines, not jokes on every slide.",
+            "Each slide headline must be concise (ideally under 10 words for slides 2-4); body must be readable, specific, and useful (ideally 20-35 words). Include an optional 'highlight' (2-3 exact words from the headline) on each slide. Use occasional witty lines, not jokes on every slide.",
             "Include 'cover_image_prompt' under instagram: a concise visual prompt for a dramatic, high-contrast editorial photo or sleek visual representing the topic for Slide 1's top half, with NO text, NO letters, and NO watermarks.",
             "Avoid repeating the same sentence across slides. Do not use forced puns, stale meme language, offensive humor, emoji overload, fabricated claims, or misleading promises.",
             "Do not sacrifice accuracy or clarity for humor. Keep serious or sensitive topics respectful and restrained.",
@@ -336,7 +336,7 @@ def validate_content(content: dict) -> dict:
         "cta":clean_text(linkedin.get("cta"),"linkedin.cta"),
         "hashtags":normalize_hashtags(linkedin.get("hashtags"))}
     slides=instagram.get("slides")
-    if not isinstance(slides,list) or len(slides)!=6: raise ValueError("Instagram carousel must contain exactly six slides.")
+    if not isinstance(slides,list) or len(slides)!=4: raise ValueError("Instagram carousel must contain exactly four slides.")
     normalized_slides=[]
     for index,slide in enumerate(slides,1):
         if not isinstance(slide,dict): raise ValueError(f"Instagram slide {index} must be an object.")
@@ -678,21 +678,6 @@ def _apply_cover_backdrop(canvas: Image.Image, cover_image: Image.Image | None, 
     blended = Image.alpha_composite(top_region, fade)
     canvas.paste(blended.convert("RGB"), (0, 0))
 
-
-def _draw_center_emblem(draw: ImageDraw.ImageDraw, cx: int, cy: int, theme: dict, radius: int = 26) -> None:
-    """Draw the signature centered circular brand emblem breaking the divider line."""
-    draw.ellipse((cx - radius - 8, cy - radius - 8, cx + radius + 8, cy + radius + 8), fill=theme["bg"])
-    draw.ellipse(
-        (cx - radius, cy - radius, cx + radius, cy + radius),
-        fill="#0D1117",
-        outline="#FFFFFF",
-        width=2,
-    )
-    badge_font = font(28, True)
-    bbox = draw.textbbox((0, 0), "J", font=badge_font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    draw.text((cx - tw // 2 - bbox[0], cy - th // 2 - bbox[1]), "J", font=badge_font, fill=theme["accent"])
-
 def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]:
     words=value.split(); lines=[]; current=""
     for word in words:
@@ -742,10 +727,9 @@ def render_slide(
         draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=14, fill="#0D1117", outline=theme["outline"], width=1)
         draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
 
-        # Horizontal divider + centered circular emblem above headline
+        # Clean horizontal divider above headline (no brand emblem)
         divider_y = 752
         draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
-        _draw_center_emblem(draw, WIDTH // 2, divider_y, theme, radius=26)
 
         # Auto-size condensed bold ALL-CAPS headline to fit cleanly in 3-4 lines
         headline_text = slide["headline"].strip()
@@ -758,7 +742,7 @@ def render_slide(
             draw,
             headline_text,
             highlight_text,
-            y_start=806,
+            y_start=798,
             max_width=940,
             selected_font=headline_font,
             normal_fill=theme["hero_title"],
@@ -775,31 +759,31 @@ def render_slide(
         cue_w = cb[2] - cb[0]
         draw.text(((WIDTH - cue_w) // 2, 1240), cue_text, font=cue_font, fill="#FFFFFF")
 
-        # Subtle 6-dot progress bar beneath cue
+        # Subtle 4-dot progress bar beneath cue
         dot_y = 1286
         dot_spacing = 20
-        start_x = (WIDTH - (5 * dot_spacing)) // 2
-        for i in range(6):
+        start_x = (WIDTH - (3 * dot_spacing)) // 2
+        for i in range(4):
             cx = start_x + i * dot_spacing
             r = 5 if i == 0 else 4
             fill = theme["accent"] if i == 0 else "#4B5563"
             draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
     else:
-        # Matching dark-black & emerald-accent editorial slides (Slides 2-6)
+        # Matching dark-black & emerald-accent editorial slides (Slides 2-4)
         draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
 
         # Top header bar
         draw.text((96, 108), category_text[:36], font=font(20, True), fill=theme["accent"])
-        counter = f"{index:02d} / 06"
+        counter = f"{index:02d} / 04"
         cb = draw.textbbox((0, 0), counter, font=font(20, True))
         draw.text((WIDTH - 96 - (cb[2] - cb[0]), 108), counter, font=font(20, True), fill=theme["muted"])
         draw.line((96, 156, WIDTH - 96, 156), fill=theme["outline"], width=1)
 
         # Main dark card
-        draw.rounded_rectangle((96, 206, WIDTH - 96, 1148), radius=26, fill=theme["card_body"], outline=theme["outline"], width=1)
+        draw.rounded_rectangle((96, 206, WIDTH - 96, 1188), radius=26, fill=theme["card_body"], outline=theme["outline"], width=1)
 
         # Emerald step pill
-        step_label = "TAKEAWAY" if index == 6 else f"POINT 0{index - 1}"
+        step_label = "TAKEAWAY" if index == 4 else f"POINT 0{index - 1}"
         step_font = font(18, True)
         sb = draw.textbbox((0, 0), step_label, font=step_font)
         sw = (sb[2] - sb[0]) + 34
@@ -832,12 +816,18 @@ def render_slide(
         draw_wrapped(draw, slide["body"], (148, bar_y + 42), body_font, theme["body"], 780, line_gap=20, max_lines=9)
 
         # Bottom swipe / save cue inside card
-        footer_cue = "SAVE & SHARE THIS POST" if index == 6 else "SWIPE FOR MORE →"
-        draw.text((148, 1072), footer_cue, font=font(20, True), fill=theme["accent"])
+        footer_cue = "SAVE & SHARE THIS POST" if index == 4 else "SWIPE FOR MORE →"
+        draw.text((148, 1112), footer_cue, font=font(20, True), fill=theme["accent"])
 
-        # Bottom footer divider + centered brand emblem
-        draw.line((96, 1222, WIDTH - 96, 1222), fill=theme["outline"], width=1)
-        _draw_center_emblem(draw, WIDTH // 2, 1222, theme, radius=22)
+        # Subtle 4-dot progress bar in footer
+        dot_y = 1244
+        dot_spacing = 20
+        start_x = (WIDTH - (3 * dot_spacing)) // 2
+        for i in range(4):
+            cx = start_x + i * dot_spacing
+            r = 5 if i == (index - 1) else 4
+            fill = theme["accent"] if i == (index - 1) else "#4B5563"
+            draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
@@ -850,6 +840,8 @@ def render_carousel(
     cover_image: Image.Image | None = None,
 ) -> list[str]:
     CAROUSEL_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in CAROUSEL_DIR.glob("slide_*.png"):
+        stale.unlink(missing_ok=True)
     paths = []
     for index, slide in enumerate(slides, 1):
         path = CAROUSEL_DIR / f"slide_{index:02d}.png"
@@ -871,17 +863,16 @@ def demo_content(topic: dict) -> dict:
     takeaways=topic.get("key_takeaways",[])
     point1=takeaways[0] if len(takeaways)>0 else angle
     point2=takeaways[1] if len(takeaways)>1 else "A clear point of view makes information more useful."
-    point3=takeaways[2] if len(takeaways)>2 else "Consistency matters when supported by a clear strategy."
     return {"linkedin":{"hook":hook,"body":f"{angle}\n\n{point1}\n\n{point2}\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
             "cta":"What would you add to this perspective?","hashtags":["DigitalMarketing","MarketingStrategy","BusinessGrowth"]},
         "instagram":{"caption":f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
             "hashtags":["DigitalMarketing","MarketingTips","BusinessStrategy"],
             "slides":[{"headline":title,"body":hook},{"headline":"The real challenge","body":point1},
-                {"headline":"Look beyond volume","body":point2},{"headline":"Make it practical","body":point3},
-                {"headline":"The takeaway","body":angle},{"headline":"Your turn","body":"What is one change you will make to your approach? Share your answer and keep the conversation going."}]}}
+                {"headline":"Make it practical","body":point2},
+                {"headline":"The takeaway","body":"What is one change you will make to your approach? Save this post and share your answer in the comments."}]}}
 
 def main() -> int:
-    parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a six-slide Instagram carousel.")
+    parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
     parser.add_argument("--dry-run",action="store_true",help="Use deterministic sample copy; do not call Gemini.")
     args=parser.parse_args()
     research=load_json(RESEARCH_FILE,{}); history=load_json(CONTENT_HISTORY_FILE,[])

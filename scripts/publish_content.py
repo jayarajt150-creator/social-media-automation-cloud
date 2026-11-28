@@ -76,8 +76,8 @@ def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
     if package.get("safety", {}).get("cloudinary_uploaded") is not True:
         raise ValueError("Instagram carousel images have not been uploaded to Cloudinary.")
     assets = instagram.get("cloudinary_assets")
-    if not isinstance(assets, list) or len(assets) != 6:
-        raise ValueError("Instagram publishing requires exactly six Cloudinary assets.")
+    if not isinstance(assets, list) or len(assets) != 4:
+        raise ValueError("Instagram publishing requires exactly four Cloudinary assets.")
     urls: list[str] = []
     for index, asset in enumerate(assets, start=1):
         if not isinstance(asset, dict) or asset.get("slide") != index:

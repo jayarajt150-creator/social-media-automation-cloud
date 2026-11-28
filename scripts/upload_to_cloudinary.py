@@ -1,4 +1,4 @@
-"""Upload the six generated Instagram carousel images to Cloudinary.
+"""Upload the four generated Instagram carousel images to Cloudinary.
 
 This script uploads images only. It never publishes to Instagram or LinkedIn.
 """
@@ -65,8 +65,8 @@ def upload_carousel() -> None:
     if not isinstance(instagram, dict):
         raise ValueError("Instagram content is missing.")
     image_paths = instagram.get("image_paths")
-    if not isinstance(image_paths, list) or len(image_paths) != 6:
-        raise ValueError("Expected exactly six carousel image paths.")
+    if not isinstance(image_paths, list) or len(image_paths) != 4:
+        raise ValueError("Expected exactly four carousel image paths.")
 
     configure_cloudinary()
 

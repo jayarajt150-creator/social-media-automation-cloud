@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
       upload_to_cloudinary:
-        description: "Upload the six carousel images to Cloudinary (only when dry_run is false)"
+        description: "Upload the four carousel images to Cloudinary (only when dry_run is false)"
         required: true
         type: boolean
         default: false
