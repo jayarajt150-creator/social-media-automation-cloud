@@ -96,6 +96,21 @@ class PublishContentTests(unittest.TestCase):
         self.assertIn("A clear hook", payload["comment"])
         self.assertIn("#Strategy", payload["comment"])
         self.assertEqual(payload["visibility__code"], "anyone")
+        self.assertNotIn("content__submitted_image_url", payload)
+
+    def test_linkedin_payload_attaches_media_when_available(self):
+        package = sample_package()
+        package["source_topic"] = {
+            "title": "AI in Marketing",
+            "source_urls": ["https://example.com/ai-marketing"],
+        }
+        payload = build_linkedin_payload(package)
+        self.assertEqual(
+            payload["content__submitted_image_url"],
+            "https://res.cloudinary.com/demo/image/upload/slide_1.png",
+        )
+        self.assertEqual(payload["content__submitted_url"], "https://example.com/ai-marketing")
+        self.assertEqual(payload["content__title"], "AI in Marketing")
 
     def test_instagram_payload_contains_four_ordered_assets_and_account(self):
         payload = build_instagram_payload(sample_package())

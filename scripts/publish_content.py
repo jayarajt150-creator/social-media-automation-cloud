@@ -66,7 +66,34 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("LinkedIn post text is empty.")
     if len(comment) > 3000:
         raise ValueError("LinkedIn post exceeds the 3,000-character safety limit.")
-    return {"comment": comment, "visibility__code": "anyone"}
+
+    payload: dict[str, Any] = {"comment": comment, "visibility__code": "anyone"}
+
+    # Attach Slide 1 Cloudinary cover image and article source URL when available
+    instagram = package.get("instagram")
+    assets = instagram.get("cloudinary_assets") if isinstance(instagram, dict) else None
+    source_topic = package.get("source_topic") if isinstance(package.get("source_topic"), dict) else {}
+    source_urls = source_topic.get("source_urls") if isinstance(source_topic, dict) else []
+
+    cover_image_url = None
+    if isinstance(assets, list) and len(assets) > 0 and isinstance(assets[0], dict):
+        url = assets[0].get("secure_url")
+        if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
+            cover_image_url = url
+
+    source_url = None
+    if isinstance(source_urls, list) and len(source_urls) > 0 and isinstance(source_urls[0], str):
+        if source_urls[0].startswith("http://") or source_urls[0].startswith("https://"):
+            source_url = source_urls[0]
+
+    if cover_image_url and source_url:
+        payload["content__submitted_image_url"] = cover_image_url
+        payload["content__submitted_url"] = source_url
+        title = source_topic.get("title")
+        if isinstance(title, str) and title.strip():
+            payload["content__title"] = title.strip()[:200]
+
+    return payload
 
 
 def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -490,6 +517,11 @@ def main() -> int:
             print(f"LinkedIn target: connected account Jayaraj T ({LINKEDIN_CONNECTION_ID})")
             print(f"Instagram target: @_jayworks_ (Page ID {INSTAGRAM_PAGE_ID})")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
+            if "content__submitted_image_url" in linkedin:
+                print(f"LinkedIn media attached: {linkedin['content__submitted_image_url']}")
+                print(f"LinkedIn link preview URL: {linkedin.get('content__submitted_url')}")
+            else:
+                print("LinkedIn mode: text-only update (no media attached)")
             print(f"Instagram caption characters: {len(instagram['caption'])}")
             print(f"Instagram carousel assets: {len(instagram['media'])}")
             return 0
