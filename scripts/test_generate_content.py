@@ -28,6 +28,10 @@ class ContentGeneratorTests(unittest.TestCase):
             "Social media marketing",
             "Business growth and entrepreneurship",
             "Personal branding and marketing insights",
+            "X (Twitter) for real‑time marketing buzz",
+            "New famous game releases and features",
+            "New popular movies and audience reviews",
+            "Current social media trends",
         ])
         self.assertIn("witty", prompt["voice"])
         self.assertTrue(any("scroll-stopping hooks" in rule for rule in prompt["requirements"]))
@@ -54,9 +58,9 @@ class ContentGeneratorTests(unittest.TestCase):
         parsed = generator.validate_research_freshness(research, now=now)
         self.assertEqual(parsed, now - timedelta(hours=23, minutes=59))
 
-    def test_rejects_research_older_than_24_hours(self):
+    def test_rejects_research_older_than_max_age(self):
         now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now - timedelta(hours=24, minutes=1)).isoformat())
+        research = self.valid_research((now - timedelta(days=8)).isoformat())
         with self.assertRaisesRegex(ValueError, "Research is stale"):
             generator.validate_research_freshness(research, now=now)
 
