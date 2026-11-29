@@ -51,7 +51,7 @@ def save_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-MAX_RESEARCH_AGE = timedelta(hours=24)
+MAX_RESEARCH_AGE = timedelta(days=7)
 MAX_RESEARCH_FUTURE_SKEW = timedelta(minutes=10)
 
 
@@ -139,10 +139,14 @@ def build_prompt(topic: dict) -> str:
             "AI tools and automation",
             "Social media marketing",
             "Business growth and entrepreneurship",
-            "Personal branding and marketing insights"
+            "Personal branding and marketing insights",
+            "X (Twitter) for real‑time marketing buzz",
+            "New famous game releases and features",
+            "New popular movies and audience reviews",
+            "Current social media trends"
         ],
-        "voice": "witty, funny, conversational, sharp, practical, confident, and human; entertaining without sacrificing credibility",
-        "humor_style": "Use relatable observations, clever comparisons, light sarcasm about common marketing headaches, and memorable punchlines where they fit. Keep humor friendly and inclusive, never insulting or forced.",
+        "voice": "witty, funny, sarcastic, conversational, sharp, practical, confident, and human; entertaining without sacrificing credibility",
+        "humor_style": "Use heavy sarcasm, exaggeration, and playful snark about common marketing headaches. Keep humor inclusive, never hateful or forced.",
         "requirements": [
             "Use only facts and claims supported by the supplied topic. Do not invent statistics, quotes, customer stories, or case studies.",
             "Make the writing genuinely entertaining: add natural humor, relatable examples, and a little personality while keeping the advice useful and credible. Do not turn every sentence into a joke.",
