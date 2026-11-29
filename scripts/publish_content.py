@@ -69,21 +69,13 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
 
     payload: dict[str, Any] = {"comment": comment, "visibility__code": "anyone"}
 
-    # Attach dedicated LinkedIn poster Cloudinary image (fallback to Slide 1 cover if absent)
+    # Attach dedicated LinkedIn poster Cloudinary image when available
     poster_asset = linkedin.get("cloudinary_asset")
     poster_image_url = None
     if isinstance(poster_asset, dict):
         url = poster_asset.get("secure_url")
         if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
             poster_image_url = url
-
-    if not poster_image_url:
-        instagram = package.get("instagram")
-        assets = instagram.get("cloudinary_assets") if isinstance(instagram, dict) else None
-        if isinstance(assets, list) and len(assets) > 0 and isinstance(assets[0], dict):
-            url = assets[0].get("secure_url")
-            if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
-                poster_image_url = url
 
     if poster_image_url:
         payload["content__submitted_image_url"] = poster_image_url
