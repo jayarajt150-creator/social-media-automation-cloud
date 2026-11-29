@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T06:58:21.441183+00:00",
+  "updated_at": "2026-11-29T06:58:22.550083+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -216,6 +216,25 @@
         "instagram": {
           "status": "pending",
           "attempts": 0
+        }
+      }
+    },
+    "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8": {
+      "content_fingerprint": "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "instagram",
+      "generated_at": "2026-11-29T06:58:11.336994+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-11-29T06:58:22.550003+00:00",
+          "updated_at": "2026-11-29T06:58:22.550016+00:00",
+          "error": null
         }
       }
     }
