@@ -138,7 +138,7 @@
       "generated_at": "2026-11-29T04:42:52.822610+00:00",
       "platforms": {
         "linkedin": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-11-29T04:42:58.637029+00:00",
           "updated_at": "2026-11-29T04:43:01.438163+00:00",

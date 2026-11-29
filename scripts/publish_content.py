@@ -79,6 +79,7 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
 
     if poster_image_url:
         payload["content__submitted_image_url"] = poster_image_url
+        payload["content__submitted_url"] = poster_image_url
         title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
         if isinstance(title, str) and title.strip():
             payload["content__title"] = title.strip()[:200]

@@ -112,7 +112,10 @@ class PublishContentTests(unittest.TestCase):
             payload["content__submitted_image_url"],
             "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
         )
-        self.assertNotIn("content__submitted_url", payload)
+        self.assertEqual(
+            payload["content__submitted_url"],
+            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        )
         self.assertEqual(payload["content__title"], "A clear hook")
         self.assertEqual(payload["content__description"], "A useful insight.")
 
