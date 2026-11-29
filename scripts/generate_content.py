@@ -345,7 +345,8 @@ def validate_content(content: dict) -> dict:
     for index,slide in enumerate(slides,1):
         if not isinstance(slide,dict): raise ValueError(f"Instagram slide {index} must be an object.")
         entry = {"headline":clean_text(slide.get("headline"),f"instagram.slides[{index}].headline"),
-                 "body":clean_text(slide.get("body"),f"instagram.slides[{index}].body")}
+                  "body":clean_text(slide.get("body"),f"instagram.slides[{index}].body"),
+                  "alt_text": f"Slide {index} – {slide.get('headline','').strip()}"}
         highlight = slide.get("highlight")
         if isinstance(highlight, str) and highlight.strip():
             entry["highlight"] = highlight.strip()
@@ -776,12 +777,7 @@ def render_slide(
         # Matching dark-black & emerald-accent editorial slides (Slides 2-4)
         draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
 
-        # Top header bar
-        draw.text((96, 108), category_text[:36], font=font(20, True), fill=theme["accent"])
-        counter = f"{index:02d} / 04"
-        cb = draw.textbbox((0, 0), counter, font=font(20, True))
-        draw.text((WIDTH - 96 - (cb[2] - cb[0]), 108), counter, font=font(20, True), fill=theme["muted"])
-        draw.line((96, 156, WIDTH - 96, 156), fill=theme["outline"], width=1)
+
 
         # Main dark card
         draw.rounded_rectangle((96, 206, WIDTH - 96, 1188), radius=26, fill=theme["card_body"], outline=theme["outline"], width=1)
