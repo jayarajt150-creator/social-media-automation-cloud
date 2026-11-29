@@ -4,13 +4,10 @@ on:
   pull_request:
     paths:
       - "scripts/generate_content.py"
-      - "scripts/research.py"
-      - "scripts/test_research.py"
       - "scripts/publish_content.py"
       - "scripts/publishing_ledger.py"
       - "scripts/publishing_notifications.py"
       - "scripts/test_publishing_notifications.py"
-      - ".github/workflows/daily-research.yml"
       - ".github/workflows/publishing-summary.yml"
       - "scripts/test_generate_content.py"
       - "scripts/test_publish_content.py"
@@ -23,13 +20,10 @@ on:
     branches: [main]
     paths:
       - "scripts/generate_content.py"
-      - "scripts/research.py"
-      - "scripts/test_research.py"
       - "scripts/publish_content.py"
       - "scripts/publishing_ledger.py"
       - "scripts/publishing_notifications.py"
       - "scripts/test_publishing_notifications.py"
-      - ".github/workflows/daily-research.yml"
       - ".github/workflows/publishing-summary.yml"
       - "scripts/test_generate_content.py"
       - "scripts/test_publish_content.py"
@@ -59,10 +53,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Compile generation, research, and publishing scripts
-        run: python -m py_compile scripts/generate_content.py scripts/research.py scripts/publish_content.py scripts/publishing_ledger.py scripts/publishing_notifications.py
+      - name: Compile generation and publishing scripts
+        run: python -m py_compile scripts/generate_content.py scripts/publish_content.py scripts/publishing_ledger.py scripts/publishing_notifications.py
 
       - name: Run offline automation tests
         run: |
           cd scripts
-          python -m unittest -v test_generate_content.py test_research.py test_publishing_ledger.py test_publish_content.py test_publishing_notifications.py
+          python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py test_publishing_notifications.py
