@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-29T05:46:53.483600+00:00",
+  "status": "generated_not_published",
+  "publishing_enabled": false,
+  "source_topic": {
+    "content_pillar": "Digital marketing and SEO",
+    "title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+    "why_now": "Site speed and Core Web Vitals remain top priorities, but improper CDN migrations frequently cause severe crawling and indexing hiccups that catch tech teams off guard.",
+    "key_takeaways": [
+      "CDNs lower visitor latency and protect backend origin servers from traffic spikes.",
+      "Deployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly.",
+      "Edge caching strategies must balance asset delivery speeds with fresh content visibility."
+    ],
+    "suggested_angle": "Provide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.",
+    "hook": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO.",
+    "caveats": "Technical implementation varies greatly depending on the specific CDN provider and origin server infrastructure.",
+    "source_urls": [
+      "https://developers.google.com/search/blog/2026/11/crawling-cdn"
+    ]
+  },
+  "model": "deterministic-dry-run",
+  "linkedin": {
+    "hook": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO.",
+    "body": "Provide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.\n\nCDNs lower visitor latency and protect backend origin servers from traffic spikes.\n\nDeployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly.\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
+    "cta": "What would you add to this perspective?",
+    "hashtags": [
+      "#DigitalMarketing",
+      "#MarketingStrategy",
+      "#BusinessGrowth"
+    ],
+    "poster_path": "data\\publishing\\carousel\\linkedin_poster.png",
+    "image_dimensions": "1080x1350"
+  },
+  "instagram": {
+    "caption": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)\n\nProvide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.\n\nSave this carousel and share your perspective in the comments.",
+    "hashtags": [
+      "#DigitalMarketing",
+      "#MarketingTips",
+      "#BusinessStrategy"
+    ],
+    "slides": [
+      {
+        "headline": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+        "body": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO."
+      },
+      {
+        "headline": "The real challenge",
+        "body": "CDNs lower visitor latency and protect backend origin servers from traffic spikes."
+      },
+      {
+        "headline": "Make it practical",
+        "body": "Deployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly."
+      },
+      {
+        "headline": "The takeaway",
+        "body": "What is one change you will make to your approach? Save this post and share your answer in the comments."
+      }
+    ],
+    "image_paths": [
+      "data\\publishing\\carousel\\slide_01.png",
+      "data\\publishing\\carousel\\slide_02.png",
+      "data\\publishing\\carousel\\slide_03.png",
+      "data\\publishing\\carousel\\slide_04.png"
+    ],
+    "image_dimensions": "1080x1350"
+  },
+  "safety": {
+    "published": false,
+    "cloudinary_uploaded": false,
+    "note": "Generation only. No social publishing or image upload is performed by this script."
+  }
+}
