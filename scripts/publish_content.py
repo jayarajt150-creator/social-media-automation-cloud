@@ -69,29 +69,32 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
 
     payload: dict[str, Any] = {"comment": comment, "visibility__code": "anyone"}
 
-    # Attach Slide 1 Cloudinary cover image and article source URL when available
-    instagram = package.get("instagram")
-    assets = instagram.get("cloudinary_assets") if isinstance(instagram, dict) else None
-    source_topic = package.get("source_topic") if isinstance(package.get("source_topic"), dict) else {}
-    source_urls = source_topic.get("source_urls") if isinstance(source_topic, dict) else []
-
-    cover_image_url = None
-    if isinstance(assets, list) and len(assets) > 0 and isinstance(assets[0], dict):
-        url = assets[0].get("secure_url")
+    # Attach dedicated LinkedIn poster Cloudinary image (fallback to Slide 1 cover if absent)
+    poster_asset = linkedin.get("cloudinary_asset")
+    poster_image_url = None
+    if isinstance(poster_asset, dict):
+        url = poster_asset.get("secure_url")
         if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
-            cover_image_url = url
+            poster_image_url = url
 
-    source_url = None
-    if isinstance(source_urls, list) and len(source_urls) > 0 and isinstance(source_urls[0], str):
-        if source_urls[0].startswith("http://") or source_urls[0].startswith("https://"):
-            source_url = source_urls[0]
+    if not poster_image_url:
+        instagram = package.get("instagram")
+        assets = instagram.get("cloudinary_assets") if isinstance(instagram, dict) else None
+        if isinstance(assets, list) and len(assets) > 0 and isinstance(assets[0], dict):
+            url = assets[0].get("secure_url")
+            if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
+                poster_image_url = url
 
-    if cover_image_url and source_url:
-        payload["content__submitted_image_url"] = cover_image_url
-        payload["content__submitted_url"] = source_url
-        title = source_topic.get("title")
+    if poster_image_url:
+        payload["content__submitted_image_url"] = poster_image_url
+        title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
         if isinstance(title, str) and title.strip():
             payload["content__title"] = title.strip()[:200]
+        description = linkedin.get("body") or linkedin.get("hook")
+        if isinstance(description, str) and description.strip():
+            payload["content__description"] = description.strip()[:256]
+        # Deliberately omit content__submitted_url to avoid rendering an external article
+        # or newsletter preview card. This posts the asset directly as a poster image.
 
     return payload
 
@@ -518,8 +521,9 @@ def main() -> int:
             print(f"Instagram target: @_jayworks_ (Page ID {INSTAGRAM_PAGE_ID})")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
             if "content__submitted_image_url" in linkedin:
-                print(f"LinkedIn media attached: {linkedin['content__submitted_image_url']}")
-                print(f"LinkedIn link preview URL: {linkedin.get('content__submitted_url')}")
+                print(f"LinkedIn poster image attached: {linkedin['content__submitted_image_url']}")
+                if "content__description" in linkedin:
+                    print(f"LinkedIn poster description: {linkedin['content__description'][:80]}...")
             else:
                 print("LinkedIn mode: text-only update (no media attached)")
             print(f"Instagram caption characters: {len(instagram['caption'])}")

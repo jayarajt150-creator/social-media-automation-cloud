@@ -118,10 +118,44 @@ def upload_carousel() -> None:
                 "format": result.get("format", "png"),
             })
 
+        # Upload dedicated LinkedIn poster if available
+        linkedin = package.get("linkedin")
+        poster_rel = linkedin.get("poster_path") if isinstance(linkedin, dict) else None
+        if isinstance(poster_rel, str) and poster_rel.strip():
+            poster_path = safe_image_path(poster_rel)
+            from PIL import Image
+            with Image.open(poster_path) as poster_img:
+                if poster_img.size != EXPECTED_DIMENSIONS or poster_img.format != "PNG":
+                    raise ValueError("LinkedIn poster must be a 1080x1350 PNG.")
+            poster_public_id = f"{stamp}_linkedin_poster"
+            poster_result = cloudinary.uploader.upload(
+                str(poster_path),
+                folder=CLOUDINARY_FOLDER,
+                public_id=poster_public_id,
+                resource_type="image",
+                overwrite=False,
+                unique_filename=False,
+                use_filename=False,
+            )
+            p_returned_id = poster_result.get("public_id")
+            p_secure_url = poster_result.get("secure_url")
+            if not isinstance(p_returned_id, str) or not isinstance(p_secure_url, str):
+                raise RuntimeError("Cloudinary did not return a public URL for LinkedIn poster.")
+            if not p_secure_url.startswith("https://res.cloudinary.com/"):
+                raise RuntimeError("Cloudinary returned an unexpected URL for LinkedIn poster.")
+            uploaded.append(p_returned_id)
+            package["linkedin"]["cloudinary_asset"] = {
+                "public_id": p_returned_id,
+                "secure_url": p_secure_url,
+                "width": poster_result["width"],
+                "height": poster_result["height"],
+                "format": poster_result.get("format", "png"),
+            }
+
         package["instagram"]["cloudinary_assets"] = assets
         package["safety"]["cloudinary_uploaded"] = True
         package["safety"]["note"] = (
-            "Carousel images uploaded to Cloudinary. No social publishing was performed."
+            "Carousel and poster images uploaded to Cloudinary. No social publishing was performed."
         )
         PACKAGE_FILE.write_text(
             json.dumps(package, ensure_ascii=False, indent=2) + "\n",

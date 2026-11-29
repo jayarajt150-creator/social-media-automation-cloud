@@ -117,6 +117,23 @@ class ContentGeneratorTests(unittest.TestCase):
                 self.assertEqual(image.size, (1080, 1350))
                 self.assertEqual(image.format, "PNG")
 
+    def test_renders_dedicated_linkedin_poster(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linkedin_poster.png"
+            fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
+            generator.render_linkedin_poster(
+                headline="AI is reshaping marketing workflows across the industry",
+                body="Focus on high-leverage strategy and automation rather than repetitive output.",
+                topic_title="AI in Marketing",
+                output=path,
+                pillar="AI tools and automation",
+                cover_image=fake_photo,
+                highlight="reshaping marketing workflows",
+            )
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (1080, 1350))
+                self.assertEqual(image.format, "PNG")
+
     def test_find_highlight_span_matches_requested_words_and_falls_back(self):
         words = ["CLAUDE", "JUST", "RELEASED", "AN", "INSANE", "UPDATE"]
         self.assertEqual(generator.find_highlight_span(words, "insane update"), (4, 5))

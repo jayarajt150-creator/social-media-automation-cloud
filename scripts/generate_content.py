@@ -833,6 +833,95 @@ def render_slide(
     image.save(output, format="PNG", optimize=True)
 
 
+def render_linkedin_poster(
+    headline: str,
+    body: str,
+    topic_title: str,
+    output: Path,
+    pillar: str = "",
+    cover_image: Image.Image | None = None,
+    highlight: str | None = None,
+) -> None:
+    """Render a dedicated, authoritative 1080x1350 portrait poster for LinkedIn."""
+    theme = get_theme(topic_title)
+    image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
+    draw = ImageDraw.Draw(image)
+
+    category_text = (pillar or "").strip().upper() or "AI & DIGITAL STRATEGY"
+
+    # Editorial cover backdrop fading into dark canvas
+    _apply_cover_backdrop(image, cover_image, theme)
+    draw = ImageDraw.Draw(image)
+
+    # Top category badge on cover
+    pill_font = font(18, True)
+    pill_text = category_text[:34]
+    pb = draw.textbbox((0, 0), pill_text, font=pill_font)
+    pw = (pb[2] - pb[0]) + 36
+    draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=14, fill="#0D1117", outline=theme["outline"], width=1)
+    draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
+
+    # Clean horizontal divider above headline
+    divider_y = 680
+    draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
+
+    # Auto-size bold ALL-CAPS headline with emerald highlight
+    headline_text = headline.strip()
+    word_count = len(headline_text.split())
+    headline_size = 64 if word_count <= 9 else (56 if word_count <= 13 else 48)
+    headline_font = font(headline_size, bold=True, condensed=True)
+
+    y = draw_highlighted_headline(
+        draw,
+        headline_text,
+        highlight,
+        y_start=724,
+        max_width=936,
+        selected_font=headline_font,
+        normal_fill=theme["hero_title"],
+        accent_fill=theme["accent"],
+        centered=False,
+        x_left=72,
+        line_gap=12,
+        max_lines=3,
+    )
+
+    # Emerald accent indicator bar
+    bar_y = max(y + 24, 880)
+    draw.rounded_rectangle((72, bar_y, 168, bar_y + 5), radius=3, fill=theme["accent"])
+
+    # High-impact poster summary / insight card
+    card_top = bar_y + 22
+    card_bottom = 1220
+    draw.rounded_rectangle((72, card_top, WIDTH - 72, card_bottom), radius=20, fill=theme["card_body"], outline=theme["outline"], width=1)
+
+    # Clean readable body insight inside card
+    body_clean = body.strip()
+    body_font = font(34)
+    draw_wrapped(
+        draw,
+        body_clean,
+        (108, card_top + 32),
+        body_font,
+        theme["body"],
+        max_width=864,
+        line_gap=18,
+        max_lines=7,
+    )
+
+    # Bottom poster branding bar
+    footer_text = "STRATEGY BREAKDOWN"
+    footer_font = font(20, True)
+    draw.text((72, 1260), footer_text, font=footer_font, fill=theme["accent"])
+
+    brand_text = "JAYARAJ T | PERSPECTIVE"
+    bb = draw.textbbox((0, 0), brand_text, font=footer_font)
+    draw.text((WIDTH - 72 - (bb[2] - bb[0]), 1260), brand_text, font=footer_font, fill=theme["muted"])
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output, format="PNG", optimize=True)
+
+
 def render_carousel(
     slides: list[dict],
     topic_title: str,
@@ -901,17 +990,48 @@ def main() -> int:
         topic.get("content_pillar", ""),
         cover_image=cover_image,
     )
-    package={"generated_at":datetime.now(timezone.utc).isoformat(),"status":"generated_not_published",
-        "publishing_enabled":False,"source_topic":topic,"model":model_used,"linkedin":content["linkedin"],
-        "instagram":{"caption":content["instagram"]["caption"],"hashtags":content["instagram"]["hashtags"],
-            "slides":slides,"image_paths":image_paths,"image_dimensions":f"{WIDTH}x{HEIGHT}"},
-        "safety":{"published":False,"cloudinary_uploaded":False,
-            "note":"Generation only. No social publishing or image upload is performed by this script."}}
-    save_json(CONTENT_FILE,package)
-    history.append({"generated_at":package["generated_at"],"topic_title":topic.get("title",""),"status":"generated_not_published"})
-    save_json(CONTENT_HISTORY_FILE,history[-300:])
+    poster_path = CAROUSEL_DIR / "linkedin_poster.png"
+    render_linkedin_poster(
+        headline=content["linkedin"]["hook"],
+        body=content["linkedin"]["body"],
+        topic_title=topic.get("title", ""),
+        output=poster_path,
+        pillar=topic.get("content_pillar", ""),
+        cover_image=cover_image,
+        highlight=content["instagram"]["slides"][0].get("highlight"),
+    )
+    poster_relative = str(poster_path.relative_to(ROOT))
+    linkedin_payload = {
+        **content["linkedin"],
+        "poster_path": poster_relative,
+        "image_dimensions": f"{WIDTH}x{HEIGHT}",
+    }
+    package = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "status": "generated_not_published",
+        "publishing_enabled": False,
+        "source_topic": topic,
+        "model": model_used,
+        "linkedin": linkedin_payload,
+        "instagram": {
+            "caption": content["instagram"]["caption"],
+            "hashtags": content["instagram"]["hashtags"],
+            "slides": slides,
+            "image_paths": image_paths,
+            "image_dimensions": f"{WIDTH}x{HEIGHT}",
+        },
+        "safety": {
+            "published": False,
+            "cloudinary_uploaded": False,
+            "note": "Generation only. No social publishing or image upload is performed by this script.",
+        },
+    }
+    save_json(CONTENT_FILE, package)
+    history.append({"generated_at": package["generated_at"], "topic_title": topic.get("title", ""), "status": "generated_not_published"})
+    save_json(CONTENT_HISTORY_FILE, history[-300:])
     print("Content generation completed."); print(f"Topic: {topic.get('title','')}")
-    print("LinkedIn post: generated"); print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")
+    print("LinkedIn post: generated"); print(f"LinkedIn poster: 1 at {WIDTH}x{HEIGHT}")
+    print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")
     print(f"Package: {CONTENT_FILE.relative_to(ROOT)}")
     print("Safety: no Cloudinary upload and no social publishing occurred.")
     return 0

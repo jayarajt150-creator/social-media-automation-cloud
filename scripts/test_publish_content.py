@@ -98,19 +98,33 @@ class PublishContentTests(unittest.TestCase):
         self.assertEqual(payload["visibility__code"], "anyone")
         self.assertNotIn("content__submitted_image_url", payload)
 
-    def test_linkedin_payload_attaches_media_when_available(self):
+    def test_linkedin_payload_attaches_poster_when_available(self):
         package = sample_package()
         package["source_topic"] = {
             "title": "AI in Marketing",
             "source_urls": ["https://example.com/ai-marketing"],
         }
+        package["linkedin"]["cloudinary_asset"] = {
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        }
+        payload = build_linkedin_payload(package)
+        self.assertEqual(
+            payload["content__submitted_image_url"],
+            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        )
+        self.assertNotIn("content__submitted_url", payload)
+        self.assertEqual(payload["content__title"], "A clear hook")
+        self.assertEqual(payload["content__description"], "A useful insight.")
+
+    def test_linkedin_payload_falls_back_to_slide1_when_poster_not_uploaded(self):
+        package = sample_package()
         payload = build_linkedin_payload(package)
         self.assertEqual(
             payload["content__submitted_image_url"],
             "https://res.cloudinary.com/demo/image/upload/slide_1.png",
         )
-        self.assertEqual(payload["content__submitted_url"], "https://example.com/ai-marketing")
-        self.assertEqual(payload["content__title"], "AI in Marketing")
+        self.assertNotIn("content__submitted_url", payload)
+        self.assertEqual(payload["content__description"], "A useful insight.")
 
     def test_instagram_payload_contains_four_ordered_assets_and_account(self):
         payload = build_instagram_payload(sample_package())
