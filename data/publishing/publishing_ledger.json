@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T19:29:12.448816+00:00",
+  "updated_at": "2026-11-29T19:29:17.851290+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -318,11 +318,14 @@
           "attempts": 0
         },
         "instagram": {
-          "status": "in_progress",
+          "status": "unknown",
           "attempts": 1,
           "started_at": "2026-11-29T19:29:12.448741+00:00",
-          "updated_at": "2026-11-29T19:29:12.448752+00:00",
-          "error": null
+          "updated_at": "2026-11-29T19:29:17.851243+00:00",
+          "error": "{\"isError\":true,\"error\":\"Could not upload media file. Unsupported post request. Object with ID '02cb3f55-3d8f-800b-b50d-256c33e8367e' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api\"}",
+          "finished_at": "2026-11-29T19:29:17.851233+00:00",
+          "external_id": null,
+          "permalink": null
         }
       }
     }
