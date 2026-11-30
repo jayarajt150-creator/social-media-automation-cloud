@@ -1,10 +1,27 @@
 """Offline tests for content generation; no API or publishing calls."""
 from __future__ import annotations
-import json, tempfile, unittest
+import json, os, sys, tempfile, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 from PIL import Image
 import generate_content as generator
+
+
+def valid_topic():
+    return {
+        "content_pillar": "AI and automation",
+        "title": "How AI changes content workflows",
+        "why_now": "Teams are adopting AI tools faster than their processes can adapt.",
+        "key_takeaways": [
+            "Use AI for drafts, not final judgment.",
+            "Keep human review where trust matters.",
+        ],
+        "suggested_angle": "Show where AI helps and where humans still win.",
+        "hook": "AI can write fast, but it still needs a grown-up in the room.",
+        "caveats": "Verify claims and match the tool to the task.",
+        "source_urls": [],
+    }
 
 class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
@@ -133,5 +150,52 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_no_publishing_methods_exist(self):
         self.assertFalse(hasattr(generator,"publish_to_linkedin"))
         self.assertFalse(hasattr(generator,"publish_to_instagram"))
+
+    def test_dry_run_main_exits_zero(self):
+        with tempfile.TemporaryDirectory(dir=generator.ROOT, prefix=".test_dry_run_") as directory:
+            temp = Path(directory)
+            content_file = temp / "latest_content.json"
+            history_file = temp / "content_history.json"
+            carousel_dir = temp / "carousel"
+            real_content = generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None
+            real_history = generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None
+            with patch.object(sys, "argv", ["generate_content.py", "--dry-run"]), \
+                 patch.object(generator, "CONTENT_FILE", content_file), \
+                 patch.object(generator, "CONTENT_HISTORY_FILE", history_file), \
+                 patch.object(generator, "CAROUSEL_DIR", carousel_dir):
+                result = generator.main()
+            self.assertEqual(result, 0)
+            self.assertEqual(
+                real_content,
+                generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None,
+            )
+            self.assertEqual(
+                real_history,
+                generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None,
+            )
+
+    def test_scheduled_run_requires_gemini_secrets(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GEMINI_MODEL")}
+        with patch.object(sys, "argv", ["generate_content.py"]), \
+             patch.dict(os.environ, env, clear=True), \
+             patch.object(generator, "_post_gemini") as mock_post:
+            with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY"):
+                generator.main()
+            mock_post.assert_not_called()
+
+    def test_select_topic_rejects_duplicate_title(self):
+        history = [{"topic_title": "Same Title", "status": "generated_not_published", "generated_at": "2026-01-01T00:00:00+00:00"}]
+        topic = valid_topic()
+        topic["title"] = "same title!"
+        with patch.object(generator, "_post_gemini", return_value=topic):
+            with self.assertRaises(ValueError):
+                generator.select_topic(history, "k", "m")
+
+    def test_select_topic_rejects_non_https_source(self):
+        topic = valid_topic()
+        topic["source_urls"] = ["http://example.com/x"]
+        with patch.object(generator, "_post_gemini", return_value=topic):
+            with self.assertRaises(ValueError):
+                generator.select_topic([], "k", "m")
 
 if __name__=="__main__": unittest.main()
