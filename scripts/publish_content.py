@@ -33,9 +33,9 @@ ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 
 LINKEDIN_TOOL = os.environ.get("LINKEDIN_TOOL", "linkedin_create_share_update").strip()
 INSTAGRAM_TOOL = os.environ.get("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s").strip()
-LINKEDIN_CONNECTION_ID = os.getenv("LINKEDIN_CONNECTION_ID")
-INSTAGRAM_CONNECTION_ID = os.getenv("INSTAGRAM_CONNECTION_ID")
-INSTAGRAM_PAGE_ID = os.getenv("INSTAGRAM_PAGE_ID")
+LINKEDIN_CONNECTION_ID = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
+INSTAGRAM_CONNECTION_ID = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip()
+INSTAGRAM_PAGE_ID = os.environ.get("INSTAGRAM_PAGE_ID", "").strip()
 
 
 def load_package() -> dict[str, Any]:
@@ -47,6 +47,20 @@ def load_package() -> dict[str, Any]:
     if package.get("status") != "generated_not_published":
         raise ValueError("Content package is not in the expected generated state.")
     return package
+
+
+def require_publishing_config() -> dict[str, str]:
+    required = {
+        "LINKEDIN_CONNECTION_ID": os.environ.get("LINKEDIN_CONNECTION_ID", "").strip(),
+        "INSTAGRAM_CONNECTION_ID": os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip(),
+        "INSTAGRAM_PAGE_ID": os.environ.get("INSTAGRAM_PAGE_ID", "").strip(),
+    }
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        raise SystemExit(
+            "Missing publishing connection config: " + ", ".join(missing)
+        )
+    return required
 
 
 def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -269,6 +283,7 @@ async def inspect_write_schema() -> int:
 
 
 async def publish_package(package: dict[str, Any]) -> int:
+    config = require_publishing_config()
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
     if not token:
         print("ERROR: ZAPIER_MCP_TOKEN is not configured.")
@@ -299,20 +314,9 @@ async def publish_package(package: dict[str, Any]) -> int:
 
                 submitted_platforms: list[str] = []
                 blocked_platforms: list[str] = []
-                effective_linkedin_conn = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip() or LINKEDIN_CONNECTION_ID
-                effective_instagram_conn = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip() or INSTAGRAM_CONNECTION_ID
-                if (
-                    effective_linkedin_conn == "02b3a2a4-8488-8a31-84fc-e306af78ef2c"
-                    or effective_instagram_conn == "02cb3f55-3d8f-800b-b50d-256c33e8367e"
-                ):
-                    print(
-                        "NOTICE: Using default author Zapier connection IDs. "
-                        "If publishing fails with 401/404, configure LINKEDIN_CONNECTION_ID, "
-                        "INSTAGRAM_CONNECTION_ID, and INSTAGRAM_PAGE_ID in GitHub Secrets."
-                    )
                 for platform, action, payload, connection_id in (
-                    ("linkedin", LINKEDIN_TOOL, linkedin_payload, effective_linkedin_conn),
-                    ("instagram", INSTAGRAM_TOOL, instagram_payload, effective_instagram_conn),
+                    ("linkedin", LINKEDIN_TOOL, linkedin_payload, config["LINKEDIN_CONNECTION_ID"]),
+                    ("instagram", INSTAGRAM_TOOL, instagram_payload, config["INSTAGRAM_CONNECTION_ID"]),
                 ):
                     # Claim + remote checkpoint must succeed before the external write begins.
                     try:

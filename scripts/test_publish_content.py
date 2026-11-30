@@ -15,6 +15,7 @@ from publish_content import (
     claim_and_persist_platform,
     make_write_arguments,
     persist_ledger_checkpoint,
+    require_publishing_config,
 )
 from publishing_ledger import claim_platform, empty_ledger, load_ledger
 
@@ -168,6 +169,29 @@ class PublishContentTests(unittest.TestCase):
         self.assertEqual(args["tool_name"], "linkedin_create_share_update")
         self.assertEqual(args["params"], {"comment": "test"})
         self.assertEqual(args["connection_id"], "connection-123")
+
+    def test_missing_connection_config_exits_before_zapier(self):
+        cleared = {
+            "LINKEDIN_CONNECTION_ID": "",
+            "INSTAGRAM_CONNECTION_ID": "",
+            "INSTAGRAM_PAGE_ID": "",
+        }
+        with patch.dict(os.environ, cleared, clear=False):
+            with self.assertRaises(SystemExit):
+                require_publishing_config()
+        with patch.dict(
+            os.environ,
+            {
+                "LINKEDIN_CONNECTION_ID": "li-conn",
+                "INSTAGRAM_CONNECTION_ID": "ig-conn",
+                "INSTAGRAM_PAGE_ID": "ig-page",
+            },
+            clear=False,
+        ):
+            config = require_publishing_config()
+            self.assertEqual(config["LINKEDIN_CONNECTION_ID"], "li-conn")
+            self.assertEqual(config["INSTAGRAM_CONNECTION_ID"], "ig-conn")
+            self.assertEqual(config["INSTAGRAM_PAGE_ID"], "ig-page")
 
 
 if __name__ == "__main__":
