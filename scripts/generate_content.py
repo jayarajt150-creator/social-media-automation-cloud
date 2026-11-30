@@ -58,6 +58,7 @@ def build_topic_prompt(history_titles: list[str]) -> str:
         "Return only a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, caveats, source_urls.",
         "key_takeaways must be a list of 2 to 4 strings.",
         "caveats must be a non-empty sentence, even when the caveat is minor (for example: 'Verify claims against current platform documentation.').",
+        "hook must be a complete sentence under 15 words.",
         "source_urls must be a list of https URLs and may be empty.",
         "Use only facts and claims you can support. Do not invent statistics, quotes, customer stories, or case studies.",
     ]
@@ -154,6 +155,10 @@ def build_prompt(topic: dict) -> str:
             "Make the writing genuinely entertaining: add natural humor, relatable examples, and a little personality while keeping the advice useful and credible. Do not turn every sentence into a joke.",
             "Write scroll-stopping hooks. Open with a surprising insight, relatable pain point, bold but defensible observation, curiosity gap, or witty line. Avoid generic openings and empty clickbait.",
             "LinkedIn: the first line must work as a strong standalone hook. Follow with short, easy-to-scan paragraphs, practical takeaways, and a natural question or discussion CTA. Include 3-5 relevant hashtags.",
+            "LinkedIn body: write 3 to 5 short paragraphs, each one complete sentence or two. Never end a sentence mid-way. Total length under 900 characters so it fits the poster card.",
+            "Headlines: slide 1 headline and linkedin.hook must be at most 12 words and must not end with an ellipsis or be cut off.",
+            "Do not reuse the source article's own images, logos, or branded graphics.",
+            "Do not write hooks that imply personal suffering or fake experience ('Remember when...', 'our professional suffering'). Use the audience's real problem stated plainly.",
             "Instagram caption: lead with an engaging hook, maintain a playful conversational tone, and end with a specific comment, save, or share prompt. Include 3-5 relevant hashtags.",
             "Instagram carousel must contain exactly four slides, with a clear narrative: punchy news-style cover hook (slide 1), key insight & context (slide 2), practical action steps (slide 3), and memorable takeaway + engaging CTA (slide 4).",
             "Instagram slide 1 is a viral news-cover slide: write a bold, scroll-stopping headline (7-12 words) designed for ALL-CAPS display, plus a 'highlight' field containing the exact 2-4 consecutive key words from that headline to highlight in emerald green.",
@@ -515,14 +520,14 @@ def fetch_og_image(topic: dict) -> Image.Image | None:
 
 
 def fetch_cover_image(topic: dict, image_prompt: str = "", api_key: str = "") -> Image.Image | None:
-    """Try Gemini AI cover image first, then source og:image, else None (uses dark graphic fallback)."""
+    """Try Gemini AI cover image; fall back to dark gradient (no source og:image to avoid branded logos)."""
     prompt = (image_prompt or "").strip() or (
         f"Editorial visual representing: {topic.get('title', 'digital marketing and AI technology')}"
     )
     img = generate_cover_image_gemini(api_key, prompt)
-    if img is not None:
-        return img
-    return fetch_og_image(topic)
+    if img is None:
+        print("Cover image: using dark gradient fallback (source og:image disabled).")
+    return img
 
 
 def font(size: int, bold: bool = False, condensed: bool = False):
@@ -619,7 +624,7 @@ def draw_highlighted_headline(
     if len(lines) > max_lines:
         lines = lines[:max_lines]
         last_idx, last_word = lines[-1][-1]
-        lines[-1][-1] = (last_idx, last_word.rstrip(".,;:!?") + "…")
+        lines[-1][-1] = (last_idx, last_word.rstrip(".,;:!?"))
 
     bbox = selected_font.getbbox("AG")
     line_height = (bbox[3] - bbox[1]) + line_gap
@@ -700,13 +705,34 @@ def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]
     return lines
 
 def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
-                 max_width: int, line_gap: int=18, max_lines: int|None=None) -> int:
+                 max_width: int, line_gap: int=18, max_lines: int|None=None,
+                 end_on_sentence: bool=False, max_y: int | None = None) -> int:
     x,y=xy; lines=wrap_by_pixels(draw,value,selected_font,max_width)
     if max_lines is not None and len(lines)>max_lines:
-        lines=lines[:max_lines]; last=lines[-1]
-        while last and draw.textbbox((0,0),last+"…",font=selected_font)[2]>max_width: last=last[:-1]
-        lines[-1]=last.rstrip()+"…"
+        lines=lines[:max_lines]
+        if end_on_sentence:
+            text = " ".join(lines).strip()
+            # Drop partial trailing sentence; end on a complete sentence boundary.
+            match = list(re.finditer(r"[.!?](?:[\"')\]]+)?(?=\s|$)", text))
+            if match:
+                trimmed = text[:match[-1].end()].strip()
+                if trimmed:
+                    text = trimmed
+            lines = wrap_by_pixels(draw, text, selected_font, max_width)[:max_lines] or lines[:max_lines]
+        else:
+            last=lines[-1]
+            while last and draw.textbbox((0,0),last+"…",font=selected_font)[2]>max_width: last=last[:-1]
+            lines[-1]=last.rstrip()+"…"
     bbox=selected_font.getbbox("Ag"); line_height=bbox[3]-bbox[1]+line_gap
+    if max_y is not None:
+        fitted: list[str] = []
+        for line in lines:
+            if y + (bbox[3] - bbox[1]) > max_y:
+                break
+            fitted.append(line)
+            y += line_height
+        lines = fitted
+        y = xy[1]
     for line in lines:
         draw.text((x,y),line,font=selected_font,fill=fill); y+=line_height
     return y
@@ -769,16 +795,6 @@ def render_slide(
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = cb[2] - cb[0]
         draw.text(((WIDTH - cue_w) // 2, 1240), cue_text, font=cue_font, fill="#FFFFFF")
-
-        # Subtle 4-dot progress bar beneath cue
-        dot_y = 1286
-        dot_spacing = 20
-        start_x = (WIDTH - (3 * dot_spacing)) // 2
-        for i in range(4):
-            cx = start_x + i * dot_spacing
-            r = 5 if i == 0 else 4
-            fill = theme["accent"] if i == 0 else "#4B5563"
-            draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
     else:
         # Matching dark-black & emerald-accent editorial slides (Slides 2-4)
         draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
@@ -825,16 +841,6 @@ def render_slide(
         footer_cue = "SAVE & SHARE THIS POST" if index == 4 else "SWIPE FOR MORE →"
         draw.text((148, 1112), footer_cue, font=font(20, True), fill=theme["accent"])
 
-        # Subtle 4-dot progress bar in footer
-        dot_y = 1244
-        dot_spacing = 20
-        start_x = (WIDTH - (3 * dot_spacing)) // 2
-        for i in range(4):
-            cx = start_x + i * dot_spacing
-            r = 5 if i == (index - 1) else 4
-            fill = theme["accent"] if i == (index - 1) else "#4B5563"
-            draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
-
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
 
@@ -871,11 +877,21 @@ def render_linkedin_poster(
     divider_y = 680
     draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
 
-    # Auto-size bold ALL-CAPS headline with emerald highlight
+    # Auto-size bold ALL-CAPS headline; reduce font size before truncating if >3 lines.
     headline_text = headline.strip()
     word_count = len(headline_text.split())
-    headline_size = 64 if word_count <= 9 else (56 if word_count <= 13 else 48)
+    base_size = 64 if word_count <= 9 else (56 if word_count <= 13 else 48)
+    headline_size = base_size
     headline_font = font(headline_size, bold=True, condensed=True)
+    for size in range(base_size, 39, -2):
+        candidate_font = font(size, bold=True, condensed=True)
+        lines = wrap_by_pixels(draw, headline_text.upper(), candidate_font, 936)
+        if len(lines) <= 3:
+            headline_font = candidate_font
+            headline_size = size
+            break
+        headline_font = candidate_font
+        headline_size = size
 
     y = draw_highlighted_headline(
         draw,
@@ -901,28 +917,50 @@ def render_linkedin_poster(
     card_bottom = 1220
     draw.rounded_rectangle((72, card_top, WIDTH - 72, card_bottom), radius=20, fill=theme["card_body"], outline=theme["outline"], width=1)
 
-    # Clean readable body insight inside card
+    # Body must stay inside card: reduce font size until it fits; clip on complete sentence if needed.
     body_clean = body.strip()
-    body_font = font(34)
+    body_top = card_top + 32
+    body_bottom_limit = card_bottom - 28
+    max_lines = 7
+    body_font_size = 34
+    body_font = font(body_font_size)
+    body_line_gap = 18
+    for size in (34, 28, 24, 20, 18, 16):
+        candidate_font = font(size)
+        line_gap = 18 if size >= 30 else (14 if size >= 26 else (12 if size >= 22 else 10))
+        bbox = candidate_font.getbbox("Ag")
+        line_height = bbox[3] - bbox[1] + line_gap
+        available = max(1, int((body_bottom_limit - body_top) / line_height))
+        max_lines = min(7, available)
+        lines = wrap_by_pixels(draw, body_clean, candidate_font, 864)
+        fits = len(lines) <= max_lines
+        body_font, body_font_size, body_line_gap = candidate_font, size, line_gap
+        if fits:
+            break
+    print(f"LinkedIn poster body font size: {body_font_size}, max_lines: {max_lines}")
+
     draw_wrapped(
         draw,
         body_clean,
-        (108, card_top + 32),
+        (108, body_top),
         body_font,
         theme["body"],
         max_width=864,
-        line_gap=18,
-        max_lines=7,
+        line_gap=body_line_gap,
+        max_lines=max_lines,
+        end_on_sentence=True,
+        max_y=body_bottom_limit,
     )
 
-    # Bottom poster branding bar
+    # Bottom poster branding bar below the card with clear space
+    footer_y = card_bottom + 24
     footer_text = "STRATEGY BREAKDOWN"
     footer_font = font(20, True)
-    draw.text((72, 1260), footer_text, font=footer_font, fill=theme["accent"])
+    draw.text((72, footer_y), footer_text, font=footer_font, fill=theme["accent"])
 
     brand_text = "JAYARAJ T | PERSPECTIVE"
     bb = draw.textbbox((0, 0), brand_text, font=footer_font)
-    draw.text((WIDTH - 72 - (bb[2] - bb[0]), 1260), brand_text, font=footer_font, fill=theme["muted"])
+    draw.text((WIDTH - 72 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
@@ -958,7 +996,7 @@ def demo_content(topic: dict) -> dict:
     takeaways=topic.get("key_takeaways",[])
     point1=takeaways[0] if len(takeaways)>0 else angle
     point2=takeaways[1] if len(takeaways)>1 else "A clear point of view makes information more useful."
-    return {"linkedin":{"hook":hook,"body":f"{angle}\n\n{point1}\n\n{point2}\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
+    return {"linkedin":{"hook":hook,"body":f"{angle}\n\n{point1}\n\n{point2}",
             "cta":"What would you add to this perspective?","hashtags":["DigitalMarketing","MarketingStrategy","BusinessGrowth"]},
         "instagram":{"caption":f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
             "hashtags":["DigitalMarketing","MarketingTips","BusinessStrategy"],

@@ -202,4 +202,54 @@ class ContentGeneratorTests(unittest.TestCase):
         prompt = generator.build_topic_prompt([])
         self.assertIn("caveats must be a non-empty sentence", prompt)
 
+    def test_poster_body_fits_card(self):
+        def _body_pixels_below_card(img):
+            body_fill = (209, 213, 219)  # theme["body"] #D1D5DB
+            found = 0
+            for y in range(1221, 1242):
+                for x in range(90, 990):
+                    if img.getpixel((x, y)) == body_fill:
+                        found += 1
+            return found
+
+        with tempfile.TemporaryDirectory(dir=generator.ROOT) as directory:
+            # ~900 chars, multiple sentences: body text must not be drawn below card bottom y=1220.
+            output = Path(directory) / "poster.png"
+            long_body = " ".join(["This is a complete sentence for testing layout fit."] * 20)
+            self.assertGreaterEqual(len(long_body), 900)
+            generator.render_linkedin_poster(
+                headline="A clear headline for the poster",
+                body=long_body,
+                topic_title="Test topic",
+                output=output,
+                pillar="DIGITAL STRATEGY",
+            )
+            with Image.open(output) as image:
+                self.assertEqual(_body_pixels_below_card(image), 0)
+                footer_band = image.crop((72, 1242, 500, 1275))
+                self.assertTrue(any(p == (16, 232, 147) for p in footer_band.getdata()))
+
+            # First sentence alone too long: font shrinks further and card is never left empty.
+            output2 = Path(directory) / "poster_long_sentence.png"
+            one_sentence = ("This is one very long sentence that keeps going with extra detail " * 18).strip() + "."
+            generator.render_linkedin_poster(
+                headline="A clear headline for the poster",
+                body=one_sentence,
+                topic_title="Test topic",
+                output=output2,
+                pillar="DIGITAL STRATEGY",
+            )
+            with Image.open(output2) as image:
+                self.assertEqual(_body_pixels_below_card(image), 0)
+                card_area = image.crop((108, 900, 972, 1215))
+                self.assertTrue(any(sum(p) > 300 for p in card_area.getdata()))
+
+    def test_build_prompt_has_body_length_rule(self):
+        prompt = generator.build_prompt({})
+        self.assertIn("under 900 characters", prompt)
+
+    def test_dry_run_demo_has_no_practical_lesson_line(self):
+        body = generator.demo_content({})["linkedin"]["body"]
+        self.assertNotIn("The practical lesson", body)
+
 if __name__=="__main__": unittest.main()
