@@ -795,16 +795,6 @@ def render_slide(
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = cb[2] - cb[0]
         draw.text(((WIDTH - cue_w) // 2, 1240), cue_text, font=cue_font, fill="#FFFFFF")
-
-        # Subtle 4-dot progress bar beneath cue
-        dot_y = 1286
-        dot_spacing = 20
-        start_x = (WIDTH - (3 * dot_spacing)) // 2
-        for i in range(4):
-            cx = start_x + i * dot_spacing
-            r = 5 if i == 0 else 4
-            fill = theme["accent"] if i == 0 else "#4B5563"
-            draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
     else:
         # Matching dark-black & emerald-accent editorial slides (Slides 2-4)
         draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
@@ -850,16 +840,6 @@ def render_slide(
         # Bottom swipe / save cue inside card
         footer_cue = "SAVE & SHARE THIS POST" if index == 4 else "SWIPE FOR MORE →"
         draw.text((148, 1112), footer_cue, font=font(20, True), fill=theme["accent"])
-
-        # Subtle 4-dot progress bar in footer
-        dot_y = 1244
-        dot_spacing = 20
-        start_x = (WIDTH - (3 * dot_spacing)) // 2
-        for i in range(4):
-            cx = start_x + i * dot_spacing
-            r = 5 if i == (index - 1) else 4
-            fill = theme["accent"] if i == (index - 1) else "#4B5563"
-            draw.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=fill)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
