@@ -93,15 +93,13 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
 
     if poster_image_url:
         payload["content__submitted_image_url"] = poster_image_url
-        payload["content__submitted_url"] = poster_image_url
         title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
         if isinstance(title, str) and title.strip():
             payload["content__title"] = title.strip()[:200]
         description = linkedin.get("body") or linkedin.get("hook")
         if isinstance(description, str) and description.strip():
             payload["content__description"] = description.strip()[:256]
-        # Deliberately omit content__submitted_url to avoid rendering an external article
-        # or newsletter preview card. This posts the asset directly as a poster image.
+        # Poster is sent as image only. Do not set content__submitted_url, or LinkedIn renders a link preview instead of the image.
 
     return payload
 
