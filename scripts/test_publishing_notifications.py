@@ -179,14 +179,6 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
         self.assertIn("$" + "{{ github.run_id }}", workflow)
 
-    def test_daily_research_workflow_has_failure_alert_and_valid_expressions(self):
-        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "daily-research.yml"
-        workflow = workflow_path.read_text(encoding="utf-8")
-        self.assertNotIn("\\" + "$" + "{{", workflow)
-        self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
-        self.assertIn("--research-failure-alert", workflow)
-        self.assertIn("--research-run-summary", workflow)
-
     def test_load_research_status_detects_fresh_and_stale_cache(self):
         with tempfile.TemporaryDirectory() as directory:
             cache_path = Path(directory) / "research.json"

@@ -1,10 +1,27 @@
 """Offline tests for content generation; no API or publishing calls."""
 from __future__ import annotations
-import json, tempfile, unittest
+import json, os, sys, tempfile, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 from PIL import Image
 import generate_content as generator
+
+
+def valid_topic():
+    return {
+        "content_pillar": "AI and automation",
+        "title": "How AI changes content workflows",
+        "why_now": "Teams are adopting AI tools faster than their processes can adapt.",
+        "key_takeaways": [
+            "Use AI for drafts, not final judgment.",
+            "Keep human review where trust matters.",
+        ],
+        "suggested_angle": "Show where AI helps and where humans still win.",
+        "hook": "AI can write fast, but it still needs a grown-up in the room.",
+        "caveats": "Verify claims and match the tool to the task.",
+        "source_urls": [],
+    }
 
 class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
@@ -46,58 +63,6 @@ class ContentGeneratorTests(unittest.TestCase):
             "sources": [{"title": "Source A", "url": "https://example.com/a"}],
             "topics": [{"title": "Topic A"}, {"title": "Topic B"}],
         }
-
-    def test_selects_first_unused_topic_from_fresh_research(self):
-        research = self.valid_research()
-        selected=generator.select_topic(research,[{"topic_title":"topic a"}])
-        self.assertEqual(selected["title"],"Topic B")
-
-    def test_fresh_research_timestamp_is_accepted(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now - timedelta(hours=23, minutes=59)).isoformat())
-        parsed = generator.validate_research_freshness(research, now=now)
-        self.assertEqual(parsed, now - timedelta(hours=23, minutes=59))
-
-    def test_rejects_research_older_than_max_age(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now - timedelta(days=8)).isoformat())
-        with self.assertRaisesRegex(ValueError, "Research is stale"):
-            generator.validate_research_freshness(research, now=now)
-
-    def test_rejects_incomplete_research_even_with_recent_timestamp(self):
-        research = self.valid_research()
-        research["status"] = "collected_pending_analysis"
-        with self.assertRaisesRegex(ValueError, "not marked complete"):
-            generator.validate_research_freshness(research)
-
-    def test_rejects_missing_research_timestamp(self):
-        research = self.valid_research()
-        research.pop("generated_at")
-        with self.assertRaisesRegex(ValueError, "no generated_at"):
-            generator.validate_research_freshness(research)
-
-    def test_rejects_invalid_or_timezone_naive_timestamp(self):
-        for timestamp in ("not-a-date", "2026-11-27T12:00:00"):
-            with self.subTest(timestamp=timestamp):
-                research = self.valid_research(timestamp)
-                with self.assertRaises(ValueError):
-                    generator.validate_research_freshness(research)
-
-    def test_rejects_timestamp_too_far_in_the_future(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now + timedelta(minutes=11)).isoformat())
-        with self.assertRaisesRegex(ValueError, "unexpectedly in the future"):
-            generator.validate_research_freshness(research, now=now)
-
-    def test_rejects_empty_topics_or_missing_sources(self):
-        research = self.valid_research()
-        research["topics"] = []
-        with self.assertRaisesRegex(ValueError, "contains no topics"):
-            generator.validate_research_freshness(research)
-        research = self.valid_research()
-        research["sources"] = []
-        with self.assertRaisesRegex(ValueError, "no source records"):
-            generator.validate_research_freshness(research)
 
     def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -185,5 +150,52 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_no_publishing_methods_exist(self):
         self.assertFalse(hasattr(generator,"publish_to_linkedin"))
         self.assertFalse(hasattr(generator,"publish_to_instagram"))
+
+    def test_dry_run_main_exits_zero(self):
+        with tempfile.TemporaryDirectory(dir=generator.ROOT, prefix=".test_dry_run_") as directory:
+            temp = Path(directory)
+            content_file = temp / "latest_content.json"
+            history_file = temp / "content_history.json"
+            carousel_dir = temp / "carousel"
+            real_content = generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None
+            real_history = generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None
+            with patch.object(sys, "argv", ["generate_content.py", "--dry-run"]), \
+                 patch.object(generator, "CONTENT_FILE", content_file), \
+                 patch.object(generator, "CONTENT_HISTORY_FILE", history_file), \
+                 patch.object(generator, "CAROUSEL_DIR", carousel_dir):
+                result = generator.main()
+            self.assertEqual(result, 0)
+            self.assertEqual(
+                real_content,
+                generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None,
+            )
+            self.assertEqual(
+                real_history,
+                generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None,
+            )
+
+    def test_scheduled_run_requires_gemini_secrets(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GEMINI_MODEL")}
+        with patch.object(sys, "argv", ["generate_content.py"]), \
+             patch.dict(os.environ, env, clear=True), \
+             patch.object(generator, "_post_gemini") as mock_post:
+            with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY"):
+                generator.main()
+            mock_post.assert_not_called()
+
+    def test_select_topic_rejects_duplicate_title(self):
+        history = [{"topic_title": "Same Title", "status": "generated_not_published", "generated_at": "2026-01-01T00:00:00+00:00"}]
+        topic = valid_topic()
+        topic["title"] = "same title!"
+        with patch.object(generator, "_post_gemini", return_value=topic):
+            with self.assertRaises(ValueError):
+                generator.select_topic(history, "k", "m")
+
+    def test_select_topic_rejects_non_https_source(self):
+        topic = valid_topic()
+        topic["source_urls"] = ["http://example.com/x"]
+        with patch.object(generator, "_post_gemini", return_value=topic):
+            with self.assertRaises(ValueError):
+                generator.select_topic([], "k", "m")
 
 if __name__=="__main__": unittest.main()
