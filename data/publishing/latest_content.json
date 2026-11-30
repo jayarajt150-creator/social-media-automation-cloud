@@ -1,27 +1,27 @@
 {
-  "generated_at": "2026-11-29T05:46:53.483600+00:00",
+  "generated_at": "2026-11-29T13:40:36.334023+00:00",
   "status": "generated_not_published",
   "publishing_enabled": false,
   "source_topic": {
-    "content_pillar": "Digital marketing and SEO",
-    "title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
-    "why_now": "Site speed and Core Web Vitals remain top priorities, but improper CDN migrations frequently cause severe crawling and indexing hiccups that catch tech teams off guard.",
+    "content_pillar": "AI tools and automation",
+    "title": "AI search volatility: What it means for your traffic",
+    "why_now": "With over half of marketers actively optimizing content for answer engines in early 2026, understanding how AI search volatility impacts organic traffic is an urgent operational concern.",
     "key_takeaways": [
-      "CDNs lower visitor latency and protect backend origin servers from traffic spikes.",
-      "Deployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly.",
-      "Edge caching strategies must balance asset delivery speeds with fresh content visibility."
+      "AI search volatility introduces unpredictable traffic swings distinct from traditional algorithmic updates.",
+      "Answer Engine Optimization (AEO) requires tracking performance across both traditional SERPs and generative AI answers.",
+      "Content teams must adapt their measurement frameworks to account for fluctuating visibility in LLM-driven interfaces."
     ],
-    "suggested_angle": "Provide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.",
-    "hook": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO.",
-    "caveats": "Technical implementation varies greatly depending on the specific CDN provider and origin server infrastructure.",
+    "suggested_angle": "Help SEO managers diagnose whether traffic drops are due to standard seasonality or volatile answer engine shifts, offering a tactical response framework.",
+    "hook": "Google algorithm updates used to keep SEOs up at night. Now, AI search volatility is throwing a completely new wrench into organic traffic projections.",
+    "caveats": "Data collection and tracking for AI search surfaces are still maturing, making precise attribution difficult.",
     "source_urls": [
-      "https://developers.google.com/search/blog/2026/11/crawling-cdn"
+      "https://blog.hubspot.com/marketing/ai-search-volatility"
     ]
   },
   "model": "deterministic-dry-run",
   "linkedin": {
-    "hook": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO.",
-    "body": "Provide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.\n\nCDNs lower visitor latency and protect backend origin servers from traffic spikes.\n\nDeployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly.\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
+    "hook": "Google algorithm updates used to keep SEOs up at night. Now, AI search volatility is throwing a completely new wrench into organic traffic projections.",
+    "body": "Help SEO managers diagnose whether traffic drops are due to standard seasonality or volatile answer engine shifts, offering a tactical response framework.\n\nAI search volatility introduces unpredictable traffic swings distinct from traditional algorithmic updates.\n\nAnswer Engine Optimization (AEO) requires tracking performance across both traditional SERPs and generative AI answers.\n\nThe practical lesson: make every post earn attention by giving people a useful idea they can apply.",
     "cta": "What would you add to this perspective?",
     "hashtags": [
       "#DigitalMarketing",
@@ -32,7 +32,7 @@
     "image_dimensions": "1080x1350"
   },
   "instagram": {
-    "caption": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)\n\nProvide a step-by-step checklist for SEO and web ops teams to execute a CDN migration without accidentally cutting off search engine crawlers.\n\nSave this carousel and share your perspective in the comments.",
+    "caption": "AI search volatility: What it means for your traffic\n\nHelp SEO managers diagnose whether traffic drops are due to standard seasonality or volatile answer engine shifts, offering a tactical response framework.\n\nSave this carousel and share your perspective in the comments.",
     "hashtags": [
       "#DigitalMarketing",
       "#MarketingTips",
@@ -40,20 +40,24 @@
     ],
     "slides": [
       {
-        "headline": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
-        "body": "Want to make your website lightning-fast for users while accidentally locking Googlebot out in the cold? Here is how to upgrade your CDN without destroying your SEO."
+        "headline": "AI search volatility: What it means for your traffic",
+        "body": "Google algorithm updates used to keep SEOs up at night. Now, AI search volatility is throwing a completely new wrench into organic traffic projections.",
+        "alt_text": "Slide 1 – AI search volatility: What it means for your traffic"
       },
       {
         "headline": "The real challenge",
-        "body": "CDNs lower visitor latency and protect backend origin servers from traffic spikes."
+        "body": "AI search volatility introduces unpredictable traffic swings distinct from traditional algorithmic updates.",
+        "alt_text": "Slide 2 – The real challenge"
       },
       {
         "headline": "Make it practical",
-        "body": "Deployments require careful configuration to ensure Googlebot and other web crawlers are never blocked or throttled incorrectly."
+        "body": "Answer Engine Optimization (AEO) requires tracking performance across both traditional SERPs and generative AI answers.",
+        "alt_text": "Slide 3 – Make it practical"
       },
       {
         "headline": "The takeaway",
-        "body": "What is one change you will make to your approach? Save this post and share your answer in the comments."
+        "body": "What is one change you will make to your approach? Save this post and share your answer in the comments.",
+        "alt_text": "Slide 4 – The takeaway"
       }
     ],
     "image_paths": [

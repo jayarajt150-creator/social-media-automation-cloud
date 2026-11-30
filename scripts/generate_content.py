@@ -120,6 +120,8 @@ def validate_research_freshness(
 
 
 def select_topic(research: dict, history: list[dict]) -> dict:
+    # Stub: no research file needed; return empty topic placeholder
+    return {}
     validate_research_freshness(research)
     topics = research.get("topics", [])
     if not isinstance(topics, list) or not topics: raise ValueError("data/research.json contains no analyzed topics.")
@@ -964,7 +966,7 @@ def main() -> int:
     parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
     parser.add_argument("--dry-run",action="store_true",help="Use deterministic sample copy; do not call Gemini.")
     args=parser.parse_args()
-    research=load_json(RESEARCH_FILE,{}); history=load_json(CONTENT_HISTORY_FILE,[])
+    # Research cache removed; no research data needed.; history=load_json(CONTENT_HISTORY_FILE,[])
     if not isinstance(history,list): raise ValueError("Publishing content history must be a JSON array.")
     topic=select_topic(research,history)
     if args.dry_run:

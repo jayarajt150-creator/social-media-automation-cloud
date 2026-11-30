@@ -33,9 +33,9 @@ ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 
 LINKEDIN_TOOL = os.environ.get("LINKEDIN_TOOL", "linkedin_create_share_update").strip()
 INSTAGRAM_TOOL = os.environ.get("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s").strip()
-LINKEDIN_CONNECTION_ID = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip() or "02b3a2a4-8488-8a31-84fc-e306af78ef2c"
-INSTAGRAM_CONNECTION_ID = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip() or "02cb3f55-3d8f-800b-b50d-256c33e8367e"
-INSTAGRAM_PAGE_ID = os.environ.get("INSTAGRAM_PAGE_ID", "").strip() or "17841480650886012"
+LINKEDIN_CONNECTION_ID = os.getenv("LINKEDIN_CONNECTION_ID")
+INSTAGRAM_CONNECTION_ID = os.getenv("INSTAGRAM_CONNECTION_ID")
+INSTAGRAM_PAGE_ID = os.getenv("INSTAGRAM_PAGE_ID")
 
 
 def load_package() -> dict[str, Any]:
