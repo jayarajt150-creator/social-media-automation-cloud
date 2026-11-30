@@ -524,7 +524,10 @@ def fetch_cover_image(topic: dict, image_prompt: str = "", api_key: str = "") ->
     prompt = (image_prompt or "").strip() or (
         f"Editorial visual representing: {topic.get('title', 'digital marketing and AI technology')}"
     )
-    return generate_cover_image_gemini(api_key, prompt)
+    img = generate_cover_image_gemini(api_key, prompt)
+    if img is None:
+        print("Cover image: using dark gradient fallback (source og:image disabled).")
+    return img
 
 
 def font(size: int, bold: bool = False, condensed: bool = False):
@@ -621,7 +624,7 @@ def draw_highlighted_headline(
     if len(lines) > max_lines:
         lines = lines[:max_lines]
         last_idx, last_word = lines[-1][-1]
-        lines[-1][-1] = (last_idx, last_word.rstrip(".,;:!?") + "…")
+        lines[-1][-1] = (last_idx, last_word.rstrip(".,;:!?"))
 
     bbox = selected_font.getbbox("AG")
     line_height = (bbox[3] - bbox[1]) + line_gap
@@ -703,7 +706,7 @@ def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]
 
 def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
                  max_width: int, line_gap: int=18, max_lines: int|None=None,
-                 end_on_sentence: bool=False) -> int:
+                 end_on_sentence: bool=False, max_y: int | None = None) -> int:
     x,y=xy; lines=wrap_by_pixels(draw,value,selected_font,max_width)
     if max_lines is not None and len(lines)>max_lines:
         lines=lines[:max_lines]
@@ -721,6 +724,15 @@ def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
             while last and draw.textbbox((0,0),last+"…",font=selected_font)[2]>max_width: last=last[:-1]
             lines[-1]=last.rstrip()+"…"
     bbox=selected_font.getbbox("Ag"); line_height=bbox[3]-bbox[1]+line_gap
+    if max_y is not None:
+        fitted: list[str] = []
+        for line in lines:
+            if y + (bbox[3] - bbox[1]) > max_y:
+                break
+            fitted.append(line)
+            y += line_height
+        lines = fitted
+        y = xy[1]
     for line in lines:
         draw.text((x,y),line,font=selected_font,fill=fill); y+=line_height
     return y
@@ -933,16 +945,19 @@ def render_linkedin_poster(
     body_font_size = 34
     body_font = font(body_font_size)
     body_line_gap = 18
-    for size in (34, 28, 24, 20, 18):
+    for size in (34, 28, 24, 20, 18, 16):
         candidate_font = font(size)
         line_gap = 18 if size >= 30 else (14 if size >= 26 else (12 if size >= 22 else 10))
         bbox = candidate_font.getbbox("Ag")
         line_height = bbox[3] - bbox[1] + line_gap
+        available = max(1, int((body_bottom_limit - body_top) / line_height))
+        max_lines = min(7, available)
         lines = wrap_by_pixels(draw, body_clean, candidate_font, 864)
-        fits = len(lines) <= max_lines and (body_top + len(lines) * line_height) <= body_bottom_limit
+        fits = len(lines) <= max_lines
         body_font, body_font_size, body_line_gap = candidate_font, size, line_gap
         if fits:
             break
+    print(f"LinkedIn poster body font size: {body_font_size}, max_lines: {max_lines}")
 
     draw_wrapped(
         draw,
@@ -954,6 +969,7 @@ def render_linkedin_poster(
         line_gap=body_line_gap,
         max_lines=max_lines,
         end_on_sentence=True,
+        max_y=body_bottom_limit,
     )
 
     # Bottom poster branding bar below the card with clear space
