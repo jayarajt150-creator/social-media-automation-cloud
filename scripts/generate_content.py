@@ -5,7 +5,7 @@ integration. Use --dry-run for deterministic local rendering without API access.
 """
 from __future__ import annotations
 import argparse, base64, io, json, os, re, sys, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import time
 from pathlib import Path
@@ -13,7 +13,6 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-RESEARCH_FILE = ROOT / "data" / "research.json"
 PUBLISHING_DIR = ROOT / "data" / "publishing"
 CONTENT_FILE = PUBLISHING_DIR / "latest_content.json"
 CONTENT_HISTORY_FILE = PUBLISHING_DIR / "content_history.json"
@@ -51,85 +50,81 @@ def save_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-MAX_RESEARCH_AGE = timedelta(days=7)
-MAX_RESEARCH_FUTURE_SKEW = timedelta(minutes=10)
+
+def build_topic_prompt(history_titles: list[str]) -> str:
+    lines = [
+        "Propose ONE new topic for a digital marketer audience.",
+        "Do not repeat any listed title (case-insensitive).",
+        "Return only a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, caveats, source_urls.",
+        "key_takeaways must be a list of 2 to 4 strings.",
+        "source_urls must be a list of https URLs and may be empty.",
+        "Use only facts and claims you can support. Do not invent statistics, quotes, customer stories, or case studies.",
+    ]
+    if history_titles:
+        lines.append("Previously used titles (do not repeat):")
+        for title in history_titles:
+            if isinstance(title, str) and title.strip():
+                lines.append(f"- {title.strip()}")
+    else:
+        lines.append("Previously used titles (do not repeat): none")
+    lines.append("Return JSON only.")
+    return "\n".join(lines)
 
 
-def validate_research_freshness(
-    research: dict,
-    *,
-    now: datetime | None = None,
-    max_age: timedelta = MAX_RESEARCH_AGE,
-) -> datetime:
-    """Reject missing, incomplete, malformed, or stale research before generation."""
-    if not isinstance(research, dict):
-        raise ValueError("Research cache must be a JSON object.")
-    if research.get("status") != "complete":
-        raise ValueError(
-            "Research is not marked complete. Publishing is blocked until daily research succeeds."
-        )
+def select_topic(history: list[dict], api_key: str, model: str) -> dict:
+    def _normalize_topic_title(value: Any) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
 
-    raw_timestamp = research.get("generated_at")
-    if not isinstance(raw_timestamp, str) or not raw_timestamp.strip():
-        raise ValueError("Research cache has no generated_at timestamp; refusing to use it.")
+    used = {
+        _normalize_topic_title(item.get("topic_title", item.get("title", "")))
+        for item in history
+        if isinstance(item, dict)
+    }
+    used.discard("")
+    recent_titles = []
+    for item in history[-30:]:
+        if not isinstance(item, dict):
+            continue
+        title = item.get("topic_title", item.get("title", ""))
+        if isinstance(title, str) and title.strip():
+            recent_titles.append(title.strip())
+    topic = _post_gemini(api_key, model, build_topic_prompt(recent_titles))
+    if not isinstance(topic, dict):
+        raise ValueError("Generated topic must be a JSON object.")
 
-    try:
-        generated_at = datetime.fromisoformat(raw_timestamp.strip().replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ValueError("Research generated_at is not a valid ISO-8601 timestamp.") from exc
-    if generated_at.tzinfo is None or generated_at.utcoffset() is None:
-        raise ValueError("Research generated_at must include a timezone offset.")
+    required = [
+        "content_pillar", "title", "why_now", "key_takeaways",
+        "suggested_angle", "hook", "caveats", "source_urls",
+    ]
+    missing = [key for key in required if key not in topic]
+    if missing:
+        raise ValueError(f"Generated topic missing required keys: {', '.join(missing)}")
 
-    current = now or datetime.now(timezone.utc)
-    if current.tzinfo is None or current.utcoffset() is None:
-        raise ValueError("Freshness validation requires a timezone-aware current time.")
-    generated_at = generated_at.astimezone(timezone.utc)
-    current = current.astimezone(timezone.utc)
-    age = current - generated_at
+    title = topic.get("title")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError("Generated topic title must be a non-empty string.")
+    normalized_title = _normalize_topic_title(title)
+    if not normalized_title or normalized_title in used:
+        raise ValueError("Generated topic title repeats a previously used title.")
 
-    if age < -MAX_RESEARCH_FUTURE_SKEW:
-        raise ValueError(
-            "Research timestamp is unexpectedly in the future; refusing to generate content."
-        )
-    if age > max_age:
-        age_hours = age.total_seconds() / 3600
-        raise ValueError(
-            f"Research is stale ({age_hours:.1f} hours old; maximum allowed is "
-            f"{max_age.total_seconds() / 3600:.0f} hours). Run daily research successfully "
-            "before generating or publishing."
-        )
+    for key in ("hook", "suggested_angle", "why_now", "content_pillar", "caveats"):
+        value = topic.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Generated topic field '{key}' must be a non-empty string.")
 
-    topics = research.get("topics")
-    if not isinstance(topics, list) or not topics:
-        raise ValueError("Completed research contains no topics; refusing to generate content.")
-    if any(
-        not isinstance(topic, dict)
-        or not isinstance(topic.get("title"), str)
-        or not topic["title"].strip()
-        for topic in topics
-    ):
-        raise ValueError("Completed research contains an invalid topic entry; refusing to generate content.")
+    key_takeaways = topic.get("key_takeaways")
+    if not isinstance(key_takeaways, list) or not (2 <= len(key_takeaways) <= 4):
+        raise ValueError("Generated topic key_takeaways must be a list of 2 to 4 strings.")
+    if any(not isinstance(item, str) or not item.strip() for item in key_takeaways):
+        raise ValueError("Generated topic key_takeaways must contain only non-empty strings.")
 
-    sources = research.get("sources")
-    if not isinstance(sources, list) or not sources:
-        raise ValueError("Research cache contains no source records; refusing to use ungrounded topics.")
-    if not isinstance(research.get("candidate_count"), int) or research["candidate_count"] < 1:
-        raise ValueError("Research cache has an invalid candidate_count; refusing to use it.")
+    source_urls = topic.get("source_urls")
+    if not isinstance(source_urls, list):
+        raise ValueError("Generated topic source_urls must be a list.")
+    if any(not isinstance(item, str) or not item.startswith("https://") for item in source_urls):
+        raise ValueError("Generated topic source_urls must contain only https:// URLs.")
 
-    return generated_at
-
-
-def select_topic(research: dict, history: list[dict]) -> dict:
-    # Stub: no research file needed; return empty topic placeholder
-    return {}
-    validate_research_freshness(research)
-    topics = research.get("topics", [])
-    if not isinstance(topics, list) or not topics: raise ValueError("data/research.json contains no analyzed topics.")
-    used = {str(item.get("topic_title", "")).strip().casefold() for item in history}
-    for topic in topics:
-        title = str(topic.get("title", "")).strip()
-        if title and title.casefold() not in used: return topic
-    raise ValueError("All current research topics have already been used for content generation.")
+    return topic
 
 def build_prompt(topic: dict) -> str:
     return json.dumps({
@@ -281,9 +276,9 @@ def parse_gemini_response(result: dict) -> dict:
         ) from exc
 
 
-def request_gemini(api_key: str, model: str, topic: dict) -> dict:
+def _post_gemini(api_key: str, model: str, prompt_text: str) -> dict:
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
-    body = {"contents":[{"role":"user","parts":[{"text":build_prompt(topic)}]}],
+    body = {"contents":[{"role":"user","parts":[{"text":prompt_text}]}],
             "generationConfig":{"responseMimeType":"application/json","temperature":0.65,"maxOutputTokens":5000}}
     request = urllib.request.Request(endpoint, data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type":"application/json","x-goog-api-key":api_key}, method="POST")
@@ -318,6 +313,10 @@ def request_gemini(api_key: str, model: str, topic: dict) -> dict:
     if result is None:
         raise RuntimeError("Gemini request ended without a response.")
     return parse_gemini_response(result)
+
+
+def request_gemini(api_key: str, model: str, topic: dict) -> dict:
+    return _post_gemini(api_key, model, build_prompt(topic))
 
 def clean_text(value: Any, field: str) -> str:
     if not isinstance(value,str) or not value.strip(): raise ValueError(f"Generated field '{field}' must be a non-empty string.")
@@ -966,10 +965,22 @@ def main() -> int:
     parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
     parser.add_argument("--dry-run",action="store_true",help="Use deterministic sample copy; do not call Gemini.")
     args=parser.parse_args()
-    # Research cache removed; no research data needed.; history=load_json(CONTENT_HISTORY_FILE,[])
+    history=load_json(CONTENT_HISTORY_FILE,[])
     if not isinstance(history,list): raise ValueError("Publishing content history must be a JSON array.")
-    topic=select_topic(research,history)
     if args.dry_run:
+        topic = {
+            "content_pillar": "Digital marketing strategy",
+            "title": "A better way to think about digital marketing",
+            "why_now": "Teams are publishing more than ever, but attention still rewards clarity and usefulness.",
+            "key_takeaways": [
+                "Focus on useful strategy rather than output volume.",
+                "A clear point of view makes information more useful.",
+            ],
+            "suggested_angle": "Focus on useful strategy rather than output volume.",
+            "hook": "More content does not automatically create more impact.",
+            "caveats": "Adapt the advice to your audience, offer, and channel.",
+            "source_urls": [],
+        }
         generated = demo_content(topic)
         model_used = "deterministic-dry-run"
         api_key = ""
@@ -977,6 +988,7 @@ def main() -> int:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         model = os.getenv("GEMINI_MODEL", "").strip()
         if not api_key or not model: raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
+        topic = select_topic(history, api_key, model)
         generated = request_gemini(api_key, model, topic)
         model_used = model
     content = validate_content(generated)
@@ -1029,8 +1041,9 @@ def main() -> int:
         },
     }
     save_json(CONTENT_FILE, package)
-    history.append({"generated_at": package["generated_at"], "topic_title": topic.get("title", ""), "status": "generated_not_published"})
-    save_json(CONTENT_HISTORY_FILE, history[-300:])
+    if not args.dry_run:
+        history.append({"generated_at": package["generated_at"], "topic_title": topic.get("title", ""), "status": "generated_not_published"})
+        save_json(CONTENT_HISTORY_FILE, history[-300:])
     print("Content generation completed."); print(f"Topic: {topic.get('title','')}")
     print("LinkedIn post: generated"); print(f"LinkedIn poster: 1 at {WIDTH}x{HEIGHT}")
     print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")
