@@ -198,4 +198,8 @@ class ContentGeneratorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generator.select_topic([], "k", "m")
 
+    def test_topic_prompt_requires_caveats(self):
+        prompt = generator.build_topic_prompt([])
+        self.assertIn("caveats must be a non-empty sentence", prompt)
+
 if __name__=="__main__": unittest.main()

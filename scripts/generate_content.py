@@ -57,6 +57,7 @@ def build_topic_prompt(history_titles: list[str]) -> str:
         "Do not repeat any listed title (case-insensitive).",
         "Return only a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, caveats, source_urls.",
         "key_takeaways must be a list of 2 to 4 strings.",
+        "caveats must be a non-empty sentence, even when the caveat is minor (for example: 'Verify claims against current platform documentation.').",
         "source_urls must be a list of https URLs and may be empty.",
         "Use only facts and claims you can support. Do not invent statistics, quotes, customer stories, or case studies.",
     ]
@@ -107,10 +108,14 @@ def select_topic(history: list[dict], api_key: str, model: str) -> dict:
     if not normalized_title or normalized_title in used:
         raise ValueError("Generated topic title repeats a previously used title.")
 
-    for key in ("hook", "suggested_angle", "why_now", "content_pillar", "caveats"):
+    for key in ("hook", "suggested_angle", "why_now", "content_pillar"):
         value = topic.get(key)
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Generated topic field '{key}' must be a non-empty string.")
+    caveats = topic.get("caveats")
+    if not isinstance(caveats, str) or not caveats.strip():
+        print("Gemini returned empty caveats; using default.")
+        topic["caveats"] = "Verify claims and adapt guidance to your audience and context."
 
     key_takeaways = topic.get("key_takeaways")
     if not isinstance(key_takeaways, list) or not (2 <= len(key_takeaways) <= 4):
