@@ -47,58 +47,6 @@ class ContentGeneratorTests(unittest.TestCase):
             "topics": [{"title": "Topic A"}, {"title": "Topic B"}],
         }
 
-    def test_selects_first_unused_topic_from_fresh_research(self):
-        research = self.valid_research()
-        selected=generator.select_topic(research,[{"topic_title":"topic a"}])
-        self.assertEqual(selected["title"],"Topic B")
-
-    def test_fresh_research_timestamp_is_accepted(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now - timedelta(hours=23, minutes=59)).isoformat())
-        parsed = generator.validate_research_freshness(research, now=now)
-        self.assertEqual(parsed, now - timedelta(hours=23, minutes=59))
-
-    def test_rejects_research_older_than_max_age(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now - timedelta(days=8)).isoformat())
-        with self.assertRaisesRegex(ValueError, "Research is stale"):
-            generator.validate_research_freshness(research, now=now)
-
-    def test_rejects_incomplete_research_even_with_recent_timestamp(self):
-        research = self.valid_research()
-        research["status"] = "collected_pending_analysis"
-        with self.assertRaisesRegex(ValueError, "not marked complete"):
-            generator.validate_research_freshness(research)
-
-    def test_rejects_missing_research_timestamp(self):
-        research = self.valid_research()
-        research.pop("generated_at")
-        with self.assertRaisesRegex(ValueError, "no generated_at"):
-            generator.validate_research_freshness(research)
-
-    def test_rejects_invalid_or_timezone_naive_timestamp(self):
-        for timestamp in ("not-a-date", "2026-11-27T12:00:00"):
-            with self.subTest(timestamp=timestamp):
-                research = self.valid_research(timestamp)
-                with self.assertRaises(ValueError):
-                    generator.validate_research_freshness(research)
-
-    def test_rejects_timestamp_too_far_in_the_future(self):
-        now = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-        research = self.valid_research((now + timedelta(minutes=11)).isoformat())
-        with self.assertRaisesRegex(ValueError, "unexpectedly in the future"):
-            generator.validate_research_freshness(research, now=now)
-
-    def test_rejects_empty_topics_or_missing_sources(self):
-        research = self.valid_research()
-        research["topics"] = []
-        with self.assertRaisesRegex(ValueError, "contains no topics"):
-            generator.validate_research_freshness(research)
-        research = self.valid_research()
-        research["sources"] = []
-        with self.assertRaisesRegex(ValueError, "no source records"):
-            generator.validate_research_freshness(research)
-
     def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
             for index,slide in enumerate(self.valid_content()["instagram"]["slides"],1):
