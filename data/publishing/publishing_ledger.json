@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T09:47:59.411267+00:00",
+  "updated_at": "2026-12-01T09:48:07.922113+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -336,11 +336,14 @@
       "generated_at": "2026-12-01T09:47:47.007610+00:00",
       "platforms": {
         "linkedin": {
-          "status": "in_progress",
+          "status": "unknown",
           "attempts": 1,
           "started_at": "2026-12-01T09:47:59.411200+00:00",
-          "updated_at": "2026-12-01T09:47:59.411216+00:00",
-          "error": null
+          "updated_at": "2026-12-01T09:48:07.922068+00:00",
+          "error": "{\"isError\":true,\"error\":\"Code execution hit an error (error_id: 898e0b06-7eb0-4d55-a30e-3195ed35dbff).\",\"error_id\":\"898e0b06-7eb0-4d55-a30e-3195ed35dbff\"}",
+          "finished_at": "2026-12-01T09:48:07.922056+00:00",
+          "external_id": null,
+          "permalink": null
         }
       }
     }
