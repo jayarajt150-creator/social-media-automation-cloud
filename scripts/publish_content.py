@@ -9,10 +9,14 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
 
 from publishing_ledger import (
     LEDGER_PATH,
@@ -24,18 +28,16 @@ from publishing_ledger import (
 )
 from publishing_notifications import extract_publication_metadata
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
-
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
+CONTENT_HISTORY_PATH = ROOT / "data" / "publishing" / "content_history.json"
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
+INSTAGRAM_PAGE_ID_RE = re.compile(r"^\d{5,30}$")
 
-LINKEDIN_TOOL = os.environ.get("LINKEDIN_TOOL", "linkedin_create_share_update").strip()
-INSTAGRAM_TOOL = os.environ.get("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s").strip()
-LINKEDIN_CONNECTION_ID = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
-INSTAGRAM_CONNECTION_ID = os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip()
-INSTAGRAM_PAGE_ID = os.environ.get("INSTAGRAM_PAGE_ID", "").strip()
+
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name, "").strip()
+    return value if value else default
 
 
 def load_package() -> dict[str, Any]:
@@ -49,18 +51,47 @@ def load_package() -> dict[str, Any]:
     return package
 
 
+def validate_instagram_page_id(page_id: str) -> str:
+    cleaned = page_id.strip()
+    if not cleaned:
+        raise ValueError("INSTAGRAM_PAGE_ID is empty.")
+    if not INSTAGRAM_PAGE_ID_RE.fullmatch(cleaned):
+        raise ValueError(
+            "INSTAGRAM_PAGE_ID must be a numeric Instagram Business Page ID (not a Zapier UUID). "
+            "Run workflow_dispatch with inspect_instagram_page_options=true to find the numeric ID."
+        )
+    return cleaned
+
+
 def require_publishing_config() -> dict[str, str]:
     required = {
-        "LINKEDIN_CONNECTION_ID": os.environ.get("LINKEDIN_CONNECTION_ID", "").strip(),
-        "INSTAGRAM_CONNECTION_ID": os.environ.get("INSTAGRAM_CONNECTION_ID", "").strip(),
-        "INSTAGRAM_PAGE_ID": os.environ.get("INSTAGRAM_PAGE_ID", "").strip(),
+        "LINKEDIN_CONNECTION_ID": _env("LINKEDIN_CONNECTION_ID"),
+        "INSTAGRAM_CONNECTION_ID": _env("INSTAGRAM_CONNECTION_ID"),
+        "INSTAGRAM_PAGE_ID": _env("INSTAGRAM_PAGE_ID"),
     }
     missing = [name for name, value in required.items() if not value]
     if missing:
         raise SystemExit(
             "Missing publishing connection config: " + ", ".join(missing)
         )
+    try:
+        validate_instagram_page_id(required["INSTAGRAM_PAGE_ID"])
+    except ValueError as exc:
+        raise SystemExit(f"Invalid publishing config: {exc}") from exc
     return required
+
+
+def _first_source_url(package: dict[str, Any]) -> str | None:
+    source_topic = package.get("source_topic")
+    if not isinstance(source_topic, dict):
+        return None
+    urls = source_topic.get("source_urls")
+    if not isinstance(urls, list):
+        return None
+    for url in urls:
+        if isinstance(url, str) and url.startswith("https://"):
+            return url
+    return None
 
 
 def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -82,8 +113,13 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("LinkedIn post exceeds the 3,000-character safety limit.")
 
     payload: dict[str, Any] = {"comment": comment, "visibility__code": "anyone"}
+    post_mode = _env("LINKEDIN_POST_MODE", "image_card").lower()
+    if post_mode == "text_only":
+        return payload
 
-    # Attach dedicated LinkedIn poster Cloudinary image when available
+    # Attach dedicated LinkedIn poster Cloudinary image when available.
+    # Zapier's linkedin_create_share_update action requires content__submitted_url
+    # whenever any other content__* field is provided.
     poster_asset = linkedin.get("cloudinary_asset")
     poster_image_url = None
     if isinstance(poster_asset, dict):
@@ -93,13 +129,13 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
 
     if poster_image_url:
         payload["content__submitted_image_url"] = poster_image_url
+        payload["content__submitted_url"] = _first_source_url(package) or poster_image_url
         title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
         if isinstance(title, str) and title.strip():
             payload["content__title"] = title.strip()[:200]
         description = linkedin.get("body") or linkedin.get("hook")
         if isinstance(description, str) and description.strip():
             payload["content__description"] = description.strip()[:256]
-        # Poster is sent as image only. Do not set content__submitted_url, or LinkedIn renders a link preview instead of the image.
 
     return payload
 
@@ -130,7 +166,9 @@ def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Instagram caption is empty.")
     if len(caption) > 2200:
         raise ValueError("Instagram caption exceeds 2,200 characters.")
-    page_id = os.environ.get("INSTAGRAM_PAGE_ID", "").strip() or INSTAGRAM_PAGE_ID
+    page_id = _env("INSTAGRAM_PAGE_ID")
+    if page_id:
+        validate_instagram_page_id(page_id)
     return {
         "media": urls,
         "caption": caption,
@@ -192,6 +230,12 @@ def _result_text(result: Any) -> str:
     return "\n".join(chunk for chunk in chunks if chunk).strip()[:6000]
 
 
+def _redact_git_stderr(stderr: str) -> str:
+    cleaned = re.sub(r"https://[^@\s]+@", "https://[REDACTED]@", stderr or "")
+    cleaned = re.sub(r"(gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)", "[REDACTED]", cleaned)
+    return " ".join(cleaned.split())[:300]
+
+
 def _run_git_command(arguments: list[str], *, allow_change: bool = False) -> int:
     """Run a quiet git command and avoid leaking credential-bearing stderr."""
     result = subprocess.run(
@@ -204,17 +248,19 @@ def _run_git_command(arguments: list[str], *, allow_change: bool = False) -> int
     )
     if result.returncode != 0 and not (allow_change and result.returncode == 1):
         command = arguments[1] if len(arguments) > 1 else arguments[0]
+        detail = _redact_git_stderr(result.stderr)
+        suffix = f" ({detail})" if detail else ""
         raise RuntimeError(
             f"Could not persist the publishing ledger: git {command} exited "
-            f"with code {result.returncode}. No new Zapier request should be sent."
+            f"with code {result.returncode}{suffix}. No new Zapier request should be sent."
         )
     return result.returncode
 
 
 def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
-    """Save the ledger locally and commit it to main when running in GitHub Actions."""
-    in_actions = os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
-    if in_actions and os.environ.get("GITHUB_REF") != "refs/heads/main":
+    """Save the ledger (and topic history if updated) and commit to main in GitHub Actions."""
+    in_actions = _env("GITHUB_ACTIONS").lower() == "true"
+    if in_actions and _env("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError(
             "Real publishing is restricted to the main branch so duplicate-protection "
             "state is shared with future scheduled runs."
@@ -224,15 +270,18 @@ def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
     if not in_actions:
         return
 
-    relative_path = LEDGER_PATH.relative_to(ROOT).as_posix()
+    tracked_paths = [LEDGER_PATH.relative_to(ROOT).as_posix()]
+    if CONTENT_HISTORY_PATH.exists():
+        tracked_paths.append(CONTENT_HISTORY_PATH.relative_to(ROOT).as_posix())
+
     _run_git_command(["git", "config", "user.name", "github-actions[bot]"])
     _run_git_command([
         "git", "config", "user.email",
         "41898282+github-actions[bot]@users.noreply.github.com",
     ])
-    _run_git_command(["git", "add", "--", relative_path])
+    _run_git_command(["git", "add", "--", *tracked_paths])
     changed = _run_git_command(
-        ["git", "diff", "--cached", "--quiet", "--", relative_path],
+        ["git", "diff", "--cached", "--quiet", "--", *tracked_paths],
         allow_change=True,
     )
     if changed == 0:
@@ -240,11 +289,18 @@ def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
 
     _run_git_command([
         "git", "commit", "-m", "Record social publishing ledger checkpoint",
-        "--", relative_path,
+        "--", *tracked_paths,
     ])
-    # Push the checkpoint before any provider write. If this fails, publishing stops.
-    _run_git_command(["git", "push", "origin", "HEAD:refs/heads/main"])
-    print("Publishing ledger checkpoint committed to main.")
+    # Push with rebase retry in case another commit landed concurrently on main.
+    for attempt in range(1, 4):
+        try:
+            _run_git_command(["git", "push", "origin", "HEAD:refs/heads/main"])
+            print("Publishing ledger checkpoint committed to main.")
+            return
+        except RuntimeError:
+            if attempt == 3:
+                raise
+            _run_git_command(["git", "pull", "--rebase", "origin", "main"])
 
 
 def claim_and_persist_platform(
@@ -259,7 +315,7 @@ def claim_and_persist_platform(
 
 
 async def inspect_write_schema() -> int:
-    token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
+    token = _env("ZAPIER_MCP_TOKEN")
     if not token:
         print("ERROR: ZAPIER_MCP_TOKEN is not configured.")
         return 1
@@ -282,10 +338,13 @@ async def inspect_write_schema() -> int:
 
 async def publish_package(package: dict[str, Any]) -> int:
     config = require_publishing_config()
-    token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
+    token = _env("ZAPIER_MCP_TOKEN")
     if not token:
         print("ERROR: ZAPIER_MCP_TOKEN is not configured.")
         return 1
+
+    linkedin_tool = _env("LINKEDIN_TOOL", "linkedin_create_share_update")
+    instagram_tool = _env("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s")
 
     linkedin_payload = build_linkedin_payload(package)
     instagram_payload = build_instagram_payload(package)
@@ -313,10 +372,9 @@ async def publish_package(package: dict[str, Any]) -> int:
                 submitted_platforms: list[str] = []
                 blocked_platforms: list[str] = []
                 for platform, action, payload, connection_id in (
-                    ("linkedin", LINKEDIN_TOOL, linkedin_payload, config["LINKEDIN_CONNECTION_ID"]),
-                    ("instagram", INSTAGRAM_TOOL, instagram_payload, config["INSTAGRAM_CONNECTION_ID"]),
+                    ("linkedin", linkedin_tool, linkedin_payload, config["LINKEDIN_CONNECTION_ID"]),
+                    ("instagram", instagram_tool, instagram_payload, config["INSTAGRAM_CONNECTION_ID"]),
                 ):
-                    # Claim + remote checkpoint must succeed before the external write begins.
                     try:
                         fingerprint = claim_and_persist_platform(ledger, package, platform)
                     except RuntimeError as exc:
@@ -358,8 +416,6 @@ async def publish_package(package: dict[str, Any]) -> int:
                         response_text = _result_text(result)
                         response_metadata = extract_publication_metadata(response_text, platform)
                     except Exception as exc:
-                        # The provider may have completed the post before a timeout or
-                        # connection error reached this runner. Unknown must block retries.
                         record_outcome(
                             ledger, fingerprint, platform, "unknown",
                             error=f"{type(exc).__name__}: {str(exc)}",
@@ -383,7 +439,6 @@ async def publish_package(package: dict[str, Any]) -> int:
                         ) from exc
 
                     if getattr(result, "isError", False) or response_metadata["provider_error"]:
-                        # A provider error is not proof that no post was created.
                         error_detail = response_text or "Zapier returned an MCP/provider action error."
                         record_outcome(
                             ledger,
@@ -409,8 +464,6 @@ async def publish_package(package: dict[str, Any]) -> int:
                         print(response_text or "(No error details returned.)")
                         return 1
 
-                    # Require a provider-issued post ID or platform permalink.
-                    # A transport-level success without either is not enough evidence.
                     external_id = response_metadata["external_id"]
                     permalink = response_metadata["permalink"]
                     if not external_id and not permalink:
@@ -435,8 +488,6 @@ async def publish_package(package: dict[str, Any]) -> int:
                         print(f"{platform}: no post ID or permalink returned; outcome marked unknown.")
                         return 1
 
-                    # A provider-issued ID/permalink confirms the API response was
-                    # accepted, but is not independent proof of public visibility.
                     record_outcome(
                         ledger,
                         fingerprint,
@@ -511,24 +562,27 @@ def main() -> int:
         linkedin = build_linkedin_payload(package)
         instagram = build_instagram_payload(package)
         if args.dry_run:
+            require_publishing_config()
             print("Publishing dry run passed. No Zapier write action was executed.")
-            print(f"LinkedIn target: connected account Jayaraj T ({LINKEDIN_CONNECTION_ID})")
-            print(f"Instagram target: @_jayworks_ (Page ID {INSTAGRAM_PAGE_ID})")
+            print("LinkedIn connection: configured")
+            print("Instagram connection & numeric Page ID: configured")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
             if "content__submitted_image_url" in linkedin:
                 print(f"LinkedIn poster image attached: {linkedin['content__submitted_image_url']}")
-                if "content__description" in linkedin:
-                    print(f"LinkedIn poster description: {linkedin['content__description'][:80]}...")
+                print(f"LinkedIn content URL attached: {linkedin.get('content__submitted_url', '')}")
             else:
                 print("LinkedIn mode: text-only update (no media attached)")
             print(f"Instagram caption characters: {len(instagram['caption'])}")
             print(f"Instagram carousel assets: {len(instagram['media'])}")
             return 0
-        if os.environ.get("ALLOW_SOCIAL_PUBLISHING", "").strip() != "YES":
+        if _env("ALLOW_SOCIAL_PUBLISHING") != "YES":
             print("ERROR: publishing requires ALLOW_SOCIAL_PUBLISHING=YES.")
             return 1
         print("REAL PUBLISHING ENABLED: sending one LinkedIn update and one Instagram carousel.")
         return asyncio.run(publish_package(package))
+    except SystemExit as exc:
+        print(f"Publishing validation failed: {exc}")
+        return 1
     except Exception as exc:
         print(f"Publishing validation failed: {type(exc).__name__}: {str(exc)[:1000]}")
         return 1

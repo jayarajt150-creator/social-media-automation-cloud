@@ -1,4 +1,4 @@
-"""Upload the four generated Instagram carousel images to Cloudinary.
+"""Upload the generated Instagram carousel images and LinkedIn poster to Cloudinary.
 
 This script uploads images only. It never publishes to Instagram or LinkedIn.
 """
@@ -8,17 +8,18 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import cloudinary
 import cloudinary.uploader
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
 EXPECTED_DIMENSIONS = (1080, 1350)
 CLOUDINARY_FOLDER = "social-media-automation/instagram-carousel"
+CLOUDINARY_TAGS = ["social-media-automation", "auto-generated"]
 
 
 def load_package() -> dict[str, Any]:
@@ -31,7 +32,8 @@ def load_package() -> dict[str, Any]:
 
 
 def safe_image_path(relative_path: str) -> Path:
-    candidate = (ROOT / relative_path).resolve()
+    normalized = relative_path.replace("\\", "/")
+    candidate = (ROOT / normalized).resolve()
     try:
         candidate.relative_to(ROOT)
     except ValueError as exc:
@@ -84,7 +86,6 @@ def upload_carousel() -> None:
             if not isinstance(relative_path, str):
                 raise ValueError(f"Image path {index} is invalid.")
             image_path = safe_image_path(relative_path)
-            from PIL import Image
             with Image.open(image_path) as image:
                 if image.size != EXPECTED_DIMENSIONS or image.format != "PNG":
                     raise ValueError(f"Slide {index} must be a 1080x1350 PNG.")
@@ -98,6 +99,7 @@ def upload_carousel() -> None:
                 overwrite=False,
                 unique_filename=False,
                 use_filename=False,
+                tags=CLOUDINARY_TAGS,
             )
             returned_id = result.get("public_id")
             secure_url = result.get("secure_url")
@@ -118,12 +120,10 @@ def upload_carousel() -> None:
                 "format": result.get("format", "png"),
             })
 
-        # Upload dedicated LinkedIn poster if available
         linkedin = package.get("linkedin")
         poster_rel = linkedin.get("poster_path") if isinstance(linkedin, dict) else None
         if isinstance(poster_rel, str) and poster_rel.strip():
             poster_path = safe_image_path(poster_rel)
-            from PIL import Image
             with Image.open(poster_path) as poster_img:
                 if poster_img.size != EXPECTED_DIMENSIONS or poster_img.format != "PNG":
                     raise ValueError("LinkedIn poster must be a 1080x1350 PNG.")
@@ -136,6 +136,7 @@ def upload_carousel() -> None:
                 overwrite=False,
                 unique_filename=False,
                 use_filename=False,
+                tags=CLOUDINARY_TAGS,
             )
             p_returned_id = poster_result.get("public_id")
             p_secure_url = poster_result.get("secure_url")

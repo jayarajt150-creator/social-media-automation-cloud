@@ -1,25 +1,48 @@
-"""Generate LinkedIn copy and a four-slide Instagram carousel.
+"""Generate LinkedIn copy, a LinkedIn poster, and a four-slide Instagram carousel.
 
 This module only generates local files. It has no social publishing or Cloudinary
 integration. Use --dry-run for deterministic local rendering without API access.
 """
 from __future__ import annotations
-import argparse, base64, io, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-import time
 from pathlib import Path
 from typing import Any
+
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHING_DIR = ROOT / "data" / "publishing"
 CONTENT_FILE = PUBLISHING_DIR / "latest_content.json"
 CONTENT_HISTORY_FILE = PUBLISHING_DIR / "content_history.json"
+LEDGER_FILE = PUBLISHING_DIR / "publishing_ledger.json"
 CAROUSEL_DIR = PUBLISHING_DIR / "carousel"
 WIDTH, HEIGHT = 1080, 1350
-USER_AGENT = "Mozilla/5.0 (compatible; SocialContentBot/1.0)"
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+CONTENT_PREFERENCES = [
+    "Digital marketing and SEO",
+    "AI tools and automation",
+    "Social media marketing",
+    "Business growth and entrepreneurship",
+    "Personal branding and marketing insights",
+    "X (Twitter) for real-time marketing buzz",
+    "New famous game releases and features",
+    "New popular movies and audience reviews",
+    "Current social media trends",
+]
 
 NEWS_THEME = {
     "bg": "#000000",
@@ -36,32 +59,79 @@ NEWS_THEME = {
     "hero_body": "#E5E7EB",
 }
 
-THEMES = [NEWS_THEME]
-
-
-def get_theme(topic_title: str) -> dict:
-    return NEWS_THEME
 
 def load_json(path: Path, default: Any) -> Any:
-    if not path.exists(): return default
+    if not path.exists():
+        return default
     return json.loads(path.read_text(encoding="utf-8"))
+
 
 def save_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def build_topic_prompt(history_titles: list[str]) -> str:
+def _normalize_topic_title(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
+
+
+def collect_used_topics(history: list[dict], ledger: dict[str, Any] | None = None) -> tuple[set[str], list[str], list[str]]:
+    """Collect normalized used titles, recent raw titles, and recent pillars."""
+    used: set[str] = set()
+    recent_titles: list[str] = []
+    recent_pillars: list[str] = []
+    seen_recent: set[str] = set()
+
+    def _add_entry(title: Any, pillar: Any = None) -> None:
+        if not isinstance(title, str) or not title.strip():
+            return
+        clean = title.strip()
+        norm = _normalize_topic_title(clean)
+        if norm:
+            used.add(norm)
+            if norm not in seen_recent:
+                seen_recent.add(norm)
+                recent_titles.append(clean)
+        if isinstance(pillar, str) and pillar.strip():
+            recent_pillars.append(pillar.strip())
+
+    for item in history:
+        if isinstance(item, dict):
+            _add_entry(item.get("topic_title", item.get("title", "")), item.get("content_pillar"))
+
+    if isinstance(ledger, dict) and isinstance(ledger.get("items"), dict):
+        for item in ledger["items"].values():
+            if isinstance(item, dict):
+                _add_entry(item.get("source_topic", ""))
+
+    return used, recent_titles[-50:], recent_pillars[-5:]
+
+
+def build_topic_prompt(
+    history_titles: list[str],
+    recent_pillars: list[str] | None = None,
+    retry_reason: str | None = None,
+) -> str:
     lines = [
-        "Propose ONE new topic for a digital marketer audience.",
-        "Do not repeat any listed title (case-insensitive).",
+        "Propose ONE fresh, timely topic for a digital marketer, creator, and tech-savvy business audience.",
+        "Choose a topic from one of these content pillars:",
+    ]
+    for pref in CONTENT_PREFERENCES:
+        lines.append(f"- {pref}")
+    if recent_pillars:
+        lines.append(
+            "Recently used pillars (prefer a different pillar for variety when possible): "
+            + ", ".join(recent_pillars[-3:])
+        )
+    lines.extend([
+        "Do not repeat any listed title (case-insensitive) or closely reword an already-covered topic.",
         "Return only a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, caveats, source_urls.",
-        "key_takeaways must be a list of 2 to 4 strings.",
+        "key_takeaways must be a list of 2 to 4 concrete strings.",
         "caveats must be a non-empty sentence, even when the caveat is minor (for example: 'Verify claims against current platform documentation.').",
         "hook must be a complete sentence under 15 words.",
-        "source_urls must be a list of https URLs and may be empty.",
+        "source_urls must be a list of real https:// URLs supporting the topic (may be empty only if no verified source URL is available; never invent URLs).",
         "Use only facts and claims you can support. Do not invent statistics, quotes, customer stories, or case studies.",
-    ]
+    ])
     if history_titles:
         lines.append("Previously used titles (do not repeat):")
         for title in history_titles:
@@ -69,34 +139,25 @@ def build_topic_prompt(history_titles: list[str]) -> str:
                 lines.append(f"- {title.strip()}")
     else:
         lines.append("Previously used titles (do not repeat): none")
-    lines.append("Return JSON only.")
+    if retry_reason:
+        lines.append(f"IMPORTANT — your previous attempt was rejected because: {retry_reason}. Fix this issue.")
+    lines.append("Return valid JSON only.")
     return "\n".join(lines)
 
 
-def select_topic(history: list[dict], api_key: str, model: str) -> dict:
-    def _normalize_topic_title(value: Any) -> str:
-        return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
-
-    used = {
-        _normalize_topic_title(item.get("topic_title", item.get("title", "")))
-        for item in history
-        if isinstance(item, dict)
-    }
-    used.discard("")
-    recent_titles = []
-    for item in history[-30:]:
-        if not isinstance(item, dict):
-            continue
-        title = item.get("topic_title", item.get("title", ""))
-        if isinstance(title, str) and title.strip():
-            recent_titles.append(title.strip())
-    topic = _post_gemini(api_key, model, build_topic_prompt(recent_titles))
+def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
     if not isinstance(topic, dict):
         raise ValueError("Generated topic must be a JSON object.")
 
     required = [
-        "content_pillar", "title", "why_now", "key_takeaways",
-        "suggested_angle", "hook", "caveats", "source_urls",
+        "content_pillar",
+        "title",
+        "why_now",
+        "key_takeaways",
+        "suggested_angle",
+        "hook",
+        "caveats",
+        "source_urls",
     ]
     missing = [key for key in required if key not in topic]
     if missing:
@@ -106,13 +167,14 @@ def select_topic(history: list[dict], api_key: str, model: str) -> dict:
     if not isinstance(title, str) or not title.strip():
         raise ValueError("Generated topic title must be a non-empty string.")
     normalized_title = _normalize_topic_title(title)
-    if not normalized_title or normalized_title in used:
+    if not normalized_title or normalized_title in used_titles:
         raise ValueError("Generated topic title repeats a previously used title.")
 
     for key in ("hook", "suggested_angle", "why_now", "content_pillar"):
         value = topic.get(key)
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Generated topic field '{key}' must be a non-empty string.")
+
     caveats = topic.get("caveats")
     if not isinstance(caveats, str) or not caveats.strip():
         print("Gemini returned empty caveats; using default.")
@@ -132,46 +194,98 @@ def select_topic(history: list[dict], api_key: str, model: str) -> dict:
 
     return topic
 
-def build_prompt(topic: dict) -> str:
-    return json.dumps({
+
+def configured_gemini_models(primary_model: str) -> list[str]:
+    fallbacks_raw = os.getenv("GEMINI_FALLBACK_MODELS", "")
+    candidates = [primary_model.strip()] + [
+        item.strip() for item in fallbacks_raw.split(",") if item.strip()
+    ]
+    seen: set[str] = set()
+    return [m for m in candidates if m and not (m in seen or seen.add(m))]
+
+
+def select_topic(
+    history: list[dict],
+    api_key: str,
+    model: str,
+    *,
+    ledger: dict[str, Any] | None = None,
+    max_attempts: int = 2,
+) -> dict[str, Any]:
+    used, recent_titles, recent_pillars = collect_used_topics(history, ledger)
+    last_error: Exception | None = None
+    retry_reason: str | None = None
+
+    for attempt in range(1, max_attempts + 1):
+        prompt = build_topic_prompt(recent_titles, recent_pillars, retry_reason=retry_reason)
+        try:
+            topic = _post_gemini(api_key, model, prompt, use_search_grounding=True)
+            return _validate_topic(topic, used)
+        except ValueError as exc:
+            last_error = exc
+            retry_reason = str(exc)
+            if attempt < max_attempts:
+                print(f"Topic validation failed (attempt {attempt}/{max_attempts}): {exc}; retrying.")
+                continue
+            raise
+
+    assert last_error is not None
+    raise last_error
+
+
+def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
+    payload: dict[str, Any] = {
         "task": "Create a high-quality social content package for a digital marketer.",
         "source_topic": topic,
         "audience": "business owners, marketers, creators, and professionals interested in practical digital growth",
-        "content_preferences": [
-            "Digital marketing and SEO",
-            "AI tools and automation",
-            "Social media marketing",
-            "Business growth and entrepreneurship",
-            "Personal branding and marketing insights",
-            "X (Twitter) for real‑time marketing buzz",
-            "New famous game releases and features",
-            "New popular movies and audience reviews",
-            "Current social media trends"
-        ],
-        "voice": "witty, funny, sarcastic, conversational, sharp, practical, confident, and human; entertaining without sacrificing credibility",
-        "humor_style": "Use heavy sarcasm, exaggeration, and playful snark about common marketing headaches. Keep humor inclusive, never hateful or forced.",
+        "content_preferences": CONTENT_PREFERENCES,
+        "voice": (
+            "witty, funny, sarcastic, conversational, sharp, practical, confident, and human; "
+            "entertaining without sacrificing credibility"
+        ),
+        "humor_style": (
+            "Use heavy sarcasm, exaggeration, and playful snark about common marketing headaches. "
+            "Keep humor inclusive, never hateful or forced."
+        ),
         "requirements": [
             "Use only facts and claims supported by the supplied topic. Do not invent statistics, quotes, customer stories, or case studies.",
             "Make the writing genuinely entertaining: add natural humor, relatable examples, and a little personality while keeping the advice useful and credible. Do not turn every sentence into a joke.",
             "Write scroll-stopping hooks. Open with a surprising insight, relatable pain point, bold but defensible observation, curiosity gap, or witty line. Avoid generic openings and empty clickbait.",
             "LinkedIn: the first line must work as a strong standalone hook. Follow with short, easy-to-scan paragraphs, practical takeaways, and a natural question or discussion CTA. Include 3-5 relevant hashtags.",
             "LinkedIn body: write 3 to 5 short paragraphs, each one complete sentence or two. Never end a sentence mid-way. Total length under 900 characters so it fits the poster card.",
+            "LinkedIn highlight: include a 'highlight' field under linkedin containing 2-4 exact consecutive words from linkedin.hook to accent in emerald green on the poster.",
             "Headlines: slide 1 headline and linkedin.hook must be at most 12 words and must not end with an ellipsis or be cut off.",
             "Do not reuse the source article's own images, logos, or branded graphics.",
             "Do not write hooks that imply personal suffering or fake experience ('Remember when...', 'our professional suffering'). Use the audience's real problem stated plainly.",
             "Instagram caption: lead with an engaging hook, maintain a playful conversational tone, and end with a specific comment, save, or share prompt. Include 3-5 relevant hashtags.",
             "Instagram carousel must contain exactly four slides, with a clear narrative: punchy news-style cover hook (slide 1), key insight & context (slide 2), practical action steps (slide 3), and memorable takeaway + engaging CTA (slide 4).",
-            "Instagram slide 1 is a viral news-cover slide: write a bold, scroll-stopping headline (7-12 words) designed for ALL-CAPS display, plus a 'highlight' field containing the exact 2-4 consecutive key words from that headline to highlight in emerald green.",
-            "Each slide headline must be concise (ideally under 10 words for slides 2-4); body must be readable, specific, and useful (ideally 20-35 words). Include an optional 'highlight' (2-3 exact words from the headline) on each slide. Use occasional witty lines, not jokes on every slide.",
+            "Instagram slide 1 is a viral news-cover slide: write a bold, scroll-stopping headline (7-12 words) designed for ALL-CAPS display, a 'highlight' field containing the exact 2-4 consecutive key words from that headline to highlight in emerald green, and a short 1-sentence 'body' (10-18 words) used for alt-text/context.",
+            "Slides 2-4: each slide headline must be concise (ideally under 10 words); body must be readable, specific, and useful (ideally 20-35 words). Include an optional 'highlight' (2-3 exact words from the headline) on each slide. Use occasional witty lines, not jokes on every slide.",
             "Include 'cover_image_prompt' under instagram: a concise visual prompt for a dramatic, high-contrast editorial photo or sleek visual representing the topic for Slide 1's top half, with NO text, NO letters, and NO watermarks.",
             "Avoid repeating the same sentence across slides. Do not use forced puns, stale meme language, offensive humor, emoji overload, fabricated claims, or misleading promises.",
             "Do not sacrifice accuracy or clarity for humor. Keep serious or sensitive topics respectful and restrained.",
-            "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, body, cta, hashtags. instagram keys: caption, hashtags, cover_image_prompt, slides. Each slide has headline, highlight, and body."
+            "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, cover_image_prompt, slides. Each slide has headline, highlight, and body.",
         ],
-        "output_schema": {"linkedin":{"hook":"string","body":"string","cta":"string","hashtags":["string"]},
-                          "instagram":{"caption":"string","hashtags":["string"],"cover_image_prompt":"string",
-                                       "slides":[{"headline":"string","highlight":"string","body":"string"}]}}
-    }, ensure_ascii=False)
+        "output_schema": {
+            "linkedin": {
+                "hook": "string",
+                "highlight": "string",
+                "body": "string",
+                "cta": "string",
+                "hashtags": ["string"],
+            },
+            "instagram": {
+                "caption": "string",
+                "hashtags": ["string"],
+                "cover_image_prompt": "string",
+                "slides": [{"headline": "string", "highlight": "string", "body": "string"}],
+            },
+        },
+    }
+    if retry_reason:
+        payload["retry_note"] = f"Previous output failed validation: {retry_reason}. Fix this and return valid JSON."
+    return json.dumps(payload, ensure_ascii=False)
+
 
 def _retry_after_seconds(value: str | None) -> float | None:
     if not value:
@@ -196,14 +310,14 @@ def _gemini_error_message(exc: urllib.error.HTTPError, api_key: str) -> str:
         details = f": {message}" if isinstance(message, str) and message else ""
         if isinstance(status, str) and status:
             details += f" ({status})"
-    except (json.JSONDecodeError, UnicodeError):
+    except (json.JSONDecodeError, UnicodeError, OSError):
         details = ""
     if api_key:
         details = details.replace(api_key, "[REDACTED]")
     return details[:600]
 
 
-def _decode_json_object(raw: str) -> dict:
+def _decode_json_object(raw: str) -> dict[str, Any]:
     """Parse JSON, tolerating Markdown fences or short prose wrappers."""
     fence = chr(96) * 3
     cleaned = raw.strip().lstrip("\ufeff")
@@ -248,7 +362,30 @@ def _decode_json_object(raw: str) -> dict:
     raise ValueError("Gemini response did not contain a parseable JSON object.")
 
 
-def parse_gemini_response(result: dict) -> dict:
+def _extract_grounding_urls(candidate: dict[str, Any]) -> list[str]:
+    """Extract verified https URLs from Gemini Google Search grounding metadata."""
+    metadata = candidate.get("groundingMetadata")
+    if not isinstance(metadata, dict):
+        return []
+    chunks = metadata.get("groundingChunks")
+    if not isinstance(chunks, list):
+        return []
+    urls: list[str] = []
+    seen: set[str] = set()
+    for chunk in chunks:
+        if not isinstance(chunk, dict):
+            continue
+        web = chunk.get("web")
+        if not isinstance(web, dict):
+            continue
+        uri = web.get("uri")
+        if isinstance(uri, str) and uri.startswith("https://") and uri not in seen:
+            seen.add(uri)
+            urls.append(uri)
+    return urls
+
+
+def parse_gemini_response(result: dict[str, Any]) -> dict[str, Any]:
     """Parse only visible response text, excluding Gemini thought parts."""
     candidates = result.get("candidates") if isinstance(result, dict) else None
     if not isinstance(candidates, list) or not candidates:
@@ -273,11 +410,12 @@ def parse_gemini_response(result: dict) -> dict:
             f"Gemini returned no visible text (finishReason={finish_reason}, parts={len(parts)})."
         )
     try:
-        return _decode_json_object(raw)
+        parsed = _decode_json_object(raw)
     except ValueError as exc:
         truncation_hint = (
             "; the response may have been cut off by maxOutputTokens"
-            if finish_reason == "MAX_TOKENS" else ""
+            if finish_reason == "MAX_TOKENS"
+            else ""
         )
         raise ValueError(
             "Gemini response was not valid JSON "
@@ -285,13 +423,42 @@ def parse_gemini_response(result: dict) -> dict:
             f"text_chars={len(raw)}{truncation_hint})."
         ) from exc
 
+    # Prefer verified grounding URLs when Search grounding returned them.
+    grounding_urls = _extract_grounding_urls(candidate)
+    if grounding_urls and "source_urls" in parsed and isinstance(parsed["source_urls"], list):
+        if not parsed["source_urls"]:
+            parsed["source_urls"] = grounding_urls[:3]
+    return parsed
 
-def _post_gemini(api_key: str, model: str, prompt_text: str) -> dict:
-    endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
-    body = {"contents":[{"role":"user","parts":[{"text":prompt_text}]}],
-            "generationConfig":{"responseMimeType":"application/json","temperature":0.65,"maxOutputTokens":5000}}
-    request = urllib.request.Request(endpoint, data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type":"application/json","x-goog-api-key":api_key}, method="POST")
+
+def _post_gemini_once(
+    api_key: str,
+    model: str,
+    prompt_text: str,
+    *,
+    use_search_grounding: bool = False,
+) -> dict[str, Any]:
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + urllib.parse.quote(model, safe="")
+        + ":generateContent"
+    )
+    gen_config: dict[str, Any] = {"temperature": 0.65, "maxOutputTokens": 5000}
+    body: dict[str, Any] = {
+        "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
+        "generationConfig": gen_config,
+    }
+    if use_search_grounding:
+        body["tools"] = [{"google_search": {}}]
+    else:
+        gen_config["responseMimeType"] = "application/json"
+
+    request = urllib.request.Request(
+        endpoint,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
 
     retryable_statuses = {429, 500, 502, 503, 504}
     max_attempts = 4
@@ -317,7 +484,10 @@ def _post_gemini(api_key: str, model: str, prompt_text: str) -> dict:
                     f"Gemini network request failed after {max_attempts} attempts: {type(exc).__name__}."
                 ) from exc
             delay = float(2 ** attempt)
-            print(f"Gemini network error ({type(exc).__name__}); retrying attempt {attempt + 1}/{max_attempts} in {delay:g}s.")
+            print(
+                f"Gemini network error ({type(exc).__name__}); "
+                f"retrying attempt {attempt + 1}/{max_attempts} in {delay:g}s."
+            )
             time.sleep(delay)
 
     if result is None:
@@ -325,44 +495,125 @@ def _post_gemini(api_key: str, model: str, prompt_text: str) -> dict:
     return parse_gemini_response(result)
 
 
-def request_gemini(api_key: str, model: str, topic: dict) -> dict:
-    return _post_gemini(api_key, model, build_prompt(topic))
+def _post_gemini(
+    api_key: str,
+    model: str,
+    prompt_text: str,
+    *,
+    use_search_grounding: bool = False,
+) -> dict[str, Any]:
+    models = configured_gemini_models(model)
+    last_error: Exception | None = None
+
+    for candidate_model in models:
+        if use_search_grounding:
+            try:
+                return _post_gemini_once(
+                    api_key, candidate_model, prompt_text, use_search_grounding=True
+                )
+            except RuntimeError as exc:
+                # If search grounding is unsupported on this model (e.g. HTTP 400),
+                # retry without grounding on the same model before falling back.
+                if "HTTP 400" in str(exc):
+                    print(
+                        f"Google Search grounding unavailable for {candidate_model}; "
+                        "retrying without grounding."
+                    )
+                else:
+                    last_error = exc
+                    print(f"Gemini model {candidate_model} failed ({exc}); trying fallback if configured.")
+                    continue
+        try:
+            return _post_gemini_once(
+                api_key, candidate_model, prompt_text, use_search_grounding=False
+            )
+        except RuntimeError as exc:
+            last_error = exc
+            print(f"Gemini model {candidate_model} failed ({exc}); trying fallback if configured.")
+
+    assert last_error is not None
+    raise last_error
+
+
+def request_gemini(
+    api_key: str,
+    model: str,
+    topic: dict[str, Any],
+    *,
+    max_attempts: int = 2,
+) -> dict[str, Any]:
+    last_error: Exception | None = None
+    retry_reason: str | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            raw = _post_gemini(api_key, model, build_prompt(topic, retry_reason=retry_reason))
+            return validate_content(raw)
+        except ValueError as exc:
+            last_error = exc
+            retry_reason = str(exc)
+            if attempt < max_attempts:
+                print(f"Generated content failed validation (attempt {attempt}/{max_attempts}): {exc}; retrying.")
+                continue
+            raise
+    assert last_error is not None
+    raise last_error
+
 
 def clean_text(value: Any, field: str) -> str:
-    if not isinstance(value,str) or not value.strip(): raise ValueError(f"Generated field '{field}' must be a non-empty string.")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Generated field '{field}' must be a non-empty string.")
     return value.strip()
 
+
 def normalize_hashtags(value: Any) -> list[str]:
-    if not isinstance(value,list): raise ValueError("Hashtags must be a list.")
-    tags=[]
+    if not isinstance(value, list):
+        raise ValueError("Hashtags must be a list.")
+    tags = []
     for item in value[:5]:
-        if isinstance(item,str) and item.strip():
-            tag=re.sub(r"[^A-Za-z0-9_]","",item.strip().lstrip("#"))
-            if tag: tags.append("#"+tag)
+        if isinstance(item, str) and item.strip():
+            tag = re.sub(r"[^A-Za-z0-9_]", "", item.strip().lstrip("#"))
+            if tag:
+                tags.append("#" + tag)
     return tags
 
-def validate_content(content: dict) -> dict:
-    if not isinstance(content,dict): raise ValueError("Generated content must be a JSON object.")
+
+def validate_content(content: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(content, dict):
+        raise ValueError("Generated content must be a JSON object.")
     linkedin, instagram = content.get("linkedin"), content.get("instagram")
-    if not isinstance(linkedin,dict) or not isinstance(instagram,dict):
+    if not isinstance(linkedin, dict) or not isinstance(instagram, dict):
         raise ValueError("Generated content must include linkedin and instagram objects.")
-    normalized_linkedin={"hook":clean_text(linkedin.get("hook"),"linkedin.hook"),
-        "body":clean_text(linkedin.get("body"),"linkedin.body"),
-        "cta":clean_text(linkedin.get("cta"),"linkedin.cta"),
-        "hashtags":normalize_hashtags(linkedin.get("hashtags"))}
-    slides=instagram.get("slides")
-    if not isinstance(slides,list) or len(slides)!=4: raise ValueError("Instagram carousel must contain exactly four slides.")
-    normalized_slides=[]
-    for index,slide in enumerate(slides,1):
-        if not isinstance(slide,dict): raise ValueError(f"Instagram slide {index} must be an object.")
-        entry = {"headline":clean_text(slide.get("headline"),f"instagram.slides[{index}].headline"),
-                  "body":clean_text(slide.get("body"),f"instagram.slides[{index}].body"),
-                  "alt_text": f"Slide {index} – {slide.get('headline','').strip()}"}
+
+    normalized_linkedin: dict[str, Any] = {
+        "hook": clean_text(linkedin.get("hook"), "linkedin.hook"),
+        "body": clean_text(linkedin.get("body"), "linkedin.body"),
+        "cta": clean_text(linkedin.get("cta"), "linkedin.cta"),
+        "hashtags": normalize_hashtags(linkedin.get("hashtags")),
+    }
+    linkedin_highlight = linkedin.get("highlight")
+    if isinstance(linkedin_highlight, str) and linkedin_highlight.strip():
+        normalized_linkedin["highlight"] = linkedin_highlight.strip()
+
+    slides = instagram.get("slides")
+    if not isinstance(slides, list) or len(slides) != 4:
+        raise ValueError("Instagram carousel must contain exactly four slides.")
+    normalized_slides = []
+    for index, slide in enumerate(slides, 1):
+        if not isinstance(slide, dict):
+            raise ValueError(f"Instagram slide {index} must be an object.")
+        headline = clean_text(slide.get("headline"), f"instagram.slides[{index}].headline")
+        body = clean_text(slide.get("body"), f"instagram.slides[{index}].body")
+        entry: dict[str, Any] = {
+            "headline": headline,
+            "body": body,
+            "alt_text": f"Slide {index} – {headline}",
+        }
         highlight = slide.get("highlight")
         if isinstance(highlight, str) and highlight.strip():
             entry["highlight"] = highlight.strip()
         normalized_slides.append(entry)
-    instagram_payload = {
+
+    instagram_payload: dict[str, Any] = {
         "caption": clean_text(instagram.get("caption"), "instagram.caption"),
         "hashtags": normalize_hashtags(instagram.get("hashtags")),
         "slides": normalized_slides,
@@ -370,43 +621,7 @@ def validate_content(content: dict) -> dict:
     cover_prompt = instagram.get("cover_image_prompt")
     if isinstance(cover_prompt, str) and cover_prompt.strip():
         instagram_payload["cover_image_prompt"] = cover_prompt.strip()
-    return {"linkedin":normalized_linkedin,"instagram":instagram_payload}
-
-
-def _is_safe_http_url(value: Any) -> bool:
-    if not isinstance(value, str) or not value.strip() or len(value) > 2048:
-        return False
-    try:
-        parsed = urllib.parse.urlsplit(value.strip())
-        return (
-            parsed.scheme.lower() in {"http", "https"}
-            and bool(parsed.hostname)
-            and parsed.username is None
-            and parsed.password is None
-        )
-    except ValueError:
-        return False
-
-
-def extract_og_image_url(html: str, base_url: str = "") -> str | None:
-    """Extract og:image or twitter:image URL from an HTML page."""
-    if not isinstance(html, str) or not html:
-        return None
-    patterns = (
-        r'<meta[^>]+(?:property|name)=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)["\']',
-        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']og:image(?::secure_url)?["\']',
-        r'<meta[^>]+(?:property|name)=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
-        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']twitter:image["\']',
-    )
-    for pattern in patterns:
-        match = re.search(pattern, html, flags=re.IGNORECASE)
-        if match:
-            candidate = match.group(1).strip()
-            if base_url:
-                candidate = urllib.parse.urljoin(base_url, candidate)
-            if _is_safe_http_url(candidate):
-                return candidate
-    return None
+    return {"linkedin": normalized_linkedin, "instagram": instagram_payload}
 
 
 def _load_image_from_bytes(data: bytes) -> Image.Image | None:
@@ -425,7 +640,6 @@ def generate_cover_image_gemini(api_key: str, prompt: str) -> Image.Image | None
         return None
     configured = os.getenv("GEMINI_IMAGE_MODEL", "").strip()
     models = [m for m in [configured, "gemini-2.5-flash-image", "imagen-3.0-generate-002"] if m]
-    # Deduplicate while preserving order
     seen: set[str] = set()
     ordered_models = [m for m in models if not (m in seen or seen.add(m))]
 
@@ -486,47 +700,22 @@ def generate_cover_image_gemini(api_key: str, prompt: str) -> Image.Image | None
                             if img is not None:
                                 print(f"Generated Slide 1 cover image via {model_name}.")
                                 return img
+        except urllib.error.HTTPError as exc:
+            detail = _gemini_error_message(exc, api_key)
+            print(f"Cover image generation skipped for {model_name}: HTTP {exc.code}{detail}")
         except Exception as exc:
             print(f"Cover image generation skipped for {model_name}: {type(exc).__name__}")
     return None
 
 
-def fetch_og_image(topic: dict) -> Image.Image | None:
-    """Fallback: fetch the og:image / twitter:image from the topic's source article."""
-    source_urls = topic.get("source_urls") if isinstance(topic, dict) else None
-    if not isinstance(source_urls, list):
-        return None
-    for url in source_urls[:2]:
-        if not _is_safe_http_url(url):
-            continue
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                final_url = resp.geturl() or url
-                html = resp.read(256 * 1024).decode("utf-8", errors="replace")
-            img_url = extract_og_image_url(html, final_url)
-            if not img_url:
-                continue
-            img_req = urllib.request.Request(img_url, headers={"User-Agent": USER_AGENT, "Accept": "image/*"})
-            with urllib.request.urlopen(img_req, timeout=10) as img_resp:
-                img_bytes = img_resp.read(MAX_IMAGE_BYTES + 1)
-            img = _load_image_from_bytes(img_bytes)
-            if img is not None and img.width >= 300 and img.height >= 200:
-                print(f"Fetched Slide 1 fallback cover image from source og:image.")
-                return img
-        except Exception as exc:
-            print(f"og:image fallback skipped ({type(exc).__name__}).")
-    return None
-
-
 def fetch_cover_image(topic: dict, image_prompt: str = "", api_key: str = "") -> Image.Image | None:
-    """Try Gemini AI cover image; fall back to dark gradient (no source og:image to avoid branded logos)."""
+    """Try Gemini AI cover image; fall back to dark editorial gradient."""
     prompt = (image_prompt or "").strip() or (
         f"Editorial visual representing: {topic.get('title', 'digital marketing and AI technology')}"
     )
     img = generate_cover_image_gemini(api_key, prompt)
     if img is None:
-        print("Cover image: using dark gradient fallback (source og:image disabled).")
+        print("Cover image: using dark gradient fallback.")
     return img
 
 
@@ -556,7 +745,8 @@ def font(size: int, bold: bool = False, condensed: bool = False):
             "C:/Windows/Fonts/segoeui.ttf",
         ]
     for candidate in candidates:
-        if Path(candidate).exists(): return ImageFont.truetype(candidate, size=size)
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size=size)
     try:
         font_name = "arialbd.ttf" if bold else "arial.ttf"
         return ImageFont.truetype(font_name, size=size)
@@ -608,7 +798,6 @@ def draw_highlighted_headline(
         return y_start
     span = find_highlight_span(words, highlight)
 
-    # Wrap words into lines preserving each word's original index
     lines: list[list[tuple[int, str]]] = []
     current: list[tuple[int, str]] = []
     for idx, word in enumerate(words):
@@ -648,22 +837,21 @@ def _fit_cover_image(image: Image.Image, target_w: int, target_h: int) -> Image.
     """Center-crop and resize image to fill (target_w, target_h) without distortion."""
     src_w, src_h = image.size
     scale = max(target_w / src_w, target_h / src_h)
-    new_w, new_h = max(target_w, int(round(src_w * scale))), max(target_h, int(round(src_h * scale)))
+    new_w = max(target_w, int(round(src_w * scale)))
+    new_h = max(target_h, int(round(src_h * scale)))
     resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (new_w - target_w) // 2
-    # Bias crop slightly toward top-center (better for portraits / editorial subjects)
     top = max(0, int((new_h - target_h) * 0.25))
     return resized.crop((left, top, left + target_w, top + target_h))
 
 
-def _apply_cover_backdrop(canvas: Image.Image, cover_image: Image.Image | None, theme: dict) -> None:
+def _apply_cover_backdrop(canvas: Image.Image, cover_image: Image.Image | None) -> None:
     """Place cover photo (or dark editorial glow fallback) in top 60% fading cleanly into pure black."""
     cover_h = 800
     if cover_image is not None:
         fitted = _fit_cover_image(cover_image, WIDTH, cover_h)
         canvas.paste(fitted, (0, 0))
     else:
-        # Dark editorial gradient + subtle emerald atmospheric glow + minimalist grid
         overlay = Image.new("RGBA", (WIDTH, cover_h), (8, 12, 16, 255))
         odraw = ImageDraw.Draw(overlay)
         for radius, alpha in ((480, 20), (360, 26), (240, 32), (140, 36)):
@@ -677,7 +865,6 @@ def _apply_cover_backdrop(canvas: Image.Image, cover_image: Image.Image | None, 
             odraw.line((0, gy, WIDTH, gy), fill=(255, 255, 255, 10), width=1)
         canvas.paste(overlay.convert("RGB"), (0, 0))
 
-    # Smooth vertical fade to solid #000000 from y=360 to y=755
     fade = Image.new("RGBA", (WIDTH, cover_h), (0, 0, 0, 0))
     fdraw = ImageDraw.Draw(fade)
     fade_start = 340
@@ -687,32 +874,47 @@ def _apply_cover_backdrop(canvas: Image.Image, cover_image: Image.Image | None, 
             alpha = 255
         else:
             t = (y - fade_start) / float(fade_end - fade_start)
-            # Smooth ease-in curve so photo stays vivid near top and goes pure black before divider
             alpha = int(255 * (t ** 1.6))
         fdraw.line((0, y, WIDTH, y), fill=(0, 0, 0, alpha))
     top_region = canvas.crop((0, 0, WIDTH, cover_h)).convert("RGBA")
     blended = Image.alpha_composite(top_region, fade)
     canvas.paste(blended.convert("RGB"), (0, 0))
 
+
 def wrap_by_pixels(draw, value: str, selected_font, max_width: int) -> list[str]:
-    words=value.split(); lines=[]; current=""
+    words = value.split()
+    lines: list[str] = []
+    current = ""
     for word in words:
-        candidate=f"{current} {word}".strip()
-        if current and draw.textbbox((0,0),candidate,font=selected_font)[2]>max_width:
-            lines.append(current); current=word
-        else: current=candidate
-    if current: lines.append(current)
+        candidate = f"{current} {word}".strip()
+        if current and draw.textbbox((0, 0), candidate, font=selected_font)[2] > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
     return lines
 
-def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
-                 max_width: int, line_gap: int=18, max_lines: int|None=None,
-                 end_on_sentence: bool=False, max_y: int | None = None) -> int:
-    x,y=xy; lines=wrap_by_pixels(draw,value,selected_font,max_width)
-    if max_lines is not None and len(lines)>max_lines:
-        lines=lines[:max_lines]
+
+def draw_wrapped(
+    draw,
+    value: str,
+    xy: tuple[int, int],
+    selected_font,
+    fill: str,
+    max_width: int,
+    line_gap: int = 18,
+    max_lines: int | None = None,
+    end_on_sentence: bool = False,
+    max_y: int | None = None,
+) -> int:
+    x, y = xy
+    lines = wrap_by_pixels(draw, value, selected_font, max_width)
+    if max_lines is not None and len(lines) > max_lines:
+        lines = lines[:max_lines]
         if end_on_sentence:
             text = " ".join(lines).strip()
-            # Drop partial trailing sentence; end on a complete sentence boundary.
             match = list(re.finditer(r"[.!?](?:[\"')\]]+)?(?=\s|$)", text))
             if match:
                 trimmed = text[:match[-1].end()].strip()
@@ -720,22 +922,26 @@ def draw_wrapped(draw, value: str, xy: tuple[int,int], selected_font, fill: str,
                     text = trimmed
             lines = wrap_by_pixels(draw, text, selected_font, max_width)[:max_lines] or lines[:max_lines]
         else:
-            last=lines[-1]
-            while last and draw.textbbox((0,0),last+"…",font=selected_font)[2]>max_width: last=last[:-1]
-            lines[-1]=last.rstrip()+"…"
-    bbox=selected_font.getbbox("Ag"); line_height=bbox[3]-bbox[1]+line_gap
+            last = lines[-1]
+            while last and draw.textbbox((0, 0), last + "…", font=selected_font)[2] > max_width:
+                last = last[:-1]
+            lines[-1] = last.rstrip() + "…"
+    bbox = selected_font.getbbox("Ag")
+    line_height = bbox[3] - bbox[1] + line_gap
     if max_y is not None:
         fitted: list[str] = []
+        cursor = y
         for line in lines:
-            if y + (bbox[3] - bbox[1]) > max_y:
+            if cursor + (bbox[3] - bbox[1]) > max_y:
                 break
             fitted.append(line)
-            y += line_height
+            cursor += line_height
         lines = fitted
-        y = xy[1]
     for line in lines:
-        draw.text((x,y),line,font=selected_font,fill=fill); y+=line_height
+        draw.text((x, y), line, font=selected_font, fill=fill)
+        y += line_height
     return y
+
 
 def render_slide(
     slide: dict,
@@ -745,18 +951,16 @@ def render_slide(
     pillar: str = "",
     cover_image: Image.Image | None = None,
 ) -> None:
-    theme = get_theme(topic_title)
+    theme = NEWS_THEME
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
     draw = ImageDraw.Draw(image)
 
     category_text = (pillar or "").strip().upper() or "AI & DIGITAL GROWTH"
 
     if index == 1:
-        # Viral news-cover Slide 1: full-bleed top image fading into pure black
-        _apply_cover_backdrop(image, cover_image, theme)
+        _apply_cover_backdrop(image, cover_image)
         draw = ImageDraw.Draw(image)
 
-        # Subtle top category pill on cover
         pill_font = font(18, True)
         pill_text = category_text[:34]
         pb = draw.textbbox((0, 0), pill_text, font=pill_font)
@@ -764,11 +968,9 @@ def render_slide(
         draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=14, fill="#0D1117", outline=theme["outline"], width=1)
         draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
 
-        # Clean horizontal divider above headline (no brand emblem)
         divider_y = 752
         draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
 
-        # Auto-size condensed bold ALL-CAPS headline to fit cleanly in 3-4 lines
         headline_text = slide["headline"].strip()
         highlight_text = slide.get("highlight")
         word_count = len(headline_text.split())
@@ -789,22 +991,21 @@ def render_slide(
             max_lines=4,
         )
 
-        # Centered clean bottom swipe cue
         cue_font = font(22, True)
         cue_text = "SWIPE FOR MORE"
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = cb[2] - cb[0]
         draw.text(((WIDTH - cue_w) // 2, 1240), cue_text, font=cue_font, fill="#FFFFFF")
     else:
-        # Matching dark-black & emerald-accent editorial slides (Slides 2-4)
         draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
+        draw.rounded_rectangle(
+            (96, 206, WIDTH - 96, 1188),
+            radius=26,
+            fill=theme["card_body"],
+            outline=theme["outline"],
+            width=1,
+        )
 
-
-
-        # Main dark card
-        draw.rounded_rectangle((96, 206, WIDTH - 96, 1188), radius=26, fill=theme["card_body"], outline=theme["outline"], width=1)
-
-        # Emerald step pill
         step_label = "TAKEAWAY" if index == 4 else f"POINT 0{index - 1}"
         step_font = font(18, True)
         sb = draw.textbbox((0, 0), step_label, font=step_font)
@@ -812,7 +1013,6 @@ def render_slide(
         draw.rounded_rectangle((148, 266, 148 + sw, 308), radius=12, fill=theme["accent"])
         draw.text((165, 277), step_label, font=step_font, fill=theme["accent_text"])
 
-        # Bold ALL-CAPS headline with emerald highlight
         headline_font = font(56, bold=True, condensed=True)
         y = draw_highlighted_headline(
             draw,
@@ -829,15 +1029,21 @@ def render_slide(
             max_lines=4,
         )
 
-        # Emerald accent divider bar
         bar_y = max(y + 28, 520)
         draw.rounded_rectangle((148, bar_y, 244, bar_y + 6), radius=3, fill=theme["accent"])
 
-        # Clean high-contrast body text
         body_font = font(36)
-        draw_wrapped(draw, slide["body"], (148, bar_y + 42), body_font, theme["body"], 780, line_gap=20, max_lines=9)
+        draw_wrapped(
+            draw,
+            slide["body"],
+            (148, bar_y + 42),
+            body_font,
+            theme["body"],
+            780,
+            line_gap=20,
+            max_lines=9,
+        )
 
-        # Bottom swipe / save cue inside card
         footer_cue = "SAVE & SHARE THIS POST" if index == 4 else "SWIPE FOR MORE →"
         draw.text((148, 1112), footer_cue, font=font(20, True), fill=theme["accent"])
 
@@ -855,17 +1061,15 @@ def render_linkedin_poster(
     highlight: str | None = None,
 ) -> None:
     """Render a dedicated, authoritative 1080x1350 portrait poster for LinkedIn."""
-    theme = get_theme(topic_title)
+    theme = NEWS_THEME
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
     draw = ImageDraw.Draw(image)
 
     category_text = (pillar or "").strip().upper() or "AI & DIGITAL STRATEGY"
 
-    # Editorial cover backdrop fading into dark canvas
-    _apply_cover_backdrop(image, cover_image, theme)
+    _apply_cover_backdrop(image, cover_image)
     draw = ImageDraw.Draw(image)
 
-    # Top category badge on cover
     pill_font = font(18, True)
     pill_text = category_text[:34]
     pb = draw.textbbox((0, 0), pill_text, font=pill_font)
@@ -873,25 +1077,19 @@ def render_linkedin_poster(
     draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=14, fill="#0D1117", outline=theme["outline"], width=1)
     draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
 
-    # Clean horizontal divider above headline
     divider_y = 680
     draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
 
-    # Auto-size bold ALL-CAPS headline; reduce font size before truncating if >3 lines.
     headline_text = headline.strip()
     word_count = len(headline_text.split())
     base_size = 64 if word_count <= 9 else (56 if word_count <= 13 else 48)
-    headline_size = base_size
-    headline_font = font(headline_size, bold=True, condensed=True)
+    headline_font = font(base_size, bold=True, condensed=True)
     for size in range(base_size, 39, -2):
         candidate_font = font(size, bold=True, condensed=True)
         lines = wrap_by_pixels(draw, headline_text.upper(), candidate_font, 936)
-        if len(lines) <= 3:
-            headline_font = candidate_font
-            headline_size = size
-            break
         headline_font = candidate_font
-        headline_size = size
+        if len(lines) <= 3:
+            break
 
     y = draw_highlighted_headline(
         draw,
@@ -908,16 +1106,19 @@ def render_linkedin_poster(
         max_lines=3,
     )
 
-    # Emerald accent indicator bar
     bar_y = max(y + 24, 880)
     draw.rounded_rectangle((72, bar_y, 168, bar_y + 5), radius=3, fill=theme["accent"])
 
-    # High-impact poster summary / insight card
     card_top = bar_y + 22
     card_bottom = 1220
-    draw.rounded_rectangle((72, card_top, WIDTH - 72, card_bottom), radius=20, fill=theme["card_body"], outline=theme["outline"], width=1)
+    draw.rounded_rectangle(
+        (72, card_top, WIDTH - 72, card_bottom),
+        radius=20,
+        fill=theme["card_body"],
+        outline=theme["outline"],
+        width=1,
+    )
 
-    # Body must stay inside card: reduce font size until it fits; clip on complete sentence if needed.
     body_clean = body.strip()
     body_top = card_top + 32
     body_bottom_limit = card_bottom - 28
@@ -933,9 +1134,8 @@ def render_linkedin_poster(
         available = max(1, int((body_bottom_limit - body_top) / line_height))
         max_lines = min(7, available)
         lines = wrap_by_pixels(draw, body_clean, candidate_font, 864)
-        fits = len(lines) <= max_lines
         body_font, body_font_size, body_line_gap = candidate_font, size, line_gap
-        if fits:
+        if len(lines) <= max_lines:
             break
     print(f"LinkedIn poster body font size: {body_font_size}, max_lines: {max_lines}")
 
@@ -952,15 +1152,14 @@ def render_linkedin_poster(
         max_y=body_bottom_limit,
     )
 
-    # Bottom poster branding bar below the card with clear space
     footer_y = card_bottom + 24
-    footer_text = "STRATEGY BREAKDOWN"
     footer_font = font(20, True)
-    draw.text((72, footer_y), footer_text, font=footer_font, fill=theme["accent"])
+    draw.text((72, footer_y), "STRATEGY BREAKDOWN", font=footer_font, fill=theme["accent"])
 
-    brand_text = "JAYARAJ T | PERSPECTIVE"
-    bb = draw.textbbox((0, 0), brand_text, font=footer_font)
-    draw.text((WIDTH - 72 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
+    brand_text = os.getenv("POSTER_BRAND_TEXT", "").strip() or "JAYARAJ T | PERSPECTIVE"
+    if brand_text.lower() != "none":
+        bb = draw.textbbox((0, 0), brand_text, font=footer_font)
+        draw.text((WIDTH - 72 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
@@ -986,33 +1185,54 @@ def render_carousel(
             pillar,
             cover_image=cover_image if index == 1 else None,
         )
-        paths.append(str(path.relative_to(ROOT)))
+        paths.append(path.relative_to(ROOT).as_posix())
     return paths
 
-def demo_content(topic: dict) -> dict:
-    title=topic.get("title","A better way to think about digital marketing")
-    angle=topic.get("suggested_angle","Focus on useful strategy rather than output volume.")
-    hook=topic.get("hook","More content does not automatically create more impact.")
-    takeaways=topic.get("key_takeaways",[])
-    point1=takeaways[0] if len(takeaways)>0 else angle
-    point2=takeaways[1] if len(takeaways)>1 else "A clear point of view makes information more useful."
-    return {"linkedin":{"hook":hook,"body":f"{angle}\n\n{point1}\n\n{point2}",
-            "cta":"What would you add to this perspective?","hashtags":["DigitalMarketing","MarketingStrategy","BusinessGrowth"]},
-        "instagram":{"caption":f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
-            "hashtags":["DigitalMarketing","MarketingTips","BusinessStrategy"],
-            "slides":[{"headline":title,"body":hook},{"headline":"The real challenge","body":point1},
-                {"headline":"Make it practical","body":point2},
-                {"headline":"The takeaway","body":"What is one change you will make to your approach? Save this post and share your answer in the comments."}]}}
+
+def demo_content(topic: dict) -> dict[str, Any]:
+    title = topic.get("title", "A better way to think about digital marketing")
+    angle = topic.get("suggested_angle", "Focus on useful strategy rather than output volume.")
+    hook = topic.get("hook", "More content does not automatically create more impact.")
+    takeaways = topic.get("key_takeaways", [])
+    point1 = takeaways[0] if len(takeaways) > 0 else angle
+    point2 = takeaways[1] if len(takeaways) > 1 else "A clear point of view makes information more useful."
+    return {
+        "linkedin": {
+            "hook": hook,
+            "highlight": "automatically create",
+            "body": f"{angle}\n\n{point1}\n\n{point2}",
+            "cta": "What would you add to this perspective?",
+            "hashtags": ["DigitalMarketing", "MarketingStrategy", "BusinessGrowth"],
+        },
+        "instagram": {
+            "caption": f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
+            "hashtags": ["DigitalMarketing", "MarketingTips", "BusinessStrategy"],
+            "slides": [
+                {"headline": title, "highlight": "digital marketing", "body": hook},
+                {"headline": "The real challenge", "body": point1},
+                {"headline": "Make it practical", "body": point2},
+                {
+                    "headline": "The takeaway",
+                    "body": "What is one change you will make to your approach? Save this post and share your answer in the comments.",
+                },
+            ],
+        },
+    }
+
 
 def main() -> int:
-    parser=argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
-    parser.add_argument("--dry-run",action="store_true",help="Use deterministic sample copy; do not call Gemini.")
-    args=parser.parse_args()
-    history=load_json(CONTENT_HISTORY_FILE,[])
-    if not isinstance(history,list): raise ValueError("Publishing content history must be a JSON array.")
+    parser = argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
+    parser.add_argument("--dry-run", action="store_true", help="Use deterministic sample copy; do not call Gemini.")
+    args = parser.parse_args()
+
+    history = load_json(CONTENT_HISTORY_FILE, [])
+    if not isinstance(history, list):
+        raise ValueError("Publishing content history must be a JSON array.")
+    ledger = load_json(LEDGER_FILE, {}) if LEDGER_FILE.exists() else {}
+
     if args.dry_run:
         topic = {
-            "content_pillar": "Digital marketing strategy",
+            "content_pillar": "Digital marketing and SEO",
             "title": "A better way to think about digital marketing",
             "why_now": "Teams are publishing more than ever, but attention still rewards clarity and usefulness.",
             "key_takeaways": [
@@ -1024,17 +1244,18 @@ def main() -> int:
             "caveats": "Adapt the advice to your audience, offer, and channel.",
             "source_urls": [],
         }
-        generated = demo_content(topic)
+        content = validate_content(demo_content(topic))
         model_used = "deterministic-dry-run"
         api_key = ""
     else:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         model = os.getenv("GEMINI_MODEL", "").strip()
-        if not api_key or not model: raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
-        topic = select_topic(history, api_key, model)
-        generated = request_gemini(api_key, model, topic)
+        if not api_key or not model:
+            raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
+        topic = select_topic(history, api_key, model, ledger=ledger)
+        content = request_gemini(api_key, model, topic)
         model_used = model
-    content = validate_content(generated)
+
     slides = content["instagram"]["slides"]
     cover_image = (
         None
@@ -1055,9 +1276,9 @@ def main() -> int:
         output=poster_path,
         pillar=topic.get("content_pillar", ""),
         cover_image=cover_image,
-        highlight=content["instagram"]["slides"][0].get("highlight"),
+        highlight=content["linkedin"].get("highlight"),
     )
-    poster_relative = str(poster_path.relative_to(ROOT))
+    poster_relative = poster_path.relative_to(ROOT).as_posix()
     linkedin_payload = {
         **content["linkedin"],
         "poster_path": poster_relative,
@@ -1085,16 +1306,27 @@ def main() -> int:
     }
     save_json(CONTENT_FILE, package)
     if not args.dry_run:
-        history.append({"generated_at": package["generated_at"], "topic_title": topic.get("title", ""), "status": "generated_not_published"})
+        history.append({
+            "generated_at": package["generated_at"],
+            "topic_title": topic.get("title", ""),
+            "content_pillar": topic.get("content_pillar", ""),
+            "status": "generated_not_published",
+        })
         save_json(CONTENT_HISTORY_FILE, history[-300:])
-    print("Content generation completed."); print(f"Topic: {topic.get('title','')}")
-    print("LinkedIn post: generated"); print(f"LinkedIn poster: 1 at {WIDTH}x{HEIGHT}")
+
+    print("Content generation completed.")
+    print(f"Topic: {topic.get('title', '')}")
+    print("LinkedIn post: generated")
+    print(f"LinkedIn poster: 1 at {WIDTH}x{HEIGHT}")
     print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")
-    print(f"Package: {CONTENT_FILE.relative_to(ROOT)}")
+    print(f"Package: {CONTENT_FILE.relative_to(ROOT).as_posix()}")
     print("Safety: no Cloudinary upload and no social publishing occurred.")
     return 0
 
-if __name__=="__main__":
-    try: sys.exit(main())
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
     except Exception as exc:
-        print(f"Content generation failed: {type(exc).__name__}: {exc}"); sys.exit(1)
+        print(f"Content generation failed: {type(exc).__name__}: {exc}")
+        sys.exit(1)

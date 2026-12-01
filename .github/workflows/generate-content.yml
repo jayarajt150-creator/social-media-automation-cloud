@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
       upload_to_cloudinary:
-        description: "Upload the four carousel images to Cloudinary (only when dry_run is false)"
+        description: "Upload the carousel and poster images to Cloudinary (only when dry_run is false)"
         required: true
         type: boolean
         default: false
@@ -68,6 +68,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
@@ -98,25 +99,25 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.list_zapier_tools }}
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/test_zapier_mcp.py --list-tools
+        run: python scripts/inspect_zapier_mcp.py --list-tools
 
       - name: Inspect Zapier publishing action schemas (read-only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_zapier_mcp }}
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/test_zapier_mcp.py --inspect-schemas
+        run: python scripts/inspect_zapier_mcp.py --inspect-schemas --inspect-app-actions
 
       - name: Inspect Instagram Page ID dropdown choices (read-only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_instagram_page_options }}
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/test_zapier_mcp.py --inspect-instagram-page-options
+        run: python scripts/inspect_zapier_mcp.py --inspect-instagram-page-options
 
       - name: List connected Zapier accounts (read-only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_zapier_connections }}
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/test_zapier_mcp.py --inspect-connections
+        run: python scripts/inspect_zapier_mcp.py --inspect-connections
 
       - name: Inspect Zapier write tool schema (read-only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_zapier_write_schema }}
@@ -129,6 +130,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           GEMINI_IMAGE_MODEL: ${{ secrets.GEMINI_IMAGE_MODEL }}
+          GEMINI_FALLBACK_MODELS: ${{ vars.GEMINI_FALLBACK_MODELS }}
+          POSTER_BRAND_TEXT: ${{ vars.POSTER_BRAND_TEXT }}
           EVENT_NAME: ${{ github.event_name }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
         run: |
@@ -141,11 +144,9 @@ jobs:
           fi
 
       - name: Run offline validation tests
-        run: |
-          cd scripts
-          python -m unittest -v test_generate_content.py test_publishing_ledger.py test_publish_content.py
+        run: python -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Upload carousel images to Cloudinary
+      - name: Upload carousel and poster images to Cloudinary
         if: ${{ github.event_name == 'schedule' || (inputs.upload_to_cloudinary && !inputs.dry_run) }}
         env:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
@@ -159,6 +160,7 @@ jobs:
           LINKEDIN_CONNECTION_ID: ${{ secrets.LINKEDIN_CONNECTION_ID }}
           INSTAGRAM_CONNECTION_ID: ${{ secrets.INSTAGRAM_CONNECTION_ID }}
           INSTAGRAM_PAGE_ID: ${{ secrets.INSTAGRAM_PAGE_ID }}
+          LINKEDIN_POST_MODE: ${{ vars.LINKEDIN_POST_MODE }}
         run: python scripts/publish_content.py --dry-run
 
       - name: Publish LinkedIn update and Instagram carousel through Zapier
@@ -169,6 +171,7 @@ jobs:
           LINKEDIN_CONNECTION_ID: ${{ secrets.LINKEDIN_CONNECTION_ID }}
           INSTAGRAM_CONNECTION_ID: ${{ secrets.INSTAGRAM_CONNECTION_ID }}
           INSTAGRAM_PAGE_ID: ${{ secrets.INSTAGRAM_PAGE_ID }}
+          LINKEDIN_POST_MODE: ${{ vars.LINKEDIN_POST_MODE }}
         run: python scripts/publish_content.py --publish
 
       - name: Add publishing status to the workflow summary

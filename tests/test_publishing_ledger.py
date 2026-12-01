@@ -1,14 +1,26 @@
 """Offline tests for publishing ledger idempotency and outcome handling."""
+from __future__ import annotations
+
 import copy
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 from publishing_ledger import (
-    LEDGER_PATH, claim_platform, content_fingerprint, empty_ledger, load_ledger,
-    publish_readiness, record_outcome, save_ledger,
+    LEDGER_PATH,
+    claim_platform,
+    content_fingerprint,
+    empty_ledger,
+    load_ledger,
+    publish_readiness,
+    record_outcome,
+    save_ledger,
 )
 
 
@@ -20,8 +32,8 @@ def sample_package():
         "instagram": {
             "caption": "A concise caption",
             "hashtags": ["#Marketing"],
-            "slides": [{"headline": f"Slide {n}", "body": f"Body {n}"} for n in range(1, 7)],
-            "cloudinary_assets": [{"slide": n, "secure_url": f"https://res.cloudinary.com/demo/{n}.png"} for n in range(1, 7)],
+            "slides": [{"headline": f"Slide {n}", "body": f"Body {n}"} for n in range(1, 5)],
+            "cloudinary_assets": [{"slide": n, "secure_url": f"https://res.cloudinary.com/demo/{n}.png"} for n in range(1, 5)],
         },
     }
 
@@ -50,7 +62,7 @@ class PublishingLedgerTests(unittest.TestCase):
         regenerated["generated_at"] = "2026-11-27T12:00:00+00:00"
         regenerated["instagram"]["cloudinary_assets"] = [
             {"slide": i, "secure_url": f"https://res.cloudinary.com/demo/new-run/{i}.png"}
-            for i in range(1, 7)
+            for i in range(1, 5)
         ]
         self.assertEqual(content_fingerprint(package), content_fingerprint(regenerated))
 
@@ -67,6 +79,12 @@ class PublishingLedgerTests(unittest.TestCase):
             content_fingerprint(changed_instagram, "instagram"),
         )
 
+    def test_per_platform_claim_only_stores_claimed_platform_key(self):
+        ledger = empty_ledger()
+        package = sample_package()
+        fp = claim_platform(ledger, package, "linkedin")
+        self.assertEqual(list(ledger["items"][fp]["platforms"].keys()), ["linkedin"])
+
     def test_linkedin_duplicate_blocks_even_when_instagram_changes(self):
         ledger = empty_ledger()
         package = sample_package()
@@ -76,7 +94,6 @@ class PublishingLedgerTests(unittest.TestCase):
         changed_package["instagram"]["caption"] = "A new Instagram caption"
         with self.assertRaisesRegex(RuntimeError, "current status is submitted"):
             claim_platform(ledger, changed_package, "linkedin")
-        # Instagram content is independent and can still be submitted once.
         claim_platform(ledger, changed_package, "instagram")
 
     def test_claim_blocks_duplicate_in_progress_and_success(self):

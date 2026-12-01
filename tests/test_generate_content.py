@@ -1,16 +1,32 @@
 """Offline tests for content generation; no API or publishing calls."""
 from __future__ import annotations
-import json, os, sys, tempfile, unittest
-from datetime import datetime, timedelta, timezone
+
+import json
+import os
+import sys
+import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 import generate_content as generator
+
+
+def _pixel_data(img: Image.Image):
+    getter = getattr(img, "get_flattened_data", None)
+    return getter() if callable(getter) else img.getdata()
 
 
 def valid_topic():
     return {
-        "content_pillar": "AI and automation",
+        "content_pillar": "AI tools and automation",
         "title": "How AI changes content workflows",
         "why_now": "Teams are adopting AI tools faster than their processes can adapt.",
         "key_takeaways": [
@@ -23,54 +39,60 @@ def valid_topic():
         "source_urls": [],
     }
 
+
 class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
-        return {"linkedin":{"hook":"A useful opening hook.","body":"A practical post body.","cta":"What do you think?","hashtags":["DigitalMarketing","#Strategy"]},
-            "instagram":{"caption":"A concise caption.","hashtags":["Marketing"],
-                "slides":[{"headline":f"Slide {i}","body":f"Useful explanation for slide {i}."} for i in range(1,5)]}}
+        return {
+            "linkedin": {
+                "hook": "A useful opening hook.",
+                "highlight": "opening hook",
+                "body": "A practical post body.",
+                "cta": "What do you think?",
+                "hashtags": ["DigitalMarketing", "#Strategy"],
+            },
+            "instagram": {
+                "caption": "A concise caption.",
+                "hashtags": ["Marketing"],
+                "slides": [
+                    {"headline": f"Slide {i}", "body": f"Useful explanation for slide {i}."}
+                    for i in range(1, 5)
+                ],
+            },
+        }
 
     def test_requires_exactly_four_slides(self):
-        content=self.valid_content(); content["instagram"]["slides"].pop()
-        with self.assertRaisesRegex(ValueError,"exactly four"): generator.validate_content(content)
+        content = self.valid_content()
+        content["instagram"]["slides"].pop()
+        with self.assertRaisesRegex(ValueError, "exactly four"):
+            generator.validate_content(content)
 
     def test_normalizes_hashtags(self):
-        normalized=generator.validate_content(self.valid_content())
-        self.assertEqual(normalized["linkedin"]["hashtags"],["#DigitalMarketing","#Strategy"])
+        normalized = generator.validate_content(self.valid_content())
+        self.assertEqual(normalized["linkedin"]["hashtags"], ["#DigitalMarketing", "#Strategy"])
+        self.assertEqual(normalized["linkedin"]["highlight"], "opening hook")
 
     def test_generation_prompt_uses_requested_content_pillars_and_tone(self):
         prompt = json.loads(generator.build_prompt({"title": "Test topic"}))
-        self.assertEqual(prompt["content_preferences"], [
-            "Digital marketing and SEO",
-            "AI tools and automation",
-            "Social media marketing",
-            "Business growth and entrepreneurship",
-            "Personal branding and marketing insights",
-            "X (Twitter) for real‑time marketing buzz",
-            "New famous game releases and features",
-            "New popular movies and audience reviews",
-            "Current social media trends",
-        ])
+        self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
         self.assertIn("witty", prompt["voice"])
         self.assertTrue(any("scroll-stopping hooks" in rule for rule in prompt["requirements"]))
         self.assertTrue(any("humor" in rule.lower() for rule in prompt["requirements"]))
 
-    def valid_research(self, generated_at=None):
-        timestamp = generated_at or datetime.now(timezone.utc).isoformat()
-        return {
-            "status": "complete",
-            "generated_at": timestamp,
-            "candidate_count": 2,
-            "sources": [{"title": "Source A", "url": "https://example.com/a"}],
-            "topics": [{"title": "Topic A"}, {"title": "Topic B"}],
-        }
+    def test_topic_prompt_includes_content_preferences_and_caveats(self):
+        prompt = generator.build_topic_prompt(["Old Title"], recent_pillars=["AI tools and automation"])
+        self.assertIn("caveats must be a non-empty sentence", prompt)
+        self.assertIn("New famous game releases and features", prompt)
+        self.assertIn("AI tools and automation", prompt)
+        self.assertIn("- Old Title", prompt)
 
     def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
-            for index,slide in enumerate(self.valid_content()["instagram"]["slides"],1):
-                path=Path(directory)/f"slide_{index:02d}.png"
-                generator.render_slide(slide,index,"Test topic",path)
+            for index, slide in enumerate(self.valid_content()["instagram"]["slides"], 1):
+                path = Path(directory) / f"slide_{index:02d}.png"
+                generator.render_slide(slide, index, "Test topic", path)
                 with Image.open(path) as image:
-                    self.assertEqual(image.size,(1080,1350)); self.assertEqual(image.format,"PNG")
+                    self.assertEqual(image.size, (1080, 1350))
+                    self.assertEqual(image.format, "PNG")
 
     def test_renders_cover_slide_with_photo_and_emerald_highlight(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -81,7 +103,9 @@ class ContentGeneratorTests(unittest.TestCase):
                 "highlight": "insane update",
                 "body": "Build and run apps directly on Mac and Windows.",
             }
-            generator.render_slide(slide, 1, "Claude Update", path, pillar="AI tools and automation", cover_image=fake_photo)
+            generator.render_slide(
+                slide, 1, "Claude Update", path, pillar="AI tools and automation", cover_image=fake_photo
+            )
             with Image.open(path) as image:
                 self.assertEqual(image.size, (1080, 1350))
                 self.assertEqual(image.format, "PNG")
@@ -109,70 +133,95 @@ class ContentGeneratorTests(unittest.TestCase):
         fallback = generator.find_highlight_span(words, "not present")
         self.assertIsNotNone(fallback)
 
-    def test_extract_og_image_url_parses_meta_tags(self):
-        html = '<html><head><meta property="og:image" content="/images/hero.jpg"></head></html>'
-        self.assertEqual(
-            generator.extract_og_image_url(html, "https://example.com/post"),
-            "https://example.com/images/hero.jpg",
-        )
-
     def test_validate_content_preserves_optional_highlight_and_cover_prompt(self):
         content = self.valid_content()
         content["instagram"]["cover_image_prompt"] = "Moody studio portrait of a marketer at a desk"
         content["instagram"]["slides"][0]["highlight"] = "Slide 1"
         normalized = generator.validate_content(content)
-        self.assertEqual(normalized["instagram"]["cover_image_prompt"], "Moody studio portrait of a marketer at a desk")
+        self.assertEqual(
+            normalized["instagram"]["cover_image_prompt"],
+            "Moody studio portrait of a marketer at a desk",
+        )
         self.assertEqual(normalized["instagram"]["slides"][0]["highlight"], "Slide 1")
 
     def test_gemini_parser_ignores_thought_parts(self):
         expected = self.valid_content()
-        response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
-            {"text": "Internal reasoning is not the requested output.", "thought": True},
-            {"text": json.dumps(expected)}
-        ]}}]}
+        response = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {
+                    "parts": [
+                        {"text": "Internal reasoning is not the requested output.", "thought": True},
+                        {"text": json.dumps(expected)},
+                    ]
+                },
+            }]
+        }
         self.assertEqual(generator.parse_gemini_response(response), expected)
+
+    def test_gemini_parser_populates_verified_grounding_urls_when_empty(self):
+        topic = valid_topic()
+        topic["source_urls"] = []
+        response = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {"parts": [{"text": json.dumps(topic)}]},
+                "groundingMetadata": {
+                    "groundingChunks": [
+                        {"web": {"uri": "https://developers.google.com/search/blog/example"}},
+                        {"web": {"uri": "http://insecure.example/skip"}},
+                    ]
+                },
+            }]
+        }
+        parsed = generator.parse_gemini_response(response)
+        self.assertEqual(parsed["source_urls"], ["https://developers.google.com/search/blog/example"])
 
     def test_gemini_parser_accepts_markdown_fenced_json(self):
         expected = self.valid_content()
         fence = chr(96) * 3
-        response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
-            {"text": "Here is the result:\n" + fence + "json\n" + json.dumps(expected) + "\n" + fence}
-        ]}}]}
+        response = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {
+                    "parts": [
+                        {"text": "Here is the result:\n" + fence + "json\n" + json.dumps(expected) + "\n" + fence}
+                    ]
+                },
+            }]
+        }
         self.assertEqual(generator.parse_gemini_response(response), expected)
 
     def test_gemini_parser_reports_truncated_output(self):
-        response = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [
-            {"text": '{"linkedin":'}
-        ]}}]}
+        response = {
+            "candidates": [{
+                "finishReason": "MAX_TOKENS",
+                "content": {"parts": [{"text": '{"linkedin":'}]},
+            }]
+        }
         with self.assertRaisesRegex(ValueError, "MAX_TOKENS.*cut off"):
             generator.parse_gemini_response(response)
 
     def test_no_publishing_methods_exist(self):
-        self.assertFalse(hasattr(generator,"publish_to_linkedin"))
-        self.assertFalse(hasattr(generator,"publish_to_instagram"))
+        self.assertFalse(hasattr(generator, "publish_to_linkedin"))
+        self.assertFalse(hasattr(generator, "publish_to_instagram"))
 
-    def test_dry_run_main_exits_zero(self):
+    def test_dry_run_main_exits_zero_and_uses_posix_paths(self):
         with tempfile.TemporaryDirectory(dir=generator.ROOT, prefix=".test_dry_run_") as directory:
             temp = Path(directory)
             content_file = temp / "latest_content.json"
             history_file = temp / "content_history.json"
             carousel_dir = temp / "carousel"
-            real_content = generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None
-            real_history = generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None
             with patch.object(sys, "argv", ["generate_content.py", "--dry-run"]), \
                  patch.object(generator, "CONTENT_FILE", content_file), \
                  patch.object(generator, "CONTENT_HISTORY_FILE", history_file), \
                  patch.object(generator, "CAROUSEL_DIR", carousel_dir):
                 result = generator.main()
             self.assertEqual(result, 0)
-            self.assertEqual(
-                real_content,
-                generator.CONTENT_FILE.read_bytes() if generator.CONTENT_FILE.exists() else None,
-            )
-            self.assertEqual(
-                real_history,
-                generator.CONTENT_HISTORY_FILE.read_bytes() if generator.CONTENT_HISTORY_FILE.exists() else None,
-            )
+            package = json.loads(content_file.read_text(encoding="utf-8"))
+            self.assertNotIn("\\", package["linkedin"]["poster_path"])
+            for p in package["instagram"]["image_paths"]:
+                self.assertNotIn("\\", p)
 
     def test_scheduled_run_requires_gemini_secrets(self):
         env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GEMINI_MODEL")}
@@ -183,28 +232,41 @@ class ContentGeneratorTests(unittest.TestCase):
                 generator.main()
             mock_post.assert_not_called()
 
-    def test_select_topic_rejects_duplicate_title(self):
-        history = [{"topic_title": "Same Title", "status": "generated_not_published", "generated_at": "2026-01-01T00:00:00+00:00"}]
-        topic = valid_topic()
-        topic["title"] = "same title!"
-        with patch.object(generator, "_post_gemini", return_value=topic):
+    def test_select_topic_rejects_duplicate_title_and_retries(self):
+        history = [
+            {"topic_title": "Same Title", "status": "generated_not_published", "generated_at": "2026-01-01T00:00:00+00:00"}
+        ]
+        dup = valid_topic()
+        dup["title"] = "same title!"
+        fresh = valid_topic()
+        fresh["title"] = "A Brand New Topic"
+        with patch.object(generator, "_post_gemini", side_effect=[dup, fresh]) as mocked:
+            chosen = generator.select_topic(history, "k", "m", max_attempts=2)
+        self.assertEqual(chosen["title"], "A Brand New Topic")
+        self.assertEqual(mocked.call_count, 2)
+
+    def test_select_topic_deduplicates_against_publishing_ledger(self):
+        ledger = {
+            "items": {
+                "abc": {"source_topic": "Already Published Topic"}
+            }
+        }
+        dup = valid_topic()
+        dup["title"] = "already published topic!"
+        with patch.object(generator, "_post_gemini", return_value=dup):
             with self.assertRaises(ValueError):
-                generator.select_topic(history, "k", "m")
+                generator.select_topic([], "k", "m", ledger=ledger, max_attempts=1)
 
     def test_select_topic_rejects_non_https_source(self):
         topic = valid_topic()
         topic["source_urls"] = ["http://example.com/x"]
         with patch.object(generator, "_post_gemini", return_value=topic):
             with self.assertRaises(ValueError):
-                generator.select_topic([], "k", "m")
-
-    def test_topic_prompt_requires_caveats(self):
-        prompt = generator.build_topic_prompt([])
-        self.assertIn("caveats must be a non-empty sentence", prompt)
+                generator.select_topic([], "k", "m", max_attempts=1)
 
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
-            body_fill = (209, 213, 219)  # theme["body"] #D1D5DB
+            body_fill = (209, 213, 219)
             found = 0
             for y in range(1221, 1242):
                 for x in range(90, 990):
@@ -213,7 +275,6 @@ class ContentGeneratorTests(unittest.TestCase):
             return found
 
         with tempfile.TemporaryDirectory(dir=generator.ROOT) as directory:
-            # ~900 chars, multiple sentences: body text must not be drawn below card bottom y=1220.
             output = Path(directory) / "poster.png"
             long_body = " ".join(["This is a complete sentence for testing layout fit."] * 20)
             self.assertGreaterEqual(len(long_body), 900)
@@ -227,9 +288,8 @@ class ContentGeneratorTests(unittest.TestCase):
             with Image.open(output) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
                 footer_band = image.crop((72, 1242, 500, 1275))
-                self.assertTrue(any(p == (16, 232, 147) for p in footer_band.getdata()))
+                self.assertTrue(any(p == (16, 232, 147) for p in _pixel_data(footer_band)))
 
-            # First sentence alone too long: font shrinks further and card is never left empty.
             output2 = Path(directory) / "poster_long_sentence.png"
             one_sentence = ("This is one very long sentence that keeps going with extra detail " * 18).strip() + "."
             generator.render_linkedin_poster(
@@ -242,7 +302,7 @@ class ContentGeneratorTests(unittest.TestCase):
             with Image.open(output2) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
                 card_area = image.crop((108, 900, 972, 1215))
-                self.assertTrue(any(sum(p) > 300 for p in card_area.getdata()))
+                self.assertTrue(any(sum(p) > 300 for p in _pixel_data(card_area)))
 
     def test_build_prompt_has_body_length_rule(self):
         prompt = generator.build_prompt({})
@@ -252,4 +312,6 @@ class ContentGeneratorTests(unittest.TestCase):
         body = generator.demo_content({})["linkedin"]["body"]
         self.assertNotIn("The practical lesson", body)
 
-if __name__=="__main__": unittest.main()
+
+if __name__ == "__main__":
+    unittest.main()

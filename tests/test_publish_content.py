@@ -1,4 +1,6 @@
-"""Offline tests for Zapier publishing payload construction."""
+"""Offline tests for Zapier publishing payload construction and checkpointing."""
+from __future__ import annotations
+
 import os
 import subprocess
 import sys
@@ -7,15 +9,19 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 from publish_content import (
-    INSTAGRAM_PAGE_ID,
     build_instagram_payload,
     build_linkedin_payload,
     claim_and_persist_platform,
     make_write_arguments,
     persist_ledger_checkpoint,
     require_publishing_config,
+    validate_instagram_page_id,
 )
 from publishing_ledger import claim_platform, empty_ledger, load_ledger
 
@@ -73,24 +79,37 @@ class PublishContentTests(unittest.TestCase):
                     persist_ledger_checkpoint(empty_ledger())
                 self.assertFalse(ledger_path.exists())
 
-    def test_github_checkpoint_commits_and_pushes_ledger_to_main(self):
-        ledger_path = Path(__file__).resolve().parents[1] / "data" / "publishing" / "test_ledger_checkpoint.json"
+    def test_github_checkpoint_commits_ledger_and_history_with_rebase_retry(self):
+        ledger_path = ROOT / "data" / "publishing" / "test_ledger_checkpoint.json"
+        history_path = ROOT / "data" / "publishing" / "test_history_checkpoint.json"
         ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        history_path.write_text("[]\n", encoding="utf-8")
         calls = []
+        push_attempts = {"count": 0}
 
         def fake_run(arguments, **kwargs):
             calls.append(arguments)
-            return subprocess.CompletedProcess(arguments, 1 if arguments[1:3] == ["diff", "--cached"] else 0)
+            if arguments[1:3] == ["diff", "--cached"]:
+                return subprocess.CompletedProcess(arguments, 1, "", "")
+            if arguments[1:2] == ["push"]:
+                push_attempts["count"] += 1
+                if push_attempts["count"] == 1:
+                    return subprocess.CompletedProcess(arguments, 1, "", "non-fast-forward")
+            return subprocess.CompletedProcess(arguments, 0, "", "")
 
         try:
-            with patch("publish_content.LEDGER_PATH", ledger_path), patch.dict(
-                os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main"},
-            ), patch("publish_content.subprocess.run", side_effect=fake_run):
+            with patch("publish_content.LEDGER_PATH", ledger_path), \
+                 patch("publish_content.CONTENT_HISTORY_PATH", history_path), \
+                 patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main"}), \
+                 patch("publish_content.subprocess.run", side_effect=fake_run):
                 persist_ledger_checkpoint(empty_ledger())
-            self.assertIn(["git", "push", "origin", "HEAD:refs/heads/main"], calls)
-            self.assertIn("git", calls[0][0])
+            self.assertIn(["git", "pull", "--rebase", "origin", "main"], calls)
+            self.assertEqual(push_attempts["count"], 2)
+            add_call = next(c for c in calls if c[1] == "add")
+            self.assertIn("data/publishing/test_history_checkpoint.json", add_call)
         finally:
             ledger_path.unlink(missing_ok=True)
+            history_path.unlink(missing_ok=True)
 
     def test_linkedin_payload_contains_post_and_hashtags(self):
         payload = build_linkedin_payload(sample_package())
@@ -99,7 +118,7 @@ class PublishContentTests(unittest.TestCase):
         self.assertEqual(payload["visibility__code"], "anyone")
         self.assertNotIn("content__submitted_image_url", payload)
 
-    def test_linkedin_payload_attaches_poster_when_available(self):
+    def test_linkedin_payload_sets_submitted_url_when_poster_attached(self):
         package = sample_package()
         package["source_topic"] = {
             "title": "AI in Marketing",
@@ -113,15 +132,42 @@ class PublishContentTests(unittest.TestCase):
             payload["content__submitted_image_url"],
             "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
         )
-        self.assertNotIn("content__submitted_url", payload)
+        self.assertEqual(payload["content__submitted_url"], "https://example.com/ai-marketing")
         self.assertEqual(payload["content__title"], "A clear hook")
         self.assertEqual(payload["content__description"], "A useful insight.")
 
+    def test_linkedin_payload_falls_back_to_poster_url_when_no_source_url(self):
+        package = sample_package()
+        package["linkedin"]["cloudinary_asset"] = {
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        }
+        payload = build_linkedin_payload(package)
+        self.assertEqual(
+            payload["content__submitted_url"],
+            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        )
+
+    def test_linkedin_text_only_mode_omits_content_fields(self):
+        package = sample_package()
+        package["linkedin"]["cloudinary_asset"] = {
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        }
+        with patch.dict(os.environ, {"LINKEDIN_POST_MODE": "text_only"}):
+            payload = build_linkedin_payload(package)
+        self.assertNotIn("content__submitted_image_url", payload)
+        self.assertNotIn("content__submitted_url", payload)
+
     def test_instagram_payload_contains_four_ordered_assets_and_account(self):
-        payload = build_instagram_payload(sample_package())
+        with patch.dict(os.environ, {"INSTAGRAM_PAGE_ID": "17841480650886012"}):
+            payload = build_instagram_payload(sample_package())
         self.assertEqual(len(payload["media"]), 4)
         self.assertTrue(payload["media"][0].endswith("slide_1.png"))
-        self.assertEqual(payload["instagramPageId"], INSTAGRAM_PAGE_ID)
+        self.assertEqual(payload["instagramPageId"], "17841480650886012")
+
+    def test_instagram_page_id_validation_rejects_uuid(self):
+        with self.assertRaisesRegex(ValueError, "numeric"):
+            validate_instagram_page_id("02cb3f55-3d8f-800b-b50d-256c33e8367e")
+        self.assertEqual(validate_instagram_page_id("17841480650886012"), "17841480650886012")
 
     def test_instagram_requires_cloudinary_upload(self):
         package = sample_package()
@@ -167,7 +213,7 @@ class PublishContentTests(unittest.TestCase):
         self.assertEqual(args["params"], {"comment": "test"})
         self.assertEqual(args["connection_id"], "connection-123")
 
-    def test_missing_connection_config_exits_before_zapier(self):
+    def test_missing_or_invalid_connection_config_exits_before_zapier(self):
         cleared = {
             "LINKEDIN_CONNECTION_ID": "",
             "INSTAGRAM_CONNECTION_ID": "",
@@ -176,19 +222,26 @@ class PublishContentTests(unittest.TestCase):
         with patch.dict(os.environ, cleared, clear=False):
             with self.assertRaises(SystemExit):
                 require_publishing_config()
-        with patch.dict(
-            os.environ,
-            {
-                "LINKEDIN_CONNECTION_ID": "li-conn",
-                "INSTAGRAM_CONNECTION_ID": "ig-conn",
-                "INSTAGRAM_PAGE_ID": "ig-page",
-            },
-            clear=False,
-        ):
+
+        bad_uuid = {
+            "LINKEDIN_CONNECTION_ID": "li-conn",
+            "INSTAGRAM_CONNECTION_ID": "ig-conn",
+            "INSTAGRAM_PAGE_ID": "02cb3f55-3d8f-800b-b50d-256c33e8367e",
+        }
+        with patch.dict(os.environ, bad_uuid, clear=False):
+            with self.assertRaises(SystemExit):
+                require_publishing_config()
+
+        valid = {
+            "LINKEDIN_CONNECTION_ID": "li-conn",
+            "INSTAGRAM_CONNECTION_ID": "ig-conn",
+            "INSTAGRAM_PAGE_ID": "17841480650886012",
+        }
+        with patch.dict(os.environ, valid, clear=False):
             config = require_publishing_config()
             self.assertEqual(config["LINKEDIN_CONNECTION_ID"], "li-conn")
             self.assertEqual(config["INSTAGRAM_CONNECTION_ID"], "ig-conn")
-            self.assertEqual(config["INSTAGRAM_PAGE_ID"], "ig-page")
+            self.assertEqual(config["INSTAGRAM_PAGE_ID"], "17841480650886012")
 
 
 if __name__ == "__main__":
