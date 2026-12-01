@@ -1,4 +1,4 @@
-"""Generate LinkedIn copy, a LinkedIn poster, and a four-slide Instagram carousel.
+"""Generate funny, interesting fact posts with real photography for LinkedIn and Instagram.
 
 This module only generates local files. It has no social publishing or Cloudinary
 integration. Use --dry-run for deterministic local rendering without API access.
@@ -10,7 +10,6 @@ import base64
 import hashlib
 import io
 import json
-import math
 import os
 import re
 import sys
@@ -23,7 +22,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHING_DIR = ROOT / "data" / "publishing"
@@ -32,126 +31,141 @@ CONTENT_HISTORY_FILE = PUBLISHING_DIR / "content_history.json"
 LEDGER_FILE = PUBLISHING_DIR / "publishing_ledger.json"
 CAROUSEL_DIR = PUBLISHING_DIR / "carousel"
 WIDTH, HEIGHT = 1080, 1350
-MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+PHOTO_USER_AGENT = "SocialMediaAutomation/2.0 (https://github.com/jayarajt150-creator/social-media-automation-cloud)"
 
 CONTENT_PREFERENCES = [
-    "Digital marketing and SEO",
-    "AI tools and automation",
-    "Social media marketing",
-    "Business growth and entrepreneurship",
-    "Personal branding and marketing insights",
-    "X (Twitter) for real-time marketing buzz",
-    "New famous game releases and features",
-    "New popular movies and audience reviews",
-    "Current social media trends",
-    "Creator economy and content monetization",
-    "Consumer psychology and brand storytelling",
-    "Viral ad campaigns and brand teardowns",
-    "Tech gadgets, startups, and product launches",
+    "Absurd and hilarious true history facts",
+    "Weird human psychology and brain glitches",
+    "Bizarre science, space, and animal facts",
+    "Wild marketing stunts and hilarious brand fails",
+    "Crazy video game easter eggs and behind-the-scenes stories",
+    "Unbelievable movie trivia and Hollywood chaos",
+    "Funny internet culture and accidental tech history",
+    "Strange laws, accidental inventions, and real-world oddities",
+    "Mind-blowing money, business, and billionaire quirks",
+    "Hidden everyday design secrets and clever tricks",
+    "Pop culture rabbit holes and viral moments",
+    "Wild AI moments and futuristic tech oddities",
 ]
+
+PILLAR_BADGE_LABELS = {
+    "absurd and hilarious true history facts": "WEIRD HISTORY",
+    "weird human psychology and brain glitches": "BRAIN GLITCHES",
+    "bizarre science, space, and animal facts": "WILD SCIENCE",
+    "wild marketing stunts and hilarious brand fails": "BRAND CHAOS",
+    "crazy video game easter eggs and behind-the-scenes stories": "GAMING LORE",
+    "unbelievable movie trivia and hollywood chaos": "MOVIE TRIVIA",
+    "funny internet culture and accidental tech history": "INTERNET LORE",
+    "strange laws, accidental inventions, and real-world oddities": "WEIRD FACTS",
+    "mind-blowing money, business, and billionaire quirks": "WILD BUSINESS",
+    "hidden everyday design secrets and clever tricks": "HIDDEN SECRETS",
+    "pop culture rabbit holes and viral moments": "POP CULTURE",
+    "wild ai moments and futuristic tech oddities": "TECH ODDITIES",
+}
 
 EDITORIAL_THEMES = [
     {
-        "name": "emerald_signal",
-        "pattern": "radial_grid",
-        "bg": "#050709",
-        "bg_rgb": (5, 7, 9),
+        "name": "emerald_editorial",
+        "layout": "magazine_hero",
+        "bg": "#06080A",
+        "bg_rgb": (6, 8, 10),
+        "card_rgba": (10, 14, 18, 212),
         "card_body": "#0C1117",
-        "outline": "#1F2933",
-        "divider": "#374151",
+        "outline": "#26323D",
         "accent": "#10E893",
         "accent_rgb": (16, 232, 147),
         "secondary_rgb": (14, 165, 233),
-        "accent_text": "#04120C",
+        "accent_text": "#04140D",
         "title": "#FFFFFF",
-        "body": "#E2E8F0",
-        "muted": "#94A3B8",
-        "hero_title": "#FFFFFF",
+        "body": "#F1F5F9",
+        "muted": "#CBD5E1",
+        "footer_tag": "WAIT, REALLY?",
     },
     {
-        "name": "electric_cobalt",
-        "pattern": "diagonal_beams",
-        "bg": "#050811",
-        "bg_rgb": (5, 8, 17),
-        "card_body": "#0C1324",
-        "outline": "#1E293B",
-        "divider": "#334155",
-        "accent": "#38BDF8",
-        "accent_rgb": (56, 189, 248),
-        "secondary_rgb": (99, 102, 241),
-        "accent_text": "#04111D",
-        "title": "#FFFFFF",
-        "body": "#E2E8F0",
-        "muted": "#94A3B8",
-        "hero_title": "#FFFFFF",
-    },
-    {
-        "name": "solar_amber",
-        "pattern": "orbital_rings",
-        "bg": "#090705",
-        "bg_rgb": (9, 7, 5),
+        "name": "solar_gold",
+        "layout": "cinematic_frame",
+        "bg": "#090806",
+        "bg_rgb": (9, 8, 6),
+        "card_rgba": (16, 13, 9, 214),
         "card_body": "#14100C",
-        "outline": "#2C241B",
-        "divider": "#44382A",
-        "accent": "#F59E0B",
-        "accent_rgb": (245, 158, 11),
+        "outline": "#382E22",
+        "accent": "#FBBF24",
+        "accent_rgb": (251, 191, 36),
         "secondary_rgb": (249, 115, 22),
-        "accent_text": "#170D02",
+        "accent_text": "#1A1002",
         "title": "#FFFFFF",
-        "body": "#E7E5E4",
-        "muted": "#A8A29E",
-        "hero_title": "#FFFFFF",
+        "body": "#F5F5F4",
+        "muted": "#D6D3D1",
+        "footer_tag": "DAILY RABBIT HOLE",
     },
     {
-        "name": "signal_coral",
-        "pattern": "dot_matrix",
+        "name": "coral_pop",
+        "layout": "bold_split",
         "bg": "#0A0608",
         "bg_rgb": (10, 6, 8),
+        "card_rgba": (19, 11, 15, 214),
         "card_body": "#160E12",
-        "outline": "#2E1F27",
-        "divider": "#47303C",
+        "outline": "#3D2530",
         "accent": "#FB7185",
         "accent_rgb": (251, 113, 133),
         "secondary_rgb": (244, 63, 94),
-        "accent_text": "#1A0509",
+        "accent_text": "#1E050A",
         "title": "#FFFFFF",
-        "body": "#F1E9EC",
-        "muted": "#B09AA3",
-        "hero_title": "#FFFFFF",
+        "body": "#FAF5F7",
+        "muted": "#D8C2CB",
+        "footer_tag": "TRUE STORY",
     },
     {
-        "name": "ultraviolet_pulse",
-        "pattern": "dual_aurora",
+        "name": "electric_sky",
+        "layout": "magazine_hero",
+        "bg": "#050811",
+        "bg_rgb": (5, 8, 17),
+        "card_rgba": (10, 16, 30, 212),
+        "card_body": "#0C1324",
+        "outline": "#23324D",
+        "accent": "#38BDF8",
+        "accent_rgb": (56, 189, 248),
+        "secondary_rgb": (99, 102, 241),
+        "accent_text": "#03121E",
+        "title": "#FFFFFF",
+        "body": "#F1F5F9",
+        "muted": "#CBD5E1",
+        "footer_tag": "MIND BLOWN",
+    },
+    {
+        "name": "violet_hype",
+        "layout": "cinematic_frame",
         "bg": "#07060F",
         "bg_rgb": (7, 6, 15),
+        "card_rgba": (15, 13, 28, 214),
         "card_body": "#110F21",
-        "outline": "#272342",
-        "divider": "#3E3866",
-        "accent": "#A78BFA",
-        "accent_rgb": (167, 139, 250),
+        "outline": "#322D52",
+        "accent": "#C084FC",
+        "accent_rgb": (192, 132, 252),
         "secondary_rgb": (56, 189, 248),
-        "accent_text": "#0E091F",
+        "accent_text": "#130721",
         "title": "#FFFFFF",
-        "body": "#E4E2F5",
-        "muted": "#A39EC4",
-        "hero_title": "#FFFFFF",
+        "body": "#F3F0FA",
+        "muted": "#C9C2DF",
+        "footer_tag": "FUN FACT FILE",
     },
     {
-        "name": "acid_lime",
-        "pattern": "horizon_mesh",
+        "name": "lime_spark",
+        "layout": "bold_split",
         "bg": "#060905",
         "bg_rgb": (6, 9, 5),
+        "card_rgba": (12, 18, 10, 214),
         "card_body": "#0F150D",
-        "outline": "#23301E",
-        "divider": "#364A2E",
+        "outline": "#2A3A24",
         "accent": "#A3E635",
         "accent_rgb": (163, 230, 53),
         "secondary_rgb": (16, 185, 129),
         "accent_text": "#0B1402",
         "title": "#FFFFFF",
-        "body": "#E4ECE0",
-        "muted": "#9AA895",
-        "hero_title": "#FFFFFF",
+        "body": "#F2F7F0",
+        "muted": "#C6D3C1",
+        "footer_tag": "NO WAY THAT'S REAL",
     },
 ]
 
@@ -159,7 +173,7 @@ NEWS_THEME = EDITORIAL_THEMES[0]
 
 
 def get_theme(topic_title: str = "", day_seed: str | None = None) -> dict[str, Any]:
-    """Select a unique, cohesive editorial theme deterministically for each day/topic."""
+    """Select a unique theme + layout deterministically for each day/topic."""
     seed_day = (day_seed or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
     digest = hashlib.sha256(f"{seed_day}|{topic_title.strip().lower()}".encode("utf-8")).digest()
     index = int.from_bytes(digest[:4], "big") % len(EDITORIAL_THEMES)
@@ -216,7 +230,7 @@ def collect_used_topics(
 
 
 def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: str | None = None) -> list[str]:
-    """Rotate suggested content pillars daily while avoiding recently repeated ones."""
+    """Rotate suggested categories daily while avoiding recently repeated ones."""
     recent_norm = {p.strip().casefold() for p in (recent_pillars or []) if isinstance(p, str) and p.strip()}
     fresh = [p for p in CONTENT_PREFERENCES if p.casefold() not in recent_norm]
     pool = fresh if len(fresh) >= 3 else list(CONTENT_PREFERENCES)
@@ -233,27 +247,24 @@ def build_topic_prompt(
 ) -> str:
     spotlight_pillars = pick_preferred_pillars(recent_pillars)
     lines = [
-        "Propose ONE fresh, scroll-stopping, timely topic for a digital marketer, creator, and tech-savvy business audience.",
-        "Available content pillars:",
+        "Pick ONE genuinely funny, weird, surprising, or mind-blowing TRUE fact or real-world story that makes people laugh or say 'wait, is that actually real?!'",
+        "Skip boring corporate advice, dry B2B tips, and serious lectures. Go for pure curiosity, comedy, absurdity, pop culture, weird history, bizarre science, crazy brand stunts, wild gaming/movie trivia, or funny human psychology.",
+        "Categories to explore:",
     ]
     for pref in CONTENT_PREFERENCES:
         lines.append(f"- {pref}")
     lines.append(
-        "Today's priority pillars for maximum variety (strongly prefer choosing one of these): "
-        + "; ".join(spotlight_pillars)
+        "Today's fun spotlight categories (pick one of these for variety): " + "; ".join(spotlight_pillars)
     )
     if recent_pillars:
-        lines.append(
-            "Recently used pillars to avoid repeating today: " + ", ".join(recent_pillars[-4:])
-        )
+        lines.append("Avoid repeating these recently used categories: " + ", ".join(recent_pillars[-4:]))
     lines.extend([
-        "Do not repeat any listed title (case-insensitive) or closely reword an already-covered topic.",
-        "Return only a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, caveats, source_urls.",
-        "key_takeaways must be a list of 2 to 4 concrete, specific strings (no vague textbook advice).",
-        "caveats must be a non-empty sentence, even when the caveat is minor (for example: 'Verify claims against current platform documentation.').",
-        "hook must be a punchy complete sentence under 13 words.",
-        "source_urls must be a list of real https:// URLs supporting the topic (may be empty if no verified source URL is available; never invent URLs).",
-        "Use only facts and claims you can support. Do not invent statistics, quotes, customer stories, or case studies.",
+        "Do not repeat any previously used title.",
+        "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
+        "key_takeaways must be a list of 2 to 4 fun, surprising details or twists in the story.",
+        "hook must be a punchy, funny, scroll-stopping opening line under 13 words.",
+        "image_search_query must be 2 to 4 simple concrete visual keywords for finding a REAL photograph of the subject on stock/Wikimedia photo search (examples: 'astronaut floating space', 'submarine ocean navy', 'octopus underwater coral', 'vintage arcade neon', 'hollywood cinema marquee'). No abstract words.",
+        "source_urls must be a list of https:// URLs (or an empty list [] if none).",
     ])
     if history_titles:
         lines.append("Previously used titles (do not repeat):")
@@ -263,7 +274,7 @@ def build_topic_prompt(
     else:
         lines.append("Previously used titles (do not repeat): none")
     if retry_reason:
-        lines.append(f"IMPORTANT — your previous attempt was rejected because: {retry_reason}. Fix this issue.")
+        lines.append(f"Previous attempt failed validation: {retry_reason}. Fix this and return valid JSON.")
     lines.append("Return valid JSON only.")
     return "\n".join(lines)
 
@@ -279,7 +290,6 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
         "key_takeaways",
         "suggested_angle",
         "hook",
-        "caveats",
         "source_urls",
     ]
     missing = [key for key in required if key not in topic]
@@ -298,10 +308,8 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Generated topic field '{key}' must be a non-empty string.")
 
-    caveats = topic.get("caveats")
-    if not isinstance(caveats, str) or not caveats.strip():
-        print("Gemini returned empty caveats; using default.")
-        topic["caveats"] = "Verify claims and adapt guidance to your audience and context."
+    if not isinstance(topic.get("image_search_query"), str) or not topic["image_search_query"].strip():
+        topic["image_search_query"] = " ".join(re.findall(r"[A-Za-z0-9]+", title)[:4])
 
     key_takeaways = topic.get("key_takeaways")
     if not isinstance(key_takeaways, list) or not (2 <= len(key_takeaways) <= 4):
@@ -358,36 +366,25 @@ def select_topic(
 
 def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
     payload: dict[str, Any] = {
-        "task": "Create a high-quality social content package for a digital marketer.",
+        "task": "Turn this funny, interesting true fact into a viral, laugh-out-loud social media post and 4-slide Instagram carousel.",
         "source_topic": topic,
-        "audience": "business owners, marketers, creators, and professionals interested in practical digital growth",
+        "audience": "curious people on Instagram and LinkedIn who love wild facts, internet humor, weird trivia, and entertaining stories",
         "content_preferences": CONTENT_PREFERENCES,
-        "voice": (
-            "witty, funny, sarcastic, conversational, sharp, practical, confident, and human; "
-            "entertaining without sacrificing credibility"
-        ),
-        "humor_style": (
-            "Use sharp observational wit, playful snark about common marketing/creator/tech headaches, "
-            "and vivid concrete comparisons. Keep humor inclusive, never hateful or forced."
-        ),
+        "voice": "hilarious, witty, sarcastic, punchy, playful, dramatic, and effortlessly entertaining — like your funniest friend telling a crazy true story",
         "requirements": [
-            "Use only facts and claims supported by the supplied topic. Do not invent statistics, quotes, customer stories, or case studies.",
-            "Write like a sharp human creator, NOT a corporate textbook. Avoid robotic verbs like 'Distinguish between...', 'Identify routine...', 'Establish...', or 'Leverage...'. Use direct, punchy, conversational language.",
-            "Write scroll-stopping hooks. Open with a surprising insight, relatable pain point, bold observation, or witty truth. Avoid generic openings and empty clickbait.",
-            "LinkedIn: the first line (hook) must be 7-11 punchy words with NO trailing period (question marks or exclamation points are fine). Follow with 3 short scannable paragraphs separated by blank lines (\\n\\n), practical takeaways, and a natural discussion CTA. Include 3-5 relevant hashtags.",
-            "LinkedIn body: write 3 short paragraphs separated by \\n\\n, each 1-2 crisp sentences. Total length 350 to 700 characters so it breathes nicely on the poster card.",
-            "LinkedIn highlight: include a 'highlight' field under linkedin containing 2-4 exact consecutive words from linkedin.hook to accent in the poster's highlight color.",
-            "Headlines: slide 1 headline, slides 2-4 headlines, and linkedin.hook must NOT end with a trailing period or ellipsis.",
-            "Do not reuse the source article's own images, logos, or branded graphics.",
-            "Do not write hooks that imply fake personal suffering ('Remember when...', 'our professional suffering'). State the audience's real problem plainly.",
-            "Instagram caption: lead with an engaging hook, maintain a playful conversational tone, and end with a specific comment, save, or share prompt. Include 3-5 relevant hashtags.",
-            "Instagram carousel must contain exactly four slides, with a clear narrative: punchy news-cover hook (slide 1), sharp insight/reality check (slide 2), concrete tactical move (slide 3), and memorable takeaway + CTA (slide 4).",
-            "Instagram slide 1 is a bold cover slide: write a scroll-stopping headline (7-11 words) for ALL-CAPS display, a 'highlight' field with 2-4 exact consecutive key words from that headline, and a short 1-sentence 'body' (10-18 words) for alt-text.",
-            "Slides 2-4: concise punchy headline (3-7 words) with a 2-3 word 'highlight' from that headline; body must be crisp, conversational, concrete, and 22-38 words (use 2 short sentences for rhythm).",
-            "Include 'cover_image_prompt' under instagram: a concise visual prompt for a dramatic, high-contrast editorial photo representing the topic, with NO text, NO letters, and NO watermarks.",
-            "Avoid repeating the same sentence across slides. Do not use forced puns, stale meme language, offensive humor, emoji overload, fabricated claims, or misleading promises.",
-            "Do not sacrifice accuracy or clarity for humor. Keep serious or sensitive topics respectful and restrained.",
-            "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, cover_image_prompt, slides. Each slide has headline, highlight, and body.",
+            "BE GENUINELY FUNNY AND ENTERTAINING! Zero boring corporate jargon, zero dry textbook tone, zero LinkedIn hustle-bro lecturing.",
+            "Keep the energy playful, punchy, and sharp on EVERY slide — drop sarcastic asides, comedic exaggeration, and vivid punchlines while telling the real wild story.",
+            "LinkedIn hook: 6-11 bold, scroll-stopping words with NO trailing period (question marks or exclamation marks are great). Make people stop mid-scroll.",
+            "LinkedIn body: 3 short, funny, easy-to-scan paragraphs separated by \\n\\n (total 300 to 620 characters so it looks clean and airy on the poster). Tell the wild story with comedic timing.",
+            "LinkedIn highlight: 2-4 exact consecutive words from linkedin.hook to highlight in the accent color.",
+            "LinkedIn cta: a fun, playful question that actually makes people want to reply in the comments. Include 3-5 fun relevant hashtags.",
+            "Instagram caption: lead with a hilarious 1-line hook, add a quick witty comment on the fact, and end with a fun tag-a-friend or comment prompt. Include 3-5 hashtags.",
+            "Instagram carousel must have exactly 4 slides telling the story with killer comedic pacing: Slide 1 = jaw-dropping cover hook, Slide 2 = how this madness actually happened, Slide 3 = the wildest/funniest twist, Slide 4 = hilarious punchline + fun comment CTA.",
+            "Slide 1 headline: 6-10 punchy ALL-CAPS words with NO trailing period, plus 'highlight' (2-4 exact consecutive words from that headline) and a short 1-sentence 'body' for alt-text.",
+            "Slides 2-4: super punchy headline (3-6 words, NO trailing period), 'highlight' (1-3 exact words from headline), and a crisp, funny 20-35 word body.",
+            "Include 'image_search_query' under instagram: 2-4 concrete visual words to fetch a dramatic REAL photograph matching the story (e.g. 'navy submarine ocean', 'ancient egypt pyramid night', 'retro arcade games').",
+            "Include 'cover_image_prompt' under instagram: a vivid cinematic editorial photo prompt representing the story with no text or watermarks.",
+            "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, image_search_query, cover_image_prompt, slides.",
         ],
         "output_schema": {
             "linkedin": {
@@ -400,6 +397,7 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
             "instagram": {
                 "caption": "string",
                 "hashtags": ["string"],
+                "image_search_query": "string",
                 "cover_image_prompt": "string",
                 "slides": [{"headline": "string", "highlight": "string", "body": "string"}],
             },
@@ -565,7 +563,7 @@ def _post_gemini_once(
         + urllib.parse.quote(model, safe="")
         + ":generateContent"
     )
-    gen_config: dict[str, Any] = {"temperature": 0.7, "maxOutputTokens": 5000}
+    gen_config: dict[str, Any] = {"temperature": 0.9, "maxOutputTokens": 5000}
     body: dict[str, Any] = {
         "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
         "generationConfig": gen_config,
@@ -736,9 +734,10 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
         "hashtags": normalize_hashtags(instagram.get("hashtags")),
         "slides": normalized_slides,
     }
-    cover_prompt = instagram.get("cover_image_prompt")
-    if isinstance(cover_prompt, str) and cover_prompt.strip():
-        instagram_payload["cover_image_prompt"] = cover_prompt.strip()
+    for optional_key in ("cover_image_prompt", "image_search_query"):
+        val = instagram.get(optional_key)
+        if isinstance(val, str) and val.strip():
+            instagram_payload[optional_key] = val.strip()
     return {"linkedin": normalized_linkedin, "instagram": instagram_payload}
 
 
@@ -747,94 +746,283 @@ def _load_image_from_bytes(data: bytes) -> Image.Image | None:
         return None
     try:
         with Image.open(io.BytesIO(data)) as loaded:
-            return loaded.convert("RGB")
+            img = loaded.convert("RGB")
+            if img.width < 500 or img.height < 350:
+                return None
+            return img
     except Exception:
         return None
 
 
-def generate_cover_image_gemini(api_key: str, prompt: str) -> Image.Image | None:
-    """Try Gemini native image generation or Imagen for a Slide 1 editorial cover visual."""
-    if not api_key or not prompt:
+def _download_photo_url(url: str, timeout: int = 15) -> Image.Image | None:
+    if not isinstance(url, str) or not url.startswith("https://"):
         return None
-    configured = os.getenv("GEMINI_IMAGE_MODEL", "").strip()
-    models = [m for m in [configured, "gemini-2.5-flash-image", "imagen-3.0-generate-002"] if m]
-    seen: set[str] = set()
-    ordered_models = [m for m in models if not (m in seen or seen.add(m))]
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "image/*,*/*"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if ctype and not ("image/" in ctype or "octet-stream" in ctype):
+                return None
+            if "svg" in ctype:
+                return None
+            data = resp.read(MAX_IMAGE_BYTES + 1)
+        return _load_image_from_bytes(data)
+    except Exception:
+        return None
 
-    full_prompt = (
-        f"{prompt.strip()}. High-contrast editorial photojournalism style, moody dark studio lighting, "
-        "dramatic composition, clean focal subject in the upper center, dark vignette edges, "
-        "strictly no text, no words, no logos, no watermarks."
+
+def _clean_photo_query(query: str) -> str:
+    words = re.findall(r"[A-Za-z0-9]+", query or "")
+    stop = {"the", "and", "for", "with", "that", "this", "from", "about", "into", "your", "how", "why", "once"}
+    filtered = [w for w in words if len(w) > 2 and w.lower() not in stop]
+    return " ".join((filtered or words)[:4])
+
+
+def fetch_pexels_image(query: str) -> Image.Image | None:
+    api_key = os.getenv("PEXELS_API_KEY", "").strip()
+    if not api_key or not query:
+        return None
+    url = (
+        "https://api.pexels.com/v1/search?per_page=8&orientation=portrait&query="
+        + urllib.parse.quote(query)
     )
-
-    for model_name in ordered_models:
-        try:
-            if model_name.startswith("imagen-"):
-                endpoint = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + urllib.parse.quote(model_name, safe="")
-                    + ":predict"
-                )
-                body = {
-                    "instances": [{"prompt": full_prompt}],
-                    "parameters": {"sampleCount": 1, "aspectRatio": "4:3"},
-                }
-            else:
-                endpoint = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + urllib.parse.quote(model_name, safe="")
-                    + ":generateContent"
-                )
-                body = {
-                    "contents": [{"role": "user", "parts": [{"text": full_prompt}]}],
-                    "generationConfig": {"responseModalities": ["IMAGE"]},
-                }
-
-            req = urllib.request.Request(
-                endpoint,
-                data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-
-            if model_name.startswith("imagen-"):
-                preds = payload.get("predictions") or []
-                b64 = preds[0].get("bytesBase64Encoded") if preds and isinstance(preds[0], dict) else None
-                if isinstance(b64, str) and b64:
-                    img = _load_image_from_bytes(base64.b64decode(b64))
-                    if img is not None:
-                        print(f"Generated Slide 1 cover image via {model_name}.")
-                        return img
-            else:
-                candidates = payload.get("candidates") or []
-                for cand in candidates:
-                    parts = (cand.get("content") or {}).get("parts") or []
-                    for part in parts:
-                        inline = part.get("inlineData") or part.get("inline_data")
-                        if isinstance(inline, dict) and isinstance(inline.get("data"), str):
-                            img = _load_image_from_bytes(base64.b64decode(inline["data"]))
-                            if img is not None:
-                                print(f"Generated Slide 1 cover image via {model_name}.")
-                                return img
-        except urllib.error.HTTPError as exc:
-            detail = _gemini_error_message(exc, api_key)
-            print(f"Cover image generation skipped for {model_name}: HTTP {exc.code}{detail}")
-        except Exception as exc:
-            print(f"Cover image generation skipped for {model_name}: {type(exc).__name__}")
+    try:
+        req = urllib.request.Request(
+            url, headers={"Authorization": api_key, "User-Agent": PHOTO_USER_AGENT}
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for photo in payload.get("photos") or []:
+            src = (photo.get("src") or {}).get("large2x") or (photo.get("src") or {}).get("large")
+            img = _download_photo_url(src)
+            if img is not None:
+                print(f"Fetched real background photo from Pexels for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Pexels photo search skipped ({type(exc).__name__}).")
     return None
 
 
-def fetch_cover_image(topic: dict, image_prompt: str = "", api_key: str = "") -> Image.Image | None:
-    """Try Gemini AI cover image; fall back to the day's unique generative editorial artwork."""
-    prompt = (image_prompt or "").strip() or (
-        f"Editorial visual representing: {topic.get('title', 'digital marketing and AI technology')}"
+def fetch_openverse_image(query: str) -> Image.Image | None:
+    """Fetch a real, watermark-free high-res photograph from Openverse (no API key needed)."""
+    if not query:
+        return None
+    params = urllib.parse.urlencode({
+        "q": query,
+        "category": "photograph",
+        "page_size": 12,
+    })
+    url = f"https://api.openverse.org/v1/images/?{params}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        results = payload.get("results") or []
+        candidates = []
+        for item in results:
+            if not isinstance(item, dict):
+                continue
+            img_url = item.get("url")
+            if not isinstance(img_url, str) or not img_url.startswith("https://"):
+                continue
+            lower_url = img_url.lower()
+            if any(ext in lower_url for ext in (".svg", ".gif", ".tif", ".tiff")):
+                continue
+            w = int(item.get("width") or 0)
+            h = int(item.get("height") or 0)
+            if w >= 650 and h >= 450:
+                ratio = w / float(h)
+                if 0.45 <= ratio <= 2.3:
+                    candidates.append(img_url)
+        for img_url in candidates[:6]:
+            img = _download_photo_url(img_url)
+            if img is not None:
+                print(f"Fetched real background photo from Openverse for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Openverse photo search skipped for {query!r} ({type(exc).__name__}).")
+    return None
+
+
+def fetch_wikimedia_image(query: str) -> Image.Image | None:
+    """Fetch a real editorial photograph from Wikimedia Commons (no API key needed)."""
+    if not query:
+        return None
+    params = urllib.parse.urlencode({
+        "action": "query",
+        "generator": "search",
+        "gsrnamespace": "6",
+        "gsrsearch": f"filetype:bitmap {query}",
+        "gsrlimit": "10",
+        "prop": "imageinfo",
+        "iiprop": "url|size|mime",
+        "iiurlwidth": "1280",
+        "format": "json",
+    })
+    url = f"https://commons.wikimedia.org/w/api.php?{params}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        pages = (payload.get("query") or {}).get("pages") or {}
+        candidates = []
+        for page in pages.values():
+            infos = page.get("imageinfo") or []
+            if not infos or not isinstance(infos[0], dict):
+                continue
+            info = infos[0]
+            mime = (info.get("mime") or "").lower()
+            if mime not in {"image/jpeg", "image/png", "image/webp"}:
+                continue
+            w = int(info.get("width") or 0)
+            h = int(info.get("height") or 0)
+            if w < 700 or h < 450:
+                continue
+            ratio = w / float(h)
+            if not (0.45 <= ratio <= 2.3):
+                continue
+            candidate_url = info.get("thumburl") or info.get("url")
+            if isinstance(candidate_url, str) and candidate_url.startswith("https://"):
+                candidates.append(candidate_url)
+        for img_url in candidates[:6]:
+            img = _download_photo_url(img_url)
+            if img is not None:
+                print(f"Fetched real background photo from Wikimedia Commons for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Wikimedia photo search skipped for {query!r} ({type(exc).__name__}).")
+    return None
+
+
+def generate_cover_image_gemini(api_key: str, prompt: str) -> Image.Image | None:
+    """Optional Gemini native image generation / Imagen when quota is available."""
+    if not api_key or not prompt:
+        return None
+    configured = os.getenv("GEMINI_IMAGE_MODEL", "").strip()
+    if not configured:
+        return None
+
+    full_prompt = (
+        f"{prompt.strip()}. High-contrast editorial photojournalism style, dramatic lighting, "
+        "clean focal subject, strictly no text, no words, no logos, no watermarks."
     )
-    img = generate_cover_image_gemini(api_key, prompt)
-    if img is None:
-        print("Cover image: using generative editorial backdrop.")
-    return img
+    try:
+        if configured.startswith("imagen-"):
+            endpoint = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                + urllib.parse.quote(configured, safe="")
+                + ":predict"
+            )
+            body = {
+                "instances": [{"prompt": full_prompt}],
+                "parameters": {"sampleCount": 1, "aspectRatio": "3:4"},
+            }
+        else:
+            endpoint = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                + urllib.parse.quote(configured, safe="")
+                + ":generateContent"
+            )
+            body = {
+                "contents": [{"role": "user", "parts": [{"text": full_prompt}]}],
+                "generationConfig": {"responseModalities": ["IMAGE"]},
+            }
+
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=60) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+
+        if configured.startswith("imagen-"):
+            preds = payload.get("predictions") or []
+            b64 = preds[0].get("bytesBase64Encoded") if preds and isinstance(preds[0], dict) else None
+            if isinstance(b64, str) and b64:
+                img = _load_image_from_bytes(base64.b64decode(b64))
+                if img is not None:
+                    print(f"Generated cover image via {configured}.")
+                    return img
+        else:
+            for cand in payload.get("candidates") or []:
+                for part in (cand.get("content") or {}).get("parts") or []:
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if isinstance(inline, dict) and isinstance(inline.get("data"), str):
+                        img = _load_image_from_bytes(base64.b64decode(inline["data"]))
+                        if img is not None:
+                            print(f"Generated cover image via {configured}.")
+                            return img
+    except urllib.error.HTTPError as exc:
+        detail = _gemini_error_message(exc, api_key)
+        print(f"Gemini cover image skipped for {configured}: HTTP {exc.code}{detail}")
+    except Exception as exc:
+        print(f"Gemini cover image skipped for {configured}: {type(exc).__name__}")
+    return None
+
+
+def fetch_cover_image(
+    topic: dict,
+    image_prompt: str = "",
+    api_key: str = "",
+    search_query: str = "",
+) -> Image.Image | None:
+    """Fetch a real high-resolution photograph matching the story."""
+    queries: list[str] = []
+    for raw in (
+        search_query,
+        topic.get("image_search_query", "") if isinstance(topic, dict) else "",
+        topic.get("title", "") if isinstance(topic, dict) else "",
+        topic.get("content_pillar", "") if isinstance(topic, dict) else "",
+    ):
+        cleaned = _clean_photo_query(str(raw or ""))
+        if cleaned and cleaned not in queries:
+            queries.append(cleaned)
+    if not queries:
+        queries.append("dramatic night city neon")
+
+    # 1. Try Pexels (if API key configured)
+    for q in queries[:2]:
+        img = fetch_pexels_image(q)
+        if img is not None:
+            return img
+
+    # 2. Try Openverse (free real CC photography, no key required)
+    for q in queries[:3]:
+        img = fetch_openverse_image(q)
+        if img is not None:
+            return img
+
+    # 3. Try Wikimedia Commons (free real editorial photography, no key required)
+    for q in queries[:3]:
+        img = fetch_wikimedia_image(q)
+        if img is not None:
+            return img
+
+    # 4. Optional Gemini image model if explicitly configured
+    if api_key and image_prompt:
+        img = generate_cover_image_gemini(api_key, image_prompt)
+        if img is not None:
+            return img
+
+    # 5. Broad fallback real photo query so posters almost always have real photography
+    for fallback_query in ("cinema dramatic lighting", "neon street night", "vintage museum architecture"):
+        img = fetch_openverse_image(fallback_query)
+        if img is not None:
+            return img
+
+    print("Cover photo unavailable; falling back to dark editorial backdrop.")
+    return None
 
 
 def font(size: int, bold: bool = False, condensed: bool = False):
@@ -874,7 +1062,6 @@ def font(size: int, bold: bool = False, condensed: bool = False):
 
 
 def _clean_display_headline(headline: str) -> str:
-    """Trim whitespace and drop awkward trailing periods on ALL-CAPS poster headlines."""
     text = headline.strip()
     if text.endswith(".") and not text.endswith("..."):
         text = text[:-1].rstrip()
@@ -916,8 +1103,9 @@ def draw_highlighted_headline(
     x_left: int = 0,
     line_gap: int = 12,
     max_lines: int = 4,
+    shadow: bool = True,
 ) -> int:
-    """Render an uppercase bold headline with inline accent-color keyword highlighting."""
+    """Render bold ALL-CAPS magazine typography with subtle drop shadow and accent highlight."""
     words = _clean_display_headline(headline).upper().split()
     if not words:
         return y_start
@@ -951,6 +1139,8 @@ def draw_highlighted_headline(
         x = (WIDTH - line_w) // 2 if centered else x_left
         for pos, (word_idx, word) in enumerate(line):
             fill = accent_fill if (span and span[0] <= word_idx <= span[1]) else normal_fill
+            if shadow:
+                draw.text((x + 3, y + 4), word, font=selected_font, fill="#000000")
             draw.text((x, y), word, font=selected_font, fill=fill)
             word_w = draw.textbbox((0, 0), word, font=selected_font)[2]
             x += word_w + (space_w if pos < len(line) - 1 else 0)
@@ -966,153 +1156,103 @@ def _fit_cover_image(image: Image.Image, target_w: int, target_h: int) -> Image.
     new_h = max(target_h, int(round(src_h * scale)))
     resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (new_w - target_w) // 2
-    top = max(0, int((new_h - target_h) * 0.25))
+    top = max(0, int((new_h - target_h) * 0.28))
     return resized.crop((left, top, left + target_w, top + target_h))
 
 
-def _render_generative_backdrop(width: int, height: int, theme: dict[str, Any]) -> Image.Image:
-    """Create a smooth, blurred dark editorial backdrop unique to the day's theme."""
-    bg_rgb = theme["bg_rgb"]
-    accent_rgb = theme["accent_rgb"]
-    sec_rgb = theme["secondary_rgb"]
-    pattern = theme.get("pattern", "radial_grid")
-
-    base = Image.new("RGBA", (width, height), bg_rgb + (255,))
-
-    # Soft blurred aurora/spotlight layer (true Gaussian blur, never hard-edged circles)
-    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    gdraw = ImageDraw.Draw(glow)
-    if pattern == "diagonal_beams":
-        gdraw.ellipse((width - 520, -140, width + 180, 480), fill=accent_rgb + (105,))
-        gdraw.ellipse((-160, 140, 460, 660), fill=sec_rgb + (75,))
-    elif pattern == "orbital_rings":
-        gdraw.ellipse((width // 2 - 340, 20, width // 2 + 340, 560), fill=accent_rgb + (95,))
-        gdraw.ellipse((width // 2 - 180, 140, width // 2 + 180, 420), fill=sec_rgb + (65,))
-    elif pattern == "dot_matrix":
-        gdraw.ellipse((80, -80, 740, 460), fill=accent_rgb + (95,))
-        gdraw.ellipse((width - 420, 220, width + 140, 680), fill=sec_rgb + (75,))
-    elif pattern == "dual_aurora":
-        gdraw.ellipse((-120, -100, 620, 480), fill=accent_rgb + (105,))
-        gdraw.ellipse((460, 40, width + 160, 560), fill=sec_rgb + (85,))
-    elif pattern == "horizon_mesh":
-        gdraw.ellipse((width // 2 - 400, 120, width // 2 + 400, 620), fill=accent_rgb + (88,))
-        gdraw.ellipse((140, -120, 640, 320), fill=sec_rgb + (65,))
-    else:  # radial_grid
-        gdraw.ellipse((width // 2 - 360, -60, width // 2 + 360, 520), fill=accent_rgb + (95,))
-        gdraw.ellipse((width - 360, 180, width + 120, 620), fill=sec_rgb + (60,))
-
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=120))
-    base = Image.alpha_composite(base, glow)
-
-    # Crisp subtle geometric vector pattern layer
-    geom = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    pdraw = ImageDraw.Draw(geom)
-
-    if pattern == "radial_grid":
-        for gx in range(72, width, 72):
-            pdraw.line((gx, 0, gx, height), fill=(255, 255, 255, 16), width=1)
-        for gy in range(72, height, 72):
-            pdraw.line((0, gy, width, gy), fill=(255, 255, 255, 16), width=1)
-        # Accent intersection nodes + subtle central viewfinder
-        cx, cy = width // 2, 310
-        pdraw.ellipse((cx - 190, cy - 190, cx + 190, cy + 190), outline=accent_rgb + (58,), width=2)
-        pdraw.ellipse((cx - 120, cy - 120, cx + 120, cy + 120), outline=(255, 255, 255, 28), width=1)
-        for nx in (216, 504, 792):
-            for ny in (144, 288, 432):
-                pdraw.ellipse((nx - 4, ny - 4, nx + 4, ny + 4), fill=accent_rgb + (95,))
-
-    elif pattern == "diagonal_beams":
-        for offset in range(-height, width + height, 68):
-            pdraw.line((offset, 0, offset - height // 2, height), fill=(255, 255, 255, 15), width=1)
-        for offset in (180, 420, 680):
-            pdraw.line((offset, 0, offset - 260, height), fill=accent_rgb + (42,), width=2)
-        # Subtle corner frame brackets
-        pdraw.line((width - 140, 130, width - 72, 130, width - 72, 198), fill=accent_rgb + (90,), width=2)
-        pdraw.line((72, 460, 72, 528, 140, 528), fill=accent_rgb + (75,), width=2)
-
-    elif pattern == "orbital_rings":
-        cx, cy = width // 2, 310
-        for r, a in ((130, 65), (220, 42), (320, 28), (430, 18)):
-            pdraw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=accent_rgb + (a,), width=2 if r == 220 else 1)
-        pdraw.line((72, cy, width - 72, cy), fill=(255, 255, 255, 16), width=1)
-        pdraw.line((cx, 48, cx, height - 100), fill=(255, 255, 255, 16), width=1)
-        for angle_deg, radius in ((35, 220), (155, 320), (295, 130)):
-            rad = math.radians(angle_deg)
-            px = int(cx + radius * math.cos(rad))
-            py = int(cy + radius * math.sin(rad))
-            pdraw.ellipse((px - 6, py - 6, px + 6, py + 6), fill=accent_rgb + (150,))
-
-    elif pattern == "dot_matrix":
-        for gx in range(48, width - 36, 44):
-            for gy in range(48, height - 80, 44):
-                dist = math.hypot(gx - width * 0.42, gy - 260)
-                if dist < 240:
-                    pdraw.ellipse((gx - 2, gy - 2, gx + 2, gy + 2), fill=accent_rgb + (85,))
-                else:
-                    pdraw.ellipse((gx - 1, gy - 1, gx + 1, gy + 1), fill=(255, 255, 255, 28))
-        pdraw.rounded_rectangle((width - 280, 150, width - 72, 358), radius=24, outline=accent_rgb + (48,), width=2)
-
-    elif pattern == "dual_aurora":
-        for gy in range(88, height - 100, 56):
-            pdraw.line((72, gy, width - 72, gy), fill=(255, 255, 255, 14), width=1)
-        pdraw.arc((110, 90, 690, 670), start=190, end=350, fill=accent_rgb + (75,), width=2)
-        pdraw.arc((390, 60, 970, 640), start=10, end=170, fill=sec_rgb + (68,), width=2)
-        for px, py in ((220, 200), (820, 260), (540, 380)):
-            pdraw.ellipse((px - 5, py - 5, px + 5, py + 5), fill=accent_rgb + (140,))
-
-    else:  # horizon_mesh
-        vanish_x, vanish_y = width // 2, 160
-        for x_end in range(-200, width + 240, 110):
-            pdraw.line((vanish_x, vanish_y, x_end, height), fill=(255, 255, 255, 16), width=1)
-        for step in range(1, 9):
-            hy = vanish_y + int((height - vanish_y) * ((step / 8.0) ** 1.7))
-            alpha = 26 if step % 2 == 0 else 14
-            pdraw.line((0, hy, width, hy), fill=accent_rgb + (alpha,), width=1)
-
-    base = Image.alpha_composite(base, geom)
-    return base.convert("RGB")
+def _grade_editorial_photo(photo: Image.Image) -> Image.Image:
+    """Apply subtle studio magazine color grading (rich contrast + crisp saturation)."""
+    graded = ImageEnhance.Contrast(photo).enhance(1.12)
+    graded = ImageEnhance.Color(graded).enhance(1.08)
+    graded = ImageEnhance.Brightness(graded).enhance(0.92)
+    return graded
 
 
-def _apply_cover_backdrop(
+def _apply_fullbleed_photo_backdrop(
     canvas: Image.Image,
     cover_image: Image.Image | None,
     theme: dict[str, Any],
     *,
-    cover_h: int = 760,
+    dark_start_ratio: float = 0.36,
+    dark_peak_alpha: int = 248,
 ) -> None:
-    """Place cover photo or unique generative editorial artwork fading seamlessly into canvas bg."""
-    if cover_image is not None:
-        fitted = _fit_cover_image(cover_image, WIDTH, cover_h)
-        canvas.paste(fitted, (0, 0))
-    else:
-        artwork = _render_generative_backdrop(WIDTH, cover_h, theme)
-        canvas.paste(artwork, (0, 0))
-
+    """Render a full-bleed real photograph with studio color grading and cinematic gradient scrim."""
     bg_rgb = theme["bg_rgb"]
-    fade = Image.new("RGBA", (WIDTH, cover_h), (0, 0, 0, 0))
-    fdraw = ImageDraw.Draw(fade)
-    fade_start = int(cover_h * 0.42)
-    fade_end = cover_h - 32
-    for y in range(fade_start, cover_h):
-        if y >= fade_end:
-            alpha = 255
+    if cover_image is not None:
+        fitted = _grade_editorial_photo(_fit_cover_image(cover_image, WIDTH, HEIGHT))
+        base = fitted.convert("RGBA")
+    else:
+        # Clean dark moody fallback when offline (--dry-run)
+        base = Image.new("RGBA", (WIDTH, HEIGHT), bg_rgb + (255,))
+        glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        gdraw.ellipse((WIDTH // 2 - 420, -100, WIDTH // 2 + 420, 620), fill=theme["accent_rgb"] + (75,))
+        gdraw.ellipse((-120, 260, 480, 820), fill=theme["secondary_rgb"] + (55,))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=140))
+        base = Image.alpha_composite(base, glow)
+
+    # Top subtle vignette (for legible category badges) + cinematic lower scrim (for magazine headline)
+    scrim = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(scrim)
+
+    top_vignette_h = 240
+    for y in range(top_vignette_h):
+        t = 1.0 - (y / float(top_vignette_h))
+        alpha = int(175 * (t ** 1.4))
+        sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
+
+    scrim_start = int(HEIGHT * dark_start_ratio)
+    scrim_solid = int(HEIGHT * 0.80)
+    for y in range(scrim_start, HEIGHT):
+        if y >= scrim_solid:
+            alpha = dark_peak_alpha
         else:
-            t = (y - fade_start) / float(fade_end - fade_start)
-            alpha = int(255 * (t ** 1.55))
-        fdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
-    top_region = canvas.crop((0, 0, WIDTH, cover_h)).convert("RGBA")
-    blended = Image.alpha_composite(top_region, fade)
+            t = (y - scrim_start) / float(scrim_solid - scrim_start)
+            alpha = int(dark_peak_alpha * (t ** 1.45))
+        sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
+
+    blended = Image.alpha_composite(base, scrim)
     canvas.paste(blended.convert("RGB"), (0, 0))
 
 
-def _apply_ambient_corner_glow(canvas: Image.Image, theme: dict[str, Any]) -> None:
-    """Add a subtle ambient accent glow on content slides (Slides 2-4) matching Slide 1."""
-    glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    gdraw = ImageDraw.Draw(glow)
-    gdraw.ellipse((WIDTH - 460, -140, WIDTH + 120, 420), fill=theme["accent_rgb"] + (42,))
-    gdraw.ellipse((-180, HEIGHT - 420, 360, HEIGHT + 120), fill=theme["secondary_rgb"] + (28,))
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=140))
-    blended = Image.alpha_composite(canvas.convert("RGBA"), glow)
+def _apply_blurred_photo_backdrop(
+    canvas: Image.Image,
+    cover_image: Image.Image | None,
+    theme: dict[str, Any],
+) -> None:
+    """Use a softly blurred, darkened version of the real photo on Slides 2-4 for magazine cohesion."""
+    bg_rgb = theme["bg_rgb"]
+    if cover_image is not None:
+        fitted = _fit_cover_image(cover_image, WIDTH, HEIGHT)
+        blurred = fitted.filter(ImageFilter.GaussianBlur(radius=34)).convert("RGBA")
+        tint = Image.new("RGBA", (WIDTH, HEIGHT), bg_rgb + (188,))
+        blended = Image.alpha_composite(blurred, tint)
+        canvas.paste(blended.convert("RGB"), (0, 0))
+    else:
+        base = Image.new("RGBA", (WIDTH, HEIGHT), bg_rgb + (255,))
+        glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        gdraw.ellipse((WIDTH - 460, -140, WIDTH + 120, 420), fill=theme["accent_rgb"] + (45,))
+        gdraw.ellipse((-180, HEIGHT - 420, 360, HEIGHT + 120), fill=theme["secondary_rgb"] + (32,))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=140))
+        blended = Image.alpha_composite(base, glow)
+        canvas.paste(blended.convert("RGB"), (0, 0))
+
+
+def _paste_glass_card(
+    canvas: Image.Image,
+    box: tuple[int, int, int, int],
+    *,
+    radius: int,
+    fill_rgba: tuple[int, int, int, int],
+    outline_rgba: tuple[int, int, int, int],
+    outline_width: int = 2,
+) -> None:
+    """Alpha-composite a sleek frosted dark glass card onto the canvas."""
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ldraw = ImageDraw.Draw(layer)
+    ldraw.rounded_rectangle(box, radius=radius, fill=fill_rgba, outline=outline_rgba, width=outline_width)
+    blended = Image.alpha_composite(canvas.convert("RGBA"), layer)
     canvas.paste(blended.convert("RGB"), (0, 0))
 
 
@@ -1178,12 +1318,10 @@ def draw_wrapped(
     glyph_h = bbox[3] - bbox[1]
     line_height = glyph_h + line_gap
 
-    # Flatten with paragraph-break markers so line limits and sentence clipping work cleanly.
     items: list[tuple[str, bool]] = []
     for p_idx, p_lines in enumerate(paragraphs):
         for l_idx, line in enumerate(p_lines):
-            is_para_start = p_idx > 0 and l_idx == 0
-            items.append((line, is_para_start))
+            items.append((line, p_idx > 0 and l_idx == 0))
 
     if max_lines is not None and len(items) > max_lines:
         trimmed_items = items[:max_lines]
@@ -1213,24 +1351,7 @@ def draw_wrapped(
     return y
 
 
-PILLAR_BADGE_LABELS = {
-    "digital marketing and seo": "DIGITAL MARKETING & SEO",
-    "ai tools and automation": "AI TOOLS & AUTOMATION",
-    "social media marketing": "SOCIAL MEDIA MARKETING",
-    "business growth and entrepreneurship": "BUSINESS & GROWTH",
-    "personal branding and marketing insights": "PERSONAL BRANDING",
-    "x (twitter) for real-time marketing buzz": "X MARKETING BUZZ",
-    "new famous game releases and features": "GAMING & RELEASES",
-    "new popular movies and audience reviews": "MOVIES & REVIEWS",
-    "current social media trends": "SOCIAL MEDIA TRENDS",
-    "creator economy and content monetization": "CREATOR ECONOMY",
-    "consumer psychology and brand storytelling": "CONSUMER PSYCHOLOGY",
-    "viral ad campaigns and brand teardowns": "BRAND TEARDOWNS",
-    "tech gadgets, startups, and product launches": "TECH & LAUNCHES",
-}
-
-
-def format_category_badge(pillar: str, fallback: str = "AI & DIGITAL GROWTH", max_chars: int = 30) -> str:
+def format_category_badge(pillar: str, fallback: str = "FUN FACT", max_chars: int = 28) -> str:
     """Format a crisp uppercase badge label without ever truncating mid-word."""
     raw = (pillar or "").strip()
     if not raw:
@@ -1252,15 +1373,13 @@ def format_category_badge(pillar: str, fallback: str = "AI & DIGITAL GROWTH", ma
 
 
 def _brand_text() -> str:
-    value = os.getenv("POSTER_BRAND_TEXT", "").strip() or "JAYARAJ T | PERSPECTIVE"
+    value = os.getenv("POSTER_BRAND_TEXT", "").strip() or "JAYARAJ T"
     return "" if value.lower() == "none" else value
 
 
 def _short_brand_text() -> str:
     full = _brand_text()
-    if not full:
-        return ""
-    return full.split("|")[0].strip()
+    return full.split("|")[0].strip() if full else ""
 
 
 def render_slide(
@@ -1273,145 +1392,173 @@ def render_slide(
     theme: dict[str, Any] | None = None,
 ) -> None:
     theme = theme or get_theme(topic_title)
+    layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
-    draw = ImageDraw.Draw(image)
-
-    category_text = format_category_badge(pillar, fallback="AI & DIGITAL GROWTH")
+    category_text = format_category_badge(pillar, fallback="WILD FACT")
 
     if index == 1:
-        _apply_cover_backdrop(image, cover_image, theme, cover_h=760)
+        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.38, dark_peak_alpha=246)
         draw = ImageDraw.Draw(image)
 
-        # Top-left category pill
-        pill_font = font(18, True)
-        pill_text = category_text
-        pb = draw.textbbox((0, 0), pill_text, font=pill_font)
-        pw = (pb[2] - pb[0]) + 36
-        draw.rounded_rectangle(
-            (64, 56, 64 + pw, 98),
-            radius=14,
-            fill=theme["card_body"],
-            outline=theme["outline"],
-            width=1,
-        )
-        draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
+        # Optional designer hairline inner frame on cinematic_frame layout
+        if layout == "cinematic_frame":
+            draw.rounded_rectangle((32, 32, WIDTH - 32, HEIGHT - 32), radius=24, outline=theme["accent"], width=2)
 
-        # Top-right slide counter pill
+        pill_font = font(18, True)
+        # Top-right counter badge
         counter_text = "01 / 04"
         cb_top = draw.textbbox((0, 0), counter_text, font=pill_font)
         cw = (cb_top[2] - cb_top[0]) + 32
-        draw.rounded_rectangle(
+        _paste_glass_card(
+            image,
             (WIDTH - 64 - cw, 56, WIDTH - 64, 98),
             radius=14,
-            fill=theme["card_body"],
-            outline=theme["outline"],
-            width=1,
+            fill_rgba=(10, 12, 16, 175),
+            outline_rgba=(255, 255, 255, 55),
+            outline_width=1,
         )
-        draw.text((WIDTH - 64 - cw + 16, 67), counter_text, font=pill_font, fill=theme["muted"])
+        draw = ImageDraw.Draw(image)
+        draw.text((WIDTH - 64 - cw + 16, 67), counter_text, font=pill_font, fill="#FFFFFF")
 
-        # Subtle horizontal divider above headline
-        divider_y = 738
-        draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
-        # Small centered accent segment on divider
-        draw.line((WIDTH // 2 - 44, divider_y, WIDTH // 2 + 44, divider_y), fill=theme["accent"], width=4)
+        # Top-left solid accent editorial tag
+        pb = draw.textbbox((0, 0), category_text, font=pill_font)
+        pw = (pb[2] - pb[0]) + 36
+        draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=10, fill=theme["accent"])
+        draw.text((82, 67), category_text, font=pill_font, fill=theme["accent_text"])
 
         headline_text = _clean_display_headline(slide["headline"])
         highlight_text = slide.get("highlight")
         word_count = len(headline_text.split())
-        headline_size = 68 if word_count <= 9 else (60 if word_count <= 13 else 52)
+        headline_size = 72 if word_count <= 8 else (64 if word_count <= 12 else 56)
         headline_font = font(headline_size, bold=True, condensed=True)
 
-        draw_highlighted_headline(
-            draw,
-            headline_text,
-            highlight_text,
-            y_start=786,
-            max_width=936,
-            selected_font=headline_font,
-            normal_fill=theme["hero_title"],
-            accent_fill=theme["accent"],
-            centered=True,
-            line_gap=14,
-            max_lines=4,
-        )
+        if layout == "magazine_hero":
+            # Centered bold magazine cover headline over full-bleed photo scrim
+            draw.line((WIDTH // 2 - 48, 760, WIDTH // 2 + 48, 760), fill=theme["accent"], width=5)
+            draw_highlighted_headline(
+                draw,
+                headline_text,
+                highlight_text,
+                y_start=796,
+                max_width=940,
+                selected_font=headline_font,
+                normal_fill=theme["title"],
+                accent_fill=theme["accent"],
+                centered=True,
+                line_gap=14,
+                max_lines=4,
+            )
+        elif layout == "bold_split":
+            # Left-aligned headline with bold vertical accent bar
+            end_y = draw_highlighted_headline(
+                draw,
+                headline_text,
+                highlight_text,
+                y_start=790,
+                max_width=900,
+                selected_font=headline_font,
+                normal_fill=theme["title"],
+                accent_fill=theme["accent"],
+                centered=False,
+                x_left=96,
+                line_gap=14,
+                max_lines=4,
+            )
+            draw.rounded_rectangle((68, 796, 78, max(end_y - 10, 860)), radius=4, fill=theme["accent"])
+        else:  # cinematic_frame
+            draw.rounded_rectangle((68, 756, 176, 763), radius=3, fill=theme["accent"])
+            draw_highlighted_headline(
+                draw,
+                headline_text,
+                highlight_text,
+                y_start=786,
+                max_width=940,
+                selected_font=headline_font,
+                normal_fill=theme["title"],
+                accent_fill=theme["accent"],
+                centered=False,
+                x_left=68,
+                line_gap=14,
+                max_lines=4,
+            )
 
         # Bottom swipe pill
         cue_font = font(20, True)
-        cue_text = "SWIPE FOR MORE →"
+        cue_text = "SWIPE FOR THE FULL STORY →"
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = (cb[2] - cb[0]) + 48
         pill_x = (WIDTH - cue_w) // 2
-        draw.rounded_rectangle(
-            (pill_x, 1216, pill_x + cue_w, 1266),
-            radius=25,
-            fill=theme["card_body"],
-            outline=theme["accent"],
-            width=2,
+        _paste_glass_card(
+            image,
+            (pill_x, 1212, pill_x + cue_w, 1264),
+            radius=26,
+            fill_rgba=(10, 12, 16, 195),
+            outline_rgba=theme["accent_rgb"] + (220,),
+            outline_width=2,
         )
-        draw.text((pill_x + 24, 1230), cue_text, font=cue_font, fill=theme["accent"])
+        draw = ImageDraw.Draw(image)
+        draw.text((pill_x + 24, 1227), cue_text, font=cue_font, fill=theme["accent"])
     else:
-        _apply_ambient_corner_glow(image, theme)
+        # Slides 2-4: Real photo softly blurred in background + frosted dark glass card
+        _apply_blurred_photo_backdrop(image, cover_image, theme)
         draw = ImageDraw.Draw(image)
 
-        # Outer editorial frame
-        draw.rounded_rectangle((48, 48, WIDTH - 48, HEIGHT - 48), radius=30, outline=theme["outline"], width=2)
-
-        # Top metadata bar inside outer frame
         meta_font = font(18, True)
-        draw.text((96, 98), category_text, font=meta_font, fill=theme["muted"])
+        draw.text((92, 86), category_text, font=meta_font, fill=theme["muted"])
         counter_text = f"0{index} / 04"
         cb_top = draw.textbbox((0, 0), counter_text, font=meta_font)
-        draw.text((WIDTH - 96 - (cb_top[2] - cb_top[0]), 98), counter_text, font=meta_font, fill=theme["accent"])
+        draw.text((WIDTH - 92 - (cb_top[2] - cb_top[0]), 86), counter_text, font=meta_font, fill=theme["accent"])
 
-        # Main dark card
-        card_top, card_bottom = 166, 1226
-        draw.rounded_rectangle(
-            (96, card_top, WIDTH - 96, card_bottom),
-            radius=26,
-            fill=theme["card_body"],
-            outline=theme["outline"],
-            width=2,
+        card_top, card_bottom = 148, 1244
+        _paste_glass_card(
+            image,
+            (84, card_top, WIDTH - 84, card_bottom),
+            radius=28,
+            fill_rgba=theme["card_rgba"],
+            outline_rgba=(255, 255, 255, 42),
+            outline_width=2,
         )
+        draw = ImageDraw.Draw(image)
 
-        # Step pill
-        step_label = "TAKEAWAY" if index == 4 else f"POINT 0{index - 1}"
+        # Crisp accent top strip on card
+        draw.rounded_rectangle((140, card_top, 310, card_top + 6), radius=3, fill=theme["accent"])
+
+        step_label = "THE PUNCHLINE" if index == 4 else f"PART 0{index - 1}"
         step_font = font(18, True)
         sb = draw.textbbox((0, 0), step_label, font=step_font)
         sw = (sb[2] - sb[0]) + 34
-        draw.rounded_rectangle((148, 228, 148 + sw, 270), radius=12, fill=theme["accent"])
-        draw.text((165, 239), step_label, font=step_font, fill=theme["accent_text"])
+        draw.rounded_rectangle((140, 214, 140 + sw, 256), radius=10, fill=theme["accent"])
+        draw.text((157, 225), step_label, font=step_font, fill=theme["accent_text"])
 
-        # Bold ALL-CAPS headline with inline accent highlight
-        headline_font = font(58, bold=True, condensed=True)
+        headline_font = font(60, bold=True, condensed=True)
         y = draw_highlighted_headline(
             draw,
             slide["headline"],
             slide.get("highlight"),
-            y_start=316,
-            max_width=784,
+            y_start=302,
+            max_width=800,
             selected_font=headline_font,
             normal_fill=theme["title"],
             accent_fill=theme["accent"],
             centered=False,
-            x_left=148,
+            x_left=140,
             line_gap=14,
             max_lines=4,
+            shadow=False,
         )
 
-        # Accent divider bar anchored cleanly below actual headline height
-        bar_y = y + 26
-        draw.rounded_rectangle((148, bar_y, 248, bar_y + 6), radius=3, fill=theme["accent"])
+        bar_y = y + 24
+        draw.rounded_rectangle((140, bar_y, 240, bar_y + 6), radius=3, fill=theme["accent"])
 
-        # Body text with adaptive font sizing and preserved paragraph rhythm
-        body_top = bar_y + 44
-        footer_line_y = 1106
+        body_top = bar_y + 42
+        footer_line_y = 1120
         body_limit_y = footer_line_y - 36
-        body_font = font(40)
+        body_font = font(42)
         body_line_gap = 22
         body_para_gap = 18
         for size, lg, pg in ((42, 22, 20), (38, 20, 18), (34, 18, 16), (30, 16, 14)):
             candidate_font = font(size)
-            paragraphs = wrap_paragraphs(draw, slide["body"], candidate_font, 784)
+            paragraphs = wrap_paragraphs(draw, slide["body"], candidate_font, 800)
             height_needed = measure_paragraphs_height(paragraphs, candidate_font, lg, pg)
             body_font, body_line_gap, body_para_gap = candidate_font, lg, pg
             if body_top + height_needed <= body_limit_y:
@@ -1420,26 +1567,25 @@ def render_slide(
         draw_wrapped(
             draw,
             slide["body"],
-            (148, body_top),
+            (140, body_top),
             body_font,
             theme["body"],
-            784,
+            800,
             line_gap=body_line_gap,
             paragraph_gap=body_para_gap,
             max_y=body_limit_y,
         )
 
-        # Clean card footer divider + swipe cue + brand signature
-        draw.line((148, footer_line_y, WIDTH - 148, footer_line_y), fill=theme["outline"], width=2)
-        footer_cue = "SAVE & SHARE THIS POST" if index == 4 else "SWIPE FOR MORE →"
+        draw.line((140, footer_line_y, WIDTH - 140, footer_line_y), fill=theme["outline"], width=2)
+        footer_cue = "SAVE & SEND TO A FRIEND" if index == 4 else "SWIPE FOR MORE →"
         footer_font = font(20, True)
-        draw.text((148, footer_line_y + 34), footer_cue, font=footer_font, fill=theme["accent"])
+        draw.text((140, footer_line_y + 36), footer_cue, font=footer_font, fill=theme["accent"])
 
         short_brand = _short_brand_text()
         if short_brand:
             bb = draw.textbbox((0, 0), short_brand, font=footer_font)
             draw.text(
-                (WIDTH - 148 - (bb[2] - bb[0]), footer_line_y + 34),
+                (WIDTH - 140 - (bb[2] - bb[0]), footer_line_y + 36),
                 short_brand,
                 font=footer_font,
                 fill=theme["muted"],
@@ -1459,88 +1605,88 @@ def render_linkedin_poster(
     highlight: str | None = None,
     theme: dict[str, Any] | None = None,
 ) -> None:
-    """Render a dedicated, unique 1080x1350 portrait poster for LinkedIn."""
+    """Render a full-bleed real-photo editorial magazine poster for LinkedIn."""
     theme = theme or get_theme(topic_title)
+    layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
+    category_text = format_category_badge(pillar, fallback="WILD FACT")
+
+    _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.30, dark_peak_alpha=245)
     draw = ImageDraw.Draw(image)
 
-    category_text = format_category_badge(pillar, fallback="AI & DIGITAL STRATEGY")
+    if layout == "cinematic_frame":
+        draw.rounded_rectangle((28, 28, WIDTH - 28, HEIGHT - 28), radius=24, outline=theme["accent"], width=2)
 
-    _apply_cover_backdrop(image, cover_image, theme, cover_h=660)
-    draw = ImageDraw.Draw(image)
-
-    # Top category badge
     pill_font = font(18, True)
-    pill_text = category_text
-    pb = draw.textbbox((0, 0), pill_text, font=pill_font)
+    pb = draw.textbbox((0, 0), category_text, font=pill_font)
     pw = (pb[2] - pb[0]) + 36
-    draw.rounded_rectangle(
-        (64, 56, 64 + pw, 98),
-        radius=14,
-        fill=theme["card_body"],
-        outline=theme["outline"],
-        width=1,
-    )
-    draw.text((82, 67), pill_text, font=pill_font, fill=theme["accent"])
+    draw.rounded_rectangle((68, 56, 68 + pw, 98), radius=10, fill=theme["accent"])
+    draw.text((86, 67), category_text, font=pill_font, fill=theme["accent_text"])
 
-    # Top-right edition stamp
     date_tag = datetime.now(timezone.utc).strftime("%b %Y").upper()
     db = draw.textbbox((0, 0), date_tag, font=pill_font)
     dw = (db[2] - db[0]) + 32
-    draw.rounded_rectangle(
-        (WIDTH - 64 - dw, 56, WIDTH - 64, 98),
-        radius=14,
-        fill=theme["card_body"],
-        outline=theme["outline"],
-        width=1,
+    _paste_glass_card(
+        image,
+        (WIDTH - 68 - dw, 56, WIDTH - 68, 98),
+        radius=12,
+        fill_rgba=(10, 12, 16, 175),
+        outline_rgba=(255, 255, 255, 55),
+        outline_width=1,
     )
-    draw.text((WIDTH - 64 - dw + 16, 67), date_tag, font=pill_font, fill=theme["muted"])
+    draw = ImageDraw.Draw(image)
+    draw.text((WIDTH - 68 - dw + 16, 67), date_tag, font=pill_font, fill="#FFFFFF")
 
-    # Horizontal divider above headline
-    divider_y = 636
-    draw.line((72, divider_y, WIDTH - 72, divider_y), fill=theme["divider"], width=2)
-    draw.line((72, divider_y, 176, divider_y), fill=theme["accent"], width=4)
-
-    # Auto-size bold ALL-CAPS headline to fit cleanly in <= 3 lines
+    # Auto-size ALL-CAPS editorial headline
     headline_text = _clean_display_headline(headline)
     word_count = len(headline_text.split())
-    base_size = 62 if word_count <= 9 else (54 if word_count <= 13 else 46)
+    base_size = 64 if word_count <= 8 else (56 if word_count <= 12 else 48)
     headline_font = font(base_size, bold=True, condensed=True)
+    headline_x = 96 if layout == "bold_split" else 68
+    headline_max_w = 908 if layout == "bold_split" else 944
+
     for size in range(base_size, 39, -2):
         candidate_font = font(size, bold=True, condensed=True)
-        lines = wrap_by_pixels(draw, headline_text.upper(), candidate_font, 936)
+        lines = wrap_by_pixels(draw, headline_text.upper(), candidate_font, headline_max_w)
         headline_font = candidate_font
         if len(lines) <= 3:
             break
 
+    headline_y = 602
     y = draw_highlighted_headline(
         draw,
         headline_text,
         highlight,
-        y_start=674,
-        max_width=936,
+        y_start=headline_y,
+        max_width=headline_max_w,
         selected_font=headline_font,
-        normal_fill=theme["hero_title"],
+        normal_fill=theme["title"],
         accent_fill=theme["accent"],
         centered=False,
-        x_left=72,
+        x_left=headline_x,
         line_gap=12,
         max_lines=3,
     )
 
-    bar_y = max(y + 20, 816)
-    draw.rounded_rectangle((72, bar_y, 172, bar_y + 5), radius=3, fill=theme["accent"])
+    if layout == "bold_split":
+        draw.rounded_rectangle((68, headline_y + 4, 78, max(y - 10, headline_y + 72)), radius=4, fill=theme["accent"])
+        card_top = max(y + 24, 790)
+    else:
+        bar_y = max(y + 18, 774)
+        draw.rounded_rectangle((68, bar_y, 172, bar_y + 5), radius=3, fill=theme["accent"])
+        card_top = bar_y + 24
 
-    # Summary insight card with paragraph-aware typography
-    card_top = bar_y + 24
+    # Translucent dark glass story card over the real photo
     card_bottom = 1220
-    draw.rounded_rectangle(
-        (72, card_top, WIDTH - 72, card_bottom),
-        radius=22,
-        fill=theme["card_body"],
-        outline=theme["outline"],
-        width=2,
+    _paste_glass_card(
+        image,
+        (68, card_top, WIDTH - 68, card_bottom),
+        radius=24,
+        fill_rgba=theme["card_rgba"],
+        outline_rgba=(255, 255, 255, 45),
+        outline_width=2,
     )
+    draw = ImageDraw.Draw(image)
 
     body_clean = body.strip()
     inner_top = card_top + 32
@@ -1565,7 +1711,7 @@ def render_linkedin_poster(
         (16, 8, 9),
     ):
         candidate_font = font(size)
-        paragraphs = wrap_paragraphs(draw, body_clean, candidate_font, 864)
+        paragraphs = wrap_paragraphs(draw, body_clean, candidate_font, 872)
         height_needed = measure_paragraphs_height(paragraphs, candidate_font, lg, pg)
         body_font, body_font_size, body_line_gap, body_para_gap = candidate_font, size, lg, pg
         fitted_height = height_needed
@@ -1576,18 +1722,17 @@ def render_linkedin_poster(
         line_h = bbox[3] - bbox[1] + body_line_gap
         max_lines = max(1, int(available_h / line_h))
 
-    # Vertically balance shorter text inside the card without leaving awkward bottom voids
     extra_space = max(0, available_h - fitted_height)
-    text_start_y = inner_top + min(28, extra_space // 3)
-    print(f"LinkedIn poster theme: {theme['name']}, body font size: {body_font_size}")
+    text_start_y = inner_top + min(30, extra_space // 3)
+    print(f"LinkedIn poster theme: {theme['name']} ({layout}), body font size: {body_font_size}")
 
     draw_wrapped(
         draw,
         body_clean,
-        (108, text_start_y),
+        (104, text_start_y),
         body_font,
         theme["body"],
-        max_width=864,
+        max_width=872,
         line_gap=body_line_gap,
         paragraph_gap=body_para_gap,
         max_lines=max_lines,
@@ -1597,12 +1742,12 @@ def render_linkedin_poster(
 
     footer_y = card_bottom + 28
     footer_font = font(20, True)
-    draw.text((72, footer_y), "STRATEGY BREAKDOWN", font=footer_font, fill=theme["accent"])
+    draw.text((68, footer_y), theme.get("footer_tag", "WAIT, REALLY?"), font=footer_font, fill=theme["accent"])
 
     brand_text = _brand_text()
     if brand_text:
         bb = draw.textbbox((0, 0), brand_text, font=footer_font)
-        draw.text((WIDTH - 72 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
+        draw.text((WIDTH - 68 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
@@ -1628,7 +1773,7 @@ def render_carousel(
             topic_title,
             path,
             pillar,
-            cover_image=cover_image if index == 1 else None,
+            cover_image=cover_image,
             theme=resolved_theme,
         )
         paths.append(path.relative_to(ROOT).as_posix())
@@ -1636,31 +1781,32 @@ def render_carousel(
 
 
 def demo_content(topic: dict) -> dict[str, Any]:
-    title = topic.get("title", "A better way to think about digital marketing")
-    angle = topic.get("suggested_angle", "Focus on useful strategy rather than output volume.")
-    hook = topic.get("hook", "More content does not automatically create more impact")
+    title = topic.get("title", "Pepsi briefly owned one of the largest navies on Earth")
+    angle = topic.get("suggested_angle", "In 1989, soda literally got traded for submarines.")
+    hook = topic.get("hook", "Pepsi once traded soda syrup for 17 submarines")
     takeaways = topic.get("key_takeaways", [])
-    point1 = takeaways[0] if len(takeaways) > 0 else angle
-    point2 = takeaways[1] if len(takeaways) > 1 else "A clear point of view makes information more useful."
+    point1 = takeaways[0] if len(takeaways) > 0 else "The Soviet Union wanted Pepsi, but rubles were worthless abroad."
+    point2 = takeaways[1] if len(takeaways) > 1 else "So they paid in warships, submarines, and a cruiser."
     return {
         "linkedin": {
             "hook": hook,
-            "highlight": "automatically create",
+            "highlight": "17 submarines",
             "body": f"{angle}\n\n{point1}\n\n{point2}",
-            "cta": "What would you add to this perspective?",
-            "hashtags": ["DigitalMarketing", "MarketingStrategy", "BusinessGrowth"],
+            "cta": "What's the weirdest corporate deal you've ever heard of?",
+            "hashtags": ["FunFacts", "WeirdHistory", "MarketingTrivia"],
         },
         "instagram": {
-            "caption": f"{title}\n\n{angle}\n\nSave this carousel and share your perspective in the comments.",
-            "hashtags": ["DigitalMarketing", "MarketingTips", "BusinessStrategy"],
+            "caption": f"{title}\n\n{angle}\n\nDrop the wildest fact you know in the comments!",
+            "hashtags": ["FunFacts", "WeirdHistory", "DidYouKnow"],
+            "image_search_query": "navy submarine ocean",
             "slides": [
-                {"headline": title, "highlight": "digital marketing", "body": hook},
-                {"headline": "The real challenge", "highlight": "real challenge", "body": point1},
-                {"headline": "Make it practical", "highlight": "practical", "body": point2},
+                {"headline": title, "highlight": "largest navies", "body": hook},
+                {"headline": "The weirdest payment plan", "highlight": "weirdest payment", "body": point1},
+                {"headline": "Yes, actual submarines", "highlight": "actual submarines", "body": point2},
                 {
-                    "headline": "The takeaway",
-                    "highlight": "takeaway",
-                    "body": "What is one change you will make to your approach? Save this post and share your answer in the comments.",
+                    "headline": "Peak corporate chaos",
+                    "highlight": "corporate chaos",
+                    "body": "Pepsi's CEO joked they were disarming the Soviets faster than the US government. Send this to a friend who loves weird history.",
                 },
             ],
         },
@@ -1668,8 +1814,8 @@ def demo_content(topic: dict) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate LinkedIn copy and a four-slide Instagram carousel.")
-    parser.add_argument("--dry-run", action="store_true", help="Use deterministic sample copy; do not call Gemini.")
+    parser = argparse.ArgumentParser(description="Generate funny interesting fact posts and carousels.")
+    parser.add_argument("--dry-run", action="store_true", help="Use deterministic sample copy; do not call APIs.")
     args = parser.parse_args()
 
     history = load_json(CONTENT_HISTORY_FILE, [])
@@ -1679,16 +1825,16 @@ def main() -> int:
 
     if args.dry_run:
         topic = {
-            "content_pillar": "Digital marketing and SEO",
-            "title": "A better way to think about digital marketing",
-            "why_now": "Teams are publishing more than ever, but attention still rewards clarity and usefulness.",
+            "content_pillar": "Absurd and hilarious true history facts",
+            "title": "Pepsi briefly owned one of the largest navies on Earth",
+            "why_now": "One of the funniest corporate trades in modern history.",
             "key_takeaways": [
-                "Focus on useful strategy rather than output volume.",
-                "A clear point of view makes information more useful.",
+                "The Soviet Union wanted Pepsi, but their currency couldn't be traded internationally.",
+                "So they struck a barter deal involving 17 submarines, a cruiser, a frigate, and a destroyer.",
             ],
-            "suggested_angle": "Focus on useful strategy rather than output volume.",
-            "hook": "More content does not automatically create more impact",
-            "caveats": "Adapt the advice to your audience, offer, and channel.",
+            "suggested_angle": "In 1989, soda syrup was literally traded for a naval fleet.",
+            "hook": "Pepsi once traded soda syrup for 17 submarines",
+            "image_search_query": "navy submarine ocean",
             "source_urls": [],
         }
         content = validate_content(demo_content(topic))
@@ -1708,7 +1854,12 @@ def main() -> int:
     cover_image = (
         None
         if args.dry_run
-        else fetch_cover_image(topic, content["instagram"].get("cover_image_prompt", ""), api_key=api_key)
+        else fetch_cover_image(
+            topic,
+            content["instagram"].get("cover_image_prompt", ""),
+            api_key=api_key,
+            search_query=content["instagram"].get("image_search_query", ""),
+        )
     )
     image_paths = render_carousel(
         slides,
@@ -1741,6 +1892,8 @@ def main() -> int:
         "source_topic": topic,
         "model": model_used,
         "theme": theme["name"],
+        "layout": theme["layout"],
+        "has_real_photo": cover_image is not None,
         "linkedin": linkedin_payload,
         "instagram": {
             "caption": content["instagram"]["caption"],
@@ -1769,7 +1922,7 @@ def main() -> int:
     print("Content generation completed.")
     print(f"Topic: {topic.get('title', '')}")
     print(f"Pillar: {topic.get('content_pillar', '')}")
-    print(f"Visual theme: {theme['name']} ({theme['pattern']})")
+    print(f"Visual theme: {theme['name']} ({theme['layout']}), real photo: {cover_image is not None}")
     print("LinkedIn post: generated")
     print(f"LinkedIn poster: 1 at {WIDTH}x{HEIGHT}")
     print(f"Instagram slides: {len(image_paths)} at {WIDTH}x{HEIGHT}")

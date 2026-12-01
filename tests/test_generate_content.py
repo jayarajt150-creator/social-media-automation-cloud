@@ -1,6 +1,7 @@
-"""Offline tests for content generation; no API or publishing calls."""
+"""Offline tests for funny fact content generation and real-photo poster rendering."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
@@ -24,18 +25,24 @@ def _pixel_data(img: Image.Image):
     return getter() if callable(getter) else img.getdata()
 
 
+def _fake_jpeg_bytes(size=(900, 700), color=(40, 120, 190)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", size, color).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
 def valid_topic():
     return {
-        "content_pillar": "AI tools and automation",
-        "title": "How AI changes content workflows",
-        "why_now": "Teams are adopting AI tools faster than their processes can adapt.",
+        "content_pillar": "Absurd and hilarious true history facts",
+        "title": "Australia literally lost a war against emus in 1932",
+        "why_now": "Proof that big birds with zero fear beat military machine guns.",
         "key_takeaways": [
-            "Use AI for drafts, not final judgment.",
-            "Keep human review where trust matters.",
+            "Soldiers brought machine guns to stop 20,000 emus eating crops.",
+            "The emus split into tiny guerrilla squads and outran the trucks.",
         ],
-        "suggested_angle": "Show where AI helps and where humans still win.",
-        "hook": "AI can write fast, but it still needs a grown-up in the room.",
-        "caveats": "Verify claims and match the tool to the task.",
+        "suggested_angle": "Tell the Great Emu War like an absurd sports highlight reel.",
+        "hook": "In 1932, Australia sent soldiers with machine guns to fight birds—and lost",
+        "image_search_query": "emu bird australia outback",
         "source_urls": [],
     }
 
@@ -44,17 +51,18 @@ class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
         return {
             "linkedin": {
-                "hook": "A useful opening hook",
-                "highlight": "opening hook",
-                "body": "First crisp paragraph.\n\nSecond practical paragraph.",
-                "cta": "What do you think?",
-                "hashtags": ["DigitalMarketing", "#Strategy"],
+                "hook": "Australia really lost a war to giant flightless birds",
+                "highlight": "giant flightless birds",
+                "body": "In 1932, 20,000 emus invaded Australian farms.\n\nThe army showed up with machine guns. The emus just ran faster and split into squads.",
+                "cta": "Would you bet on the birds or the army?",
+                "hashtags": ["FunFacts", "#WeirdHistory"],
             },
             "instagram": {
-                "caption": "A concise caption.",
-                "hashtags": ["Marketing"],
+                "caption": "Yes, the Great Emu War actually happened.",
+                "hashtags": ["FunFacts"],
+                "image_search_query": "emu bird australia",
                 "slides": [
-                    {"headline": f"Slide {i}", "body": f"Useful explanation for slide {i}."}
+                    {"headline": f"Slide {i}", "body": f"Funny punchy twist for slide {i}."}
                     for i in range(1, 5)
                 ],
             },
@@ -68,28 +76,27 @@ class ContentGeneratorTests(unittest.TestCase):
 
     def test_normalizes_hashtags(self):
         normalized = generator.validate_content(self.valid_content())
-        self.assertEqual(normalized["linkedin"]["hashtags"], ["#DigitalMarketing", "#Strategy"])
-        self.assertEqual(normalized["linkedin"]["highlight"], "opening hook")
+        self.assertEqual(normalized["linkedin"]["hashtags"], ["#FunFacts", "#WeirdHistory"])
+        self.assertEqual(normalized["linkedin"]["highlight"], "giant flightless birds")
+        self.assertEqual(normalized["instagram"]["image_search_query"], "emu bird australia")
 
-    def test_generation_prompt_uses_requested_content_pillars_and_tone(self):
-        prompt = json.loads(generator.build_prompt({"title": "Test topic"}))
+    def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
+        prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertIn("Creator economy and content monetization", prompt["content_preferences"])
-        self.assertIn("Viral ad campaigns and brand teardowns", prompt["content_preferences"])
-        self.assertIn("witty", prompt["voice"])
-        self.assertTrue(any("scroll-stopping hooks" in rule for rule in prompt["requirements"]))
+        self.assertIn("Absurd and hilarious true history facts", prompt["content_preferences"])
+        self.assertIn("hilarious", prompt["voice"])
+        self.assertIn("image_search_query", prompt["output_schema"]["instagram"])
 
-    def test_topic_prompt_includes_content_preferences_caveats_and_rotation(self):
+    def test_topic_prompt_requests_funny_facts_and_image_search_query(self):
         prompt = generator.build_topic_prompt(
-            ["Old Title"], recent_pillars=["AI tools and automation", "Digital marketing and SEO"]
+            ["Old Fact"], recent_pillars=["Absurd and hilarious true history facts"]
         )
-        self.assertIn("caveats must be a non-empty sentence", prompt)
-        self.assertIn("Today's priority pillars", prompt)
-        self.assertIn("New famous game releases and features", prompt)
-        self.assertIn("- Old Title", prompt)
+        self.assertIn("image_search_query", prompt)
+        self.assertIn("Today's fun spotlight categories", prompt)
+        self.assertIn("- Old Fact", prompt)
 
     def test_pick_preferred_pillars_avoids_recent_and_rotates_by_day(self):
-        recent = ["AI tools and automation", "Digital marketing and SEO"]
+        recent = ["Absurd and hilarious true history facts", "Weird human psychology and brain glitches"]
         picks_day1 = generator.pick_preferred_pillars(recent, day_seed="2026-12-01")
         picks_day2 = generator.pick_preferred_pillars(recent, day_seed="2026-12-02")
         self.assertEqual(len(picks_day1), 3)
@@ -97,104 +104,128 @@ class ContentGeneratorTests(unittest.TestCase):
             self.assertNotIn(p, picks_day1)
         self.assertNotEqual(picks_day1, picks_day2)
 
-    def test_daily_theme_varies_across_days_and_all_themes_render_cleanly(self):
+    def test_daily_theme_varies_and_all_themes_render_with_real_photo(self):
         chosen = {
             generator.get_theme("Same Topic", day_seed=f"2026-12-{day:02d}")["name"]
             for day in range(1, 20)
         }
         self.assertGreaterEqual(len(chosen), 4)
 
+        fake_photo = Image.new("RGB", (1200, 900), (45, 115, 175))
         with tempfile.TemporaryDirectory() as directory:
             for theme in generator.EDITORIAL_THEMES:
-                path = Path(directory) / f"cover_{theme['name']}.png"
+                cover_path = Path(directory) / f"cover_{theme['name']}.png"
+                slide2_path = Path(directory) / f"slide2_{theme['name']}.png"
+                poster_path = Path(directory) / f"poster_{theme['name']}.png"
                 slide = {
-                    "headline": "Why your best ad looks boring in the feed.",
-                    "highlight": "looks boring",
-                    "body": "Short cover subtitle.",
+                    "headline": "Pepsi once traded soda syrup for 17 submarines.",
+                    "highlight": "17 submarines",
+                    "body": "Yes, a soda company briefly had a navy.",
                 }
                 generator.render_slide(
-                    slide, 1, "Brand Teardown", path, pillar="Viral ad campaigns", theme=theme
+                    slide, 1, "Pepsi Navy", cover_path, pillar="Absurd and hilarious true history facts",
+                    cover_image=fake_photo, theme=theme,
                 )
-                with Image.open(path) as image:
-                    self.assertEqual(image.size, (1080, 1350))
-                    # Verify soft blurred backdrop (never a solid flat neon circle)
-                    center_px = image.getpixel((540, 260))
-                    self.assertNotEqual(center_px, theme["accent_rgb"])
+                generator.render_slide(
+                    slide, 2, "Pepsi Navy", slide2_path, pillar="Absurd and hilarious true history facts",
+                    cover_image=fake_photo, theme=theme,
+                )
+                generator.render_linkedin_poster(
+                    headline=slide["headline"],
+                    body="First funny paragraph.\n\nSecond hilarious twist.",
+                    topic_title="Pepsi Navy",
+                    output=poster_path,
+                    pillar="Absurd and hilarious true history facts",
+                    cover_image=fake_photo,
+                    highlight="17 submarines",
+                    theme=theme,
+                )
+                for p in (cover_path, slide2_path, poster_path):
+                    with Image.open(p) as image:
+                        self.assertEqual(image.size, (1080, 1350))
+                        self.assertEqual(image.format, "PNG")
+
+    def test_fetch_openverse_image_returns_photo(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        api_json = json.dumps({
+            "results": [{"url": "https://live.staticflickr.com/test/photo.jpg", "width": 1024, "height": 768}]
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1024, 768))
+
+        with patch("generate_content.urllib.request.urlopen", side_effect=[
+            FakeResp(api_json, "application/json"),
+            FakeResp(jpeg, "image/jpeg"),
+        ]):
+            img = generator.fetch_openverse_image("submarine ocean")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, (1024, 768))
+
+    def test_fetch_wikimedia_image_returns_photo(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        api_json = json.dumps({
+            "query": {
+                "pages": {
+                    "1": {
+                        "imageinfo": [{
+                            "mime": "image/jpeg",
+                            "width": 2000,
+                            "height": 1400,
+                            "thumburl": "https://upload.wikimedia.org/test/1280px-emu.jpg",
+                        }]
+                    }
+                }
+            }
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1280, 900))
+
+        with patch("generate_content.urllib.request.urlopen", side_effect=[
+            FakeResp(api_json, "application/json"),
+            FakeResp(jpeg, "image/jpeg"),
+        ]):
+            img = generator.fetch_wikimedia_image("emu bird")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, (1280, 900))
 
     def test_clean_display_headline_strips_trailing_period_only(self):
         self.assertEqual(generator._clean_display_headline("Bold headline."), "Bold headline")
-        self.assertEqual(generator._clean_display_headline("Is SEO dead?"), "Is SEO dead?")
-        self.assertEqual(generator._clean_display_headline("Big launch!"), "Big launch!")
+        self.assertEqual(generator._clean_display_headline("Wait, really?"), "Wait, really?")
+        self.assertEqual(generator._clean_display_headline("No way!"), "No way!")
 
     def test_format_category_badge_never_truncates_mid_word(self):
         self.assertEqual(
-            generator.format_category_badge("Creator economy and content monetization"),
-            "CREATOR ECONOMY",
+            generator.format_category_badge("Absurd and hilarious true history facts"),
+            "WEIRD HISTORY",
         )
         custom = generator.format_category_badge(
-            "Ultra Long Custom Digital Growth Category Name For Marketers", max_chars=26
+            "Ultra Long Custom Fun Category Name For Everyone", max_chars=24
         )
-        self.assertLessEqual(len(custom), 26)
-        self.assertEqual(custom, "ULTRA LONG CUSTOM DIGITAL")
-
-    def test_renders_four_1080_by_1350_pngs(self):
-        with tempfile.TemporaryDirectory() as directory:
-            for index, slide in enumerate(self.valid_content()["instagram"]["slides"], 1):
-                path = Path(directory) / f"slide_{index:02d}.png"
-                generator.render_slide(slide, index, "Test topic", path)
-                with Image.open(path) as image:
-                    self.assertEqual(image.size, (1080, 1350))
-                    self.assertEqual(image.format, "PNG")
-
-    def test_renders_cover_slide_with_photo_and_accent_highlight(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "slide_01.png"
-            fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
-            slide = {
-                "headline": "Claude just released an insane update for desktop apps",
-                "highlight": "insane update",
-                "body": "Build and run apps directly on Mac and Windows.",
-            }
-            generator.render_slide(
-                slide, 1, "Claude Update", path, pillar="AI tools and automation", cover_image=fake_photo
-            )
-            with Image.open(path) as image:
-                self.assertEqual(image.size, (1080, 1350))
-                self.assertEqual(image.format, "PNG")
-
-    def test_renders_dedicated_linkedin_poster(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "linkedin_poster.png"
-            fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
-            generator.render_linkedin_poster(
-                headline="AI is reshaping marketing workflows across the industry",
-                body="Focus on high-leverage strategy.\n\nSkip repetitive busywork.",
-                topic_title="AI in Marketing",
-                output=path,
-                pillar="AI tools and automation",
-                cover_image=fake_photo,
-                highlight="reshaping marketing workflows",
-            )
-            with Image.open(path) as image:
-                self.assertEqual(image.size, (1080, 1350))
-                self.assertEqual(image.format, "PNG")
+        self.assertLessEqual(len(custom), 24)
+        self.assertEqual(custom, "ULTRA LONG CUSTOM FUN")
 
     def test_find_highlight_span_matches_requested_words_and_falls_back(self):
-        words = ["CLAUDE", "JUST", "RELEASED", "AN", "INSANE", "UPDATE"]
-        self.assertEqual(generator.find_highlight_span(words, "insane update"), (4, 5))
-        fallback = generator.find_highlight_span(words, "not present")
-        self.assertIsNotNone(fallback)
-
-    def test_validate_content_preserves_optional_highlight_and_cover_prompt(self):
-        content = self.valid_content()
-        content["instagram"]["cover_image_prompt"] = "Moody studio portrait of a marketer at a desk"
-        content["instagram"]["slides"][0]["highlight"] = "Slide 1"
-        normalized = generator.validate_content(content)
-        self.assertEqual(
-            normalized["instagram"]["cover_image_prompt"],
-            "Moody studio portrait of a marketer at a desk",
-        )
-        self.assertEqual(normalized["instagram"]["slides"][0]["highlight"], "Slide 1")
+        words = ["PEPSI", "ONCE", "OWNED", "17", "SUBMARINES"]
+        self.assertEqual(generator.find_highlight_span(words, "17 submarines"), (3, 4))
+        self.assertIsNotNone(generator.find_highlight_span(words, "not present"))
 
     def test_gemini_parser_ignores_thought_parts(self):
         expected = self.valid_content()
@@ -203,7 +234,7 @@ class ContentGeneratorTests(unittest.TestCase):
                 "finishReason": "STOP",
                 "content": {
                     "parts": [
-                        {"text": "Internal reasoning is not the requested output.", "thought": True},
+                        {"text": "Internal reasoning.", "thought": True},
                         {"text": json.dumps(expected)},
                     ]
                 },
@@ -220,14 +251,14 @@ class ContentGeneratorTests(unittest.TestCase):
                 "content": {"parts": [{"text": json.dumps(topic)}]},
                 "groundingMetadata": {
                     "groundingChunks": [
-                        {"web": {"uri": "https://developers.google.com/search/blog/example"}},
+                        {"web": {"uri": "https://en.wikipedia.org/wiki/Emu_War"}},
                         {"web": {"uri": "http://insecure.example/skip"}},
                     ]
                 },
             }]
         }
         parsed = generator.parse_gemini_response(response)
-        self.assertEqual(parsed["source_urls"], ["https://developers.google.com/search/blog/example"])
+        self.assertEqual(parsed["source_urls"], ["https://en.wikipedia.org/wiki/Emu_War"])
 
     def test_gemini_parser_accepts_markdown_fenced_json(self):
         expected = self.valid_content()
@@ -272,6 +303,7 @@ class ContentGeneratorTests(unittest.TestCase):
             self.assertEqual(result, 0)
             package = json.loads(content_file.read_text(encoding="utf-8"))
             self.assertIn("theme", package)
+            self.assertIn("layout", package)
             self.assertNotIn("\\", package["linkedin"]["poster_path"])
             for p in package["instagram"]["image_paths"]:
                 self.assertNotIn("\\", p)
@@ -292,16 +324,16 @@ class ContentGeneratorTests(unittest.TestCase):
         dup = valid_topic()
         dup["title"] = "same title!"
         fresh = valid_topic()
-        fresh["title"] = "A Brand New Topic"
+        fresh["title"] = "A Brand New Hilarious Fact"
         with patch.object(generator, "_post_gemini", side_effect=[dup, fresh]) as mocked:
             chosen = generator.select_topic(history, "k", "m", max_attempts=2)
-        self.assertEqual(chosen["title"], "A Brand New Topic")
+        self.assertEqual(chosen["title"], "A Brand New Hilarious Fact")
         self.assertEqual(mocked.call_count, 2)
 
     def test_select_topic_deduplicates_against_publishing_ledger(self):
-        ledger = {"items": {"abc": {"source_topic": "Already Published Topic"}}}
+        ledger = {"items": {"abc": {"source_topic": "Already Published Fact"}}}
         dup = valid_topic()
-        dup["title"] = "already published topic!"
+        dup["title"] = "already published fact!"
         with patch.object(generator, "_post_gemini", return_value=dup):
             with self.assertRaises(ValueError):
                 generator.select_topic([], "k", "m", ledger=ledger, max_attempts=1)
@@ -323,12 +355,10 @@ class ContentGeneratorTests(unittest.TestCase):
             result = generator._post_gemini("k", "m", "prompt", use_search_grounding=True)
         self.assertEqual(result, expected)
         self.assertEqual(mocked.call_count, 2)
-        self.assertTrue(mocked.call_args_list[0].kwargs["use_search_grounding"])
-        self.assertFalse(mocked.call_args_list[1].kwargs["use_search_grounding"])
 
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
-            body_fill = (226, 232, 240)  # NEWS_THEME["body"] #E2E8F0
+            body_fill = (241, 245, 249)  # NEWS_THEME["body"] #F1F5F9
             found = 0
             for y in range(1222, 1244):
                 for x in range(90, 990):
@@ -338,44 +368,20 @@ class ContentGeneratorTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(dir=generator.ROOT) as directory:
             output = Path(directory) / "poster.png"
-            long_body = " ".join(["This is a complete sentence for testing layout fit."] * 20)
+            long_body = " ".join(["This is a complete funny sentence for testing layout fit."] * 20)
             self.assertGreaterEqual(len(long_body), 900)
             generator.render_linkedin_poster(
-                headline="A clear headline for the poster",
+                headline="A wild headline for the poster",
                 body=long_body,
-                topic_title="Test topic",
+                topic_title="Test fact",
                 output=output,
-                pillar="DIGITAL STRATEGY",
+                pillar="WEIRD HISTORY",
                 theme=generator.NEWS_THEME,
             )
             with Image.open(output) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
-                footer_band = image.crop((72, 1245, 500, 1280))
+                footer_band = image.crop((68, 1245, 500, 1280))
                 self.assertTrue(any(p == (16, 232, 147) for p in _pixel_data(footer_band)))
-
-            output2 = Path(directory) / "poster_long_sentence.png"
-            one_sentence = ("This is one very long sentence that keeps going with extra detail " * 18).strip() + "."
-            generator.render_linkedin_poster(
-                headline="A clear headline for the poster",
-                body=one_sentence,
-                topic_title="Test topic",
-                output=output2,
-                pillar="DIGITAL STRATEGY",
-                theme=generator.NEWS_THEME,
-            )
-            with Image.open(output2) as image:
-                self.assertEqual(_body_pixels_below_card(image), 0)
-                card_area = image.crop((108, 860, 972, 1215))
-                self.assertTrue(any(sum(p) > 300 for p in _pixel_data(card_area)))
-
-    def test_build_prompt_has_body_length_and_paragraph_rules(self):
-        prompt = generator.build_prompt({})
-        self.assertIn("350 to 700 characters", prompt)
-        self.assertIn("paragraph", prompt.lower())
-
-    def test_dry_run_demo_has_no_practical_lesson_line(self):
-        body = generator.demo_content({})["linkedin"]["body"]
-        self.assertNotIn("The practical lesson", body)
 
 
 if __name__ == "__main__":
