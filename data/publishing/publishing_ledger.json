@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T09:54:42.817921+00:00",
+  "updated_at": "2026-12-01T09:54:48.008592+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -354,11 +354,14 @@
       "generated_at": "2026-12-01T09:54:28.114999+00:00",
       "platforms": {
         "linkedin": {
-          "status": "in_progress",
+          "status": "unknown",
           "attempts": 1,
           "started_at": "2026-12-01T09:54:42.817862+00:00",
-          "updated_at": "2026-12-01T09:54:42.817874+00:00",
-          "error": null
+          "updated_at": "2026-12-01T09:54:48.008505+00:00",
+          "error": "{\"isError\":false,\"results\":{\"data\":{\"isError\":true,\"step\":\"upload_binary\",\"status\":415,\"error\":\"{\\\"errors\\\":[{\\\"status\\\":\\\"415\\\",\\\"code\\\":\\\"FST_ERR_CTP_INVALID_MEDIA_TYPE\\\",\\\"title\\\":\\\"FastifyError\\\",\\\"detail\\\":\\\"Unsupported Media Type\\\"}]}\"},\"logs\":[\"Step 1: get_me\\nme id: mnvSlPtHTz\\nStep 2: register_upload\\nasset: urn:li:digitalmediaAsset:D5622AQGLNOklGieStA uploadUrl: https://www.linkedin.com/dms-uploads/sp/v2/D5622AQGLNOklGieStA/uploaded-image/B56aIxBzzmKMAA-/0?ca=vector_feedshare&cn=uploads&iri=B01-86&sync=0&v=beta&ut=1gKqL71b7iNIw1\\nStep 3: upload_binary\"]},\"timing\":{\"totalMs\":3155,\"sandboxMs\":3036,\"executionMs\":2240}}\nAction run ID: run_4d30b559.",
+          "finished_at": "2026-12-01T09:54:48.008487+00:00",
+          "external_id": null,
+          "permalink": null
         }
       }
     }
