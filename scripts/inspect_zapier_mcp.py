@@ -61,11 +61,6 @@ async def main() -> int:
         action="store_true",
         help="List Zapier connections using the read-only connection tool.",
     )
-    parser.add_argument(
-        "--update-linkedin-action",
-        action="store_true",
-        help="Regenerate the custom LinkedIn native image code action on Zapier MCP.",
-    )
     args = parser.parse_args()
 
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
@@ -163,42 +158,6 @@ async def main() -> int:
                             print("Inspection returned an error.")
                             continue
                         _print_result_content(result, "No schema content returned.")
-
-                if args.update_linkedin_action:
-                    ran_any = True
-                    # Non-posting end-to-end test of Steps 1 & 2 (register upload + direct binary PUT)
-                    import tempfile
-                    from pathlib import Path
-                    from PIL import Image
-                    from publish_content import (
-                        LINKEDIN_REGISTER_UPLOAD_ACTION,
-                        LINKEDIN_REGISTER_UPLOAD_TOOL,
-                        _result_text,
-                        parse_linkedin_upload_registration,
-                        upload_bytes_to_linkedin_presigned_url,
-                    )
-                    conn_id = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
-                    reg_args = {
-                        "selected_api": "LinkedInCLIAPI",
-                        "action": LINKEDIN_REGISTER_UPLOAD_ACTION,
-                        "tool_name": LINKEDIN_REGISTER_UPLOAD_TOOL,
-                        "params": {"note": "non-posting upload verification"},
-                    }
-                    if conn_id:
-                        reg_args["connection_id"] = conn_id
-                    res = await session.call_tool("execute_zapier_write_action", reg_args)
-                    raw_text = _result_text(res)
-                    try:
-                        reg = parse_linkedin_upload_registration(raw_text)
-                        print(f"Parsed registration OK: author={reg['author']} asset={reg['asset']}")
-                        with tempfile.TemporaryDirectory() as tmpdir:
-                            img_path = Path(tmpdir) / "test.png"
-                            Image.new("RGB", (128, 128), (16, 232, 147)).save(img_path, format="PNG")
-                            upload_bytes_to_linkedin_presigned_url(reg["uploadUrl"], img_path)
-                        print("Step 2 direct binary PUT to LinkedIn pre-signed uploadUrl SUCCEEDED (no post created)!")
-                    except Exception as step_exc:
-                        print(f"Step 1/2 failed ({type(step_exc).__name__}): {step_exc}")
-                        return 1
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
