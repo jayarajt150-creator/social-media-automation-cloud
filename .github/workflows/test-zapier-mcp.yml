@@ -32,4 +32,5 @@ jobs:
       - name: Test Zapier MCP connection and inspect schemas (read-only)
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/inspect_zapier_mcp.py --update-linkedin-action --inspect-schemas
+          LINKEDIN_CONNECTION_ID: ${{ secrets.LINKEDIN_CONNECTION_ID }}
+        run: python scripts/inspect_zapier_mcp.py --update-linkedin-action

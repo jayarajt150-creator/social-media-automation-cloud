@@ -28,7 +28,7 @@ from publishing_ledger import (
     record_outcome,
     save_ledger,
 )
-from publishing_notifications import extract_publication_metadata
+from publishing_notifications import _json_documents, extract_publication_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
@@ -210,13 +210,8 @@ def parse_linkedin_upload_registration(response_text: str) -> dict[str, str]:
                 yield from _walk_dicts(item)
 
     author = asset = upload_url = None
-    try:
-        parsed = json.loads(response_text)
-    except json.JSONDecodeError:
-        parsed = None
-
-    if parsed is not None:
-        for node in _walk_dicts(parsed):
+    for doc in _json_documents(response_text):
+        for node in _walk_dicts(doc):
             if not author and isinstance(node.get("author"), str) and node["author"].startswith("urn:li:person:"):
                 author = node["author"]
             if not asset and isinstance(node.get("asset"), str) and node["asset"].startswith("urn:li:digitalmediaAsset:"):
@@ -225,8 +220,9 @@ def parse_linkedin_upload_registration(response_text: str) -> dict[str, str]:
                 upload_url = node["uploadUrl"]
 
     if not (author and asset and upload_url):
+        preview = " ".join((response_text or "").split())[:400]
         raise RuntimeError(
-            "LinkedIn image upload registration did not return author, asset, and uploadUrl."
+            f"LinkedIn image upload registration did not return author, asset, and uploadUrl. Response: {preview}"
         )
     return {"author": author, "asset": asset, "uploadUrl": upload_url}
 

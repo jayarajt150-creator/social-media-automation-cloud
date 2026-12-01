@@ -166,53 +166,39 @@ async def main() -> int:
 
                 if args.update_linkedin_action:
                     ran_any = True
-                    reg_req = (
-                        "Register a LinkedIn native image upload slot for the authenticated personal profile using LinkedIn v2 JSON APIs. "
-                        "No required inputs (optional unused dummy string 'note'). "
-                        "CRITICAL: NEVER set X-Restli-Protocol-Version header (Zapier adds it automatically). "
-                        "Wrap each step in try/catch and return {\"isError\": true, \"step\": step, \"status\": status, \"error\": detail} on failure. "
-                        "Step 1: Authenticated GET https://api.linkedin.com/v2/me -> extract id -> author = 'urn:li:person:' + id. "
-                        "Step 2: Authenticated POST https://api.linkedin.com/v2/assets?action=registerUpload with Content-Type: application/json and JSON body "
-                        "{\"registerUploadRequest\":{\"recipes\":[\"urn:li:digitalmediaRecipe:feedshare-image\"],\"owner\":author,\"serviceRelationships\":[{\"relationshipType\":\"OWNER\",\"identifier\":\"urn:li:userGeneratedContent\"}]}}. "
-                        "Extract asset = data.value.asset and uploadUrl = data.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl. "
-                        "Return JSON: {\"author\": author, \"asset\": asset, \"uploadUrl\": uploadUrl}."
+                    # Non-posting end-to-end test of Steps 1 & 2 (register upload + direct binary PUT)
+                    import tempfile
+                    from pathlib import Path
+                    from PIL import Image
+                    from publish_content import (
+                        LINKEDIN_REGISTER_UPLOAD_ACTION,
+                        LINKEDIN_REGISTER_UPLOAD_TOOL,
+                        _result_text,
+                        parse_linkedin_upload_registration,
+                        upload_bytes_to_linkedin_presigned_url,
                     )
-                    res1 = await session.call_tool(
-                        "write_code_action",
-                        {
-                            "selected_api": "LinkedInCLIAPI",
-                            "code_action_name": "register_image_upload",
-                            "requirements": reg_req,
-                        },
-                    )
-                    print("\n--- Created register_image_upload ---")
-                    _print_result_content(res1, "(empty)")
-
-                    pub_req = (
-                        "Create a native LinkedIn IMAGE post on the authenticated personal profile using an already-uploaded LinkedIn digitalmediaAsset URN. "
-                        "Inputs: "
-                        "1) author (string, required): member URN like 'urn:li:person:xyz'; "
-                        "2) asset (string, required): uploaded LinkedIn image asset URN like 'urn:li:digitalmediaAsset:xyz'; "
-                        "3) comment (string, required): the post text; "
-                        "4) title (string, optional): short image title; "
-                        "5) visibility (string, optional, default 'PUBLIC'). "
-                        "CRITICAL: NEVER set X-Restli-Protocol-Version header (Zapier adds it automatically). "
-                        "Wrap in try/catch and return {\"isError\": true, \"step\": \"create_ugc_post\", \"status\": status, \"error\": detail} on failure. "
-                        "Call authenticated POST https://api.linkedin.com/v2/ugcPosts with Content-Type: application/json and JSON body: "
-                        "{\"author\":author,\"lifecycleState\":\"PUBLISHED\",\"specificContent\":{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":comment},\"shareMediaCategory\":\"IMAGE\",\"media\":[{\"status\":\"READY\",\"media\":asset,\"title\":{\"text\":title || ''}}]}},\"visibility\":{\"com.linkedin.ugc.MemberNetworkVisibility\":visibility || 'PUBLIC'}}. "
-                        "Extract postUrn from response header 'x-restli-id' or body.id and return JSON: "
-                        "{\"id\": postUrn, \"urn\": postUrn, \"permalink\": 'https://www.linkedin.com/feed/update/' + postUrn + '/', \"asset\": asset, \"status\": \"published\"}."
-                    )
-                    res2 = await session.call_tool(
-                        "write_code_action",
-                        {
-                            "selected_api": "LinkedInCLIAPI",
-                            "code_action_name": "publish_ugc_image_post",
-                            "requirements": pub_req,
-                        },
-                    )
-                    print("\n--- Created publish_ugc_image_post ---")
-                    _print_result_content(res2, "(empty)")
+                    conn_id = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
+                    reg_args = {
+                        "selected_api": "LinkedInCLIAPI",
+                        "action": LINKEDIN_REGISTER_UPLOAD_ACTION,
+                        "tool_name": LINKEDIN_REGISTER_UPLOAD_TOOL,
+                        "params": {"note": "non-posting upload verification"},
+                    }
+                    if conn_id:
+                        reg_args["connection_id"] = conn_id
+                    res = await session.call_tool("execute_zapier_write_action", reg_args)
+                    raw_text = _result_text(res)
+                    try:
+                        reg = parse_linkedin_upload_registration(raw_text)
+                        print(f"Parsed registration OK: author={reg['author']} asset={reg['asset']}")
+                        with tempfile.TemporaryDirectory() as tmpdir:
+                            img_path = Path(tmpdir) / "test.png"
+                            Image.new("RGB", (128, 128), (16, 232, 147)).save(img_path, format="PNG")
+                            upload_bytes_to_linkedin_presigned_url(reg["uploadUrl"], img_path)
+                        print("Step 2 direct binary PUT to LinkedIn pre-signed uploadUrl SUCCEEDED (no post created)!")
+                    except Exception as step_exc:
+                        print(f"Step 1/2 failed ({type(step_exc).__name__}): {step_exc}")
+                        return 1
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")

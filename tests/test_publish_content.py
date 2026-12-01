@@ -149,7 +149,7 @@ class PublishContentTests(unittest.TestCase):
             '"author":"urn:li:person:abc123",'
             '"asset":"urn:li:digitalmediaAsset:D5622AQTEST",'
             '"uploadUrl":"https://www.linkedin.com/dms-uploads/sp/v2/D5622AQTEST/uploaded-image/0?ut=token123"'
-            '}}}'
+            '}}}\nAction run ID: run_12345.'
         )
         parsed = parse_linkedin_upload_registration(sample_resp)
         self.assertEqual(parsed["author"], "urn:li:person:abc123")
