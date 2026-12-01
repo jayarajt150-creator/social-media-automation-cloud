@@ -44,9 +44,9 @@ class ContentGeneratorTests(unittest.TestCase):
     def valid_content(self):
         return {
             "linkedin": {
-                "hook": "A useful opening hook.",
+                "hook": "A useful opening hook",
                 "highlight": "opening hook",
-                "body": "A practical post body.",
+                "body": "First crisp paragraph.\n\nSecond practical paragraph.",
                 "cta": "What do you think?",
                 "hashtags": ["DigitalMarketing", "#Strategy"],
             },
@@ -74,16 +74,57 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_generation_prompt_uses_requested_content_pillars_and_tone(self):
         prompt = json.loads(generator.build_prompt({"title": "Test topic"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
+        self.assertIn("Creator economy and content monetization", prompt["content_preferences"])
+        self.assertIn("Viral ad campaigns and brand teardowns", prompt["content_preferences"])
         self.assertIn("witty", prompt["voice"])
         self.assertTrue(any("scroll-stopping hooks" in rule for rule in prompt["requirements"]))
-        self.assertTrue(any("humor" in rule.lower() for rule in prompt["requirements"]))
 
-    def test_topic_prompt_includes_content_preferences_and_caveats(self):
-        prompt = generator.build_topic_prompt(["Old Title"], recent_pillars=["AI tools and automation"])
+    def test_topic_prompt_includes_content_preferences_caveats_and_rotation(self):
+        prompt = generator.build_topic_prompt(
+            ["Old Title"], recent_pillars=["AI tools and automation", "Digital marketing and SEO"]
+        )
         self.assertIn("caveats must be a non-empty sentence", prompt)
+        self.assertIn("Today's priority pillars", prompt)
         self.assertIn("New famous game releases and features", prompt)
-        self.assertIn("AI tools and automation", prompt)
         self.assertIn("- Old Title", prompt)
+
+    def test_pick_preferred_pillars_avoids_recent_and_rotates_by_day(self):
+        recent = ["AI tools and automation", "Digital marketing and SEO"]
+        picks_day1 = generator.pick_preferred_pillars(recent, day_seed="2026-12-01")
+        picks_day2 = generator.pick_preferred_pillars(recent, day_seed="2026-12-02")
+        self.assertEqual(len(picks_day1), 3)
+        for p in recent:
+            self.assertNotIn(p, picks_day1)
+        self.assertNotEqual(picks_day1, picks_day2)
+
+    def test_daily_theme_varies_across_days_and_all_themes_render_cleanly(self):
+        chosen = {
+            generator.get_theme("Same Topic", day_seed=f"2026-12-{day:02d}")["name"]
+            for day in range(1, 20)
+        }
+        self.assertGreaterEqual(len(chosen), 4)
+
+        with tempfile.TemporaryDirectory() as directory:
+            for theme in generator.EDITORIAL_THEMES:
+                path = Path(directory) / f"cover_{theme['name']}.png"
+                slide = {
+                    "headline": "Why your best ad looks boring in the feed.",
+                    "highlight": "looks boring",
+                    "body": "Short cover subtitle.",
+                }
+                generator.render_slide(
+                    slide, 1, "Brand Teardown", path, pillar="Viral ad campaigns", theme=theme
+                )
+                with Image.open(path) as image:
+                    self.assertEqual(image.size, (1080, 1350))
+                    # Verify soft blurred backdrop (never a solid flat neon circle)
+                    center_px = image.getpixel((540, 260))
+                    self.assertNotEqual(center_px, theme["accent_rgb"])
+
+    def test_clean_display_headline_strips_trailing_period_only(self):
+        self.assertEqual(generator._clean_display_headline("Bold headline."), "Bold headline")
+        self.assertEqual(generator._clean_display_headline("Is SEO dead?"), "Is SEO dead?")
+        self.assertEqual(generator._clean_display_headline("Big launch!"), "Big launch!")
 
     def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -94,7 +135,7 @@ class ContentGeneratorTests(unittest.TestCase):
                     self.assertEqual(image.size, (1080, 1350))
                     self.assertEqual(image.format, "PNG")
 
-    def test_renders_cover_slide_with_photo_and_emerald_highlight(self):
+    def test_renders_cover_slide_with_photo_and_accent_highlight(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "slide_01.png"
             fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
@@ -116,7 +157,7 @@ class ContentGeneratorTests(unittest.TestCase):
             fake_photo = Image.new("RGB", (1200, 900), (40, 100, 180))
             generator.render_linkedin_poster(
                 headline="AI is reshaping marketing workflows across the industry",
-                body="Focus on high-leverage strategy and automation rather than repetitive output.",
+                body="Focus on high-leverage strategy.\n\nSkip repetitive busywork.",
                 topic_title="AI in Marketing",
                 output=path,
                 pillar="AI tools and automation",
@@ -219,6 +260,7 @@ class ContentGeneratorTests(unittest.TestCase):
                 result = generator.main()
             self.assertEqual(result, 0)
             package = json.loads(content_file.read_text(encoding="utf-8"))
+            self.assertIn("theme", package)
             self.assertNotIn("\\", package["linkedin"]["poster_path"])
             for p in package["instagram"]["image_paths"]:
                 self.assertNotIn("\\", p)
@@ -246,11 +288,7 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertEqual(mocked.call_count, 2)
 
     def test_select_topic_deduplicates_against_publishing_ledger(self):
-        ledger = {
-            "items": {
-                "abc": {"source_topic": "Already Published Topic"}
-            }
-        }
+        ledger = {"items": {"abc": {"source_topic": "Already Published Topic"}}}
         dup = valid_topic()
         dup["title"] = "already published topic!"
         with patch.object(generator, "_post_gemini", return_value=dup):
@@ -279,9 +317,9 @@ class ContentGeneratorTests(unittest.TestCase):
 
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
-            body_fill = (209, 213, 219)
+            body_fill = (226, 232, 240)  # NEWS_THEME["body"] #E2E8F0
             found = 0
-            for y in range(1221, 1242):
+            for y in range(1222, 1244):
                 for x in range(90, 990):
                     if img.getpixel((x, y)) == body_fill:
                         found += 1
@@ -297,10 +335,11 @@ class ContentGeneratorTests(unittest.TestCase):
                 topic_title="Test topic",
                 output=output,
                 pillar="DIGITAL STRATEGY",
+                theme=generator.NEWS_THEME,
             )
             with Image.open(output) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
-                footer_band = image.crop((72, 1242, 500, 1275))
+                footer_band = image.crop((72, 1245, 500, 1280))
                 self.assertTrue(any(p == (16, 232, 147) for p in _pixel_data(footer_band)))
 
             output2 = Path(directory) / "poster_long_sentence.png"
@@ -311,15 +350,17 @@ class ContentGeneratorTests(unittest.TestCase):
                 topic_title="Test topic",
                 output=output2,
                 pillar="DIGITAL STRATEGY",
+                theme=generator.NEWS_THEME,
             )
             with Image.open(output2) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
-                card_area = image.crop((108, 900, 972, 1215))
+                card_area = image.crop((108, 860, 972, 1215))
                 self.assertTrue(any(sum(p) > 300 for p in _pixel_data(card_area)))
 
-    def test_build_prompt_has_body_length_rule(self):
+    def test_build_prompt_has_body_length_and_paragraph_rules(self):
         prompt = generator.build_prompt({})
-        self.assertIn("under 900 characters", prompt)
+        self.assertIn("350 to 700 characters", prompt)
+        self.assertIn("paragraph", prompt.lower())
 
     def test_dry_run_demo_has_no_practical_lesson_line(self):
         body = generator.demo_content({})["linkedin"]["body"]
