@@ -17,6 +17,8 @@ from mcp.client.streamable_http import streamablehttp_client
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 ACTION_NAMES = (
     "linkedin_create_share_update",
+    "linkedin_make_api_get_request",
+    "linkedin_make_api_mutating_request",
     "instagram_for_business_publish_photo_s",
 )
 SELECTED_APIS = ("LinkedInCLIAPI", "InstagramBusinessCLIAPI")
@@ -58,6 +60,11 @@ async def main() -> int:
         "--inspect-connections",
         action="store_true",
         help="List Zapier connections using the read-only connection tool.",
+    )
+    parser.add_argument(
+        "--discover-linkedin",
+        action="store_true",
+        help="Search discover_zapier_actions for any LinkedIn image actions (read-only).",
     )
     args = parser.parse_args()
 
@@ -156,6 +163,18 @@ async def main() -> int:
                             print("Inspection returned an error.")
                             continue
                         _print_result_content(result, "No schema content returned.")
+
+                if args.discover_linkedin:
+                    ran_any = True
+                    if "discover_zapier_actions" not in tools_by_name:
+                        print("ERROR: discover_zapier_actions tool is unavailable.")
+                        return 1
+                    print("\nDiscovering available LinkedIn actions on Zapier (read-only).")
+                    result = await session.call_tool(
+                        "discover_zapier_actions",
+                        {"query": "linkedin share image photo post"},
+                    )
+                    _print_result_content(result, "No discover results.")
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
