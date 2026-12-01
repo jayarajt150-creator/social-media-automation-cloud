@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T10:02:31.624322+00:00",
+  "updated_at": "2026-12-01T10:08:49.155759+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -416,6 +416,21 @@
           "finished_at": "2026-12-01T10:02:31.624258+00:00",
           "external_id": "18013159461007688",
           "permalink": null
+        }
+      }
+    },
+    "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1": {
+      "content_fingerprint": "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1",
+      "source_topic": "The Accidental Invention of the World's First Microwave Dinner",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T10:08:36.680640+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:08:49.155689+00:00",
+          "updated_at": "2026-12-01T10:08:49.155705+00:00",
+          "error": null
         }
       }
     }
