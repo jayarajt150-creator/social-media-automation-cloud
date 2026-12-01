@@ -7,12 +7,17 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import json
 import os
 import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from PIL import Image
 
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 ACTION_NAMES = (
@@ -65,6 +70,11 @@ async def main() -> int:
         "--discover-linkedin",
         action="store_true",
         help="Search discover_zapier_actions for any LinkedIn image actions (read-only).",
+    )
+    parser.add_argument(
+        "--test-linkedin-native-upload",
+        action="store_true",
+        help="Test LinkedIn person URN lookup + draft image initializeUpload + binary PUT (never posts).",
     )
     args = parser.parse_args()
 
@@ -175,6 +185,120 @@ async def main() -> int:
                         {"query": "linkedin share image photo post"},
                     )
                     _print_result_content(result, "No discover results.")
+
+                if args.test_linkedin_native_upload:
+                    ran_any = True
+                    print("\nTesting LinkedIn native image upload flow (NO post will be created)...")
+                    conn_id = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
+                    for profile_url in ("https://api.linkedin.com/v2/userinfo", "https://api.linkedin.com/v2/me"):
+                        read_args = {
+                            "selected_api": "LinkedInCLIAPI",
+                            "action": "_zap_raw_request",
+                            "tool_name": "linkedin_make_api_get_request",
+                            "params": {
+                                "url": profile_url,
+                                "fail_on_errors": "false",
+                            },
+                        }
+                        if conn_id:
+                            read_args["connection_id"] = conn_id
+                        res = await session.call_tool("execute_zapier_read_action", read_args)
+                        print(f"\n--- GET {profile_url} ---")
+                        _print_result_content(res, "(empty)")
+
+                    # Try parsing sub/id from userinfo response
+                    sub_id = None
+                    res = await session.call_tool(
+                        "execute_zapier_read_action",
+                        {
+                            "selected_api": "LinkedInCLIAPI",
+                            "action": "_zap_raw_request",
+                            "tool_name": "linkedin_make_api_get_request",
+                            "params": {"url": "https://api.linkedin.com/v2/userinfo", "fail_on_errors": "false"},
+                            **({"connection_id": conn_id} if conn_id else {}),
+                        },
+                    )
+                    raw_text = "\n".join(
+                        item.text for item in (getattr(res, "content", None) or []) if getattr(item, "type", None) == "text"
+                    )
+                    import re
+                    m = re.search(r'"sub"\s*:\s*"([^"]+)"', raw_text)
+                    if m:
+                        sub_id = m.group(1)
+                    if not sub_id:
+                        res2 = await session.call_tool(
+                            "execute_zapier_read_action",
+                            {
+                                "selected_api": "LinkedInCLIAPI",
+                                "action": "_zap_raw_request",
+                                "tool_name": "linkedin_make_api_get_request",
+                                "params": {"url": "https://api.linkedin.com/v2/me", "fail_on_errors": "false"},
+                                **({"connection_id": conn_id} if conn_id else {}),
+                            },
+                        )
+                        raw_text2 = "\n".join(
+                            item.text for item in (getattr(res2, "content", None) or []) if getattr(item, "type", None) == "text"
+                        )
+                        m2 = re.search(r'"id"\s*:\s*"([^"]+)"', raw_text2)
+                        if m2:
+                            sub_id = m2.group(1)
+
+                    print(f"\nResolved LinkedIn person ID: {bool(sub_id)}")
+                    if sub_id:
+                        owner_urn = f"urn:li:person:{sub_id}"
+                        # Try current/recent LinkedIn-Version headers on initializeUpload (creates unattached draft upload only)
+                        now = datetime.now(timezone.utc)
+                        candidate_versions = [
+                            f"{now.year}{now.month:02d}",
+                            "202601",
+                            "202511",
+                            "202505",
+                        ]
+                        for li_ver in candidate_versions:
+                            init_res = await session.call_tool(
+                                "execute_zapier_write_action",
+                                {
+                                    "selected_api": "LinkedInCLIAPI",
+                                    "action": "_zap_raw_request",
+                                    "tool_name": "linkedin_make_api_mutating_request",
+                                    "params": {
+                                        "url": "https://api.linkedin.com/rest/images?action=initializeUpload",
+                                        "method": "POST",
+                                        "headers": {
+                                            "Content-Type": "application/json",
+                                            "LinkedIn-Version": li_ver,
+                                            "X-Restli-Protocol-Version": "2.0.0",
+                                        },
+                                        "body": json.dumps({"initializeUploadRequest": {"owner": owner_urn}}),
+                                        "fail_on_errors": "false",
+                                    },
+                                    **({"connection_id": conn_id} if conn_id else {}),
+                                },
+                            )
+                            init_text = "\n".join(
+                                item.text for item in (getattr(init_res, "content", None) or []) if getattr(item, "type", None) == "text"
+                            )
+                            print(f"\n--- initializeUpload (LinkedIn-Version={li_ver}) ---")
+                            print(init_text[:1200])
+                            u_match = re.search(r'"uploadUrl"\s*:\s*"([^"]+)"', init_text)
+                            i_match = re.search(r'"image"\s*:\s*"(urn:li:image:[^"]+)"', init_text)
+                            if u_match and i_match:
+                                upload_url = u_match.group(1).replace("\\u0026", "&")
+                                print(f"Got image URN: {i_match.group(1)}; testing direct binary PUT...")
+                                buf = io.BytesIO()
+                                Image.new("RGB", (64, 64), (16, 232, 147)).save(buf, format="PNG")
+                                put_req = urllib.request.Request(
+                                    upload_url,
+                                    data=buf.getvalue(),
+                                    headers={"Content-Type": "image/png"},
+                                    method="PUT",
+                                )
+                                try:
+                                    with urllib.request.urlopen(put_req, timeout=30) as put_resp:
+                                        print(f"Direct binary PUT succeeded! HTTP {put_resp.status}")
+                                except urllib.error.HTTPError as put_exc:
+                                    print(f"Direct binary PUT returned HTTP {put_exc.code}")
+                                break
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
