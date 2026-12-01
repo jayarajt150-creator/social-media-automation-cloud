@@ -263,7 +263,7 @@ def build_topic_prompt(
         "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
         "key_takeaways must be a list of 2 to 4 fun, surprising details or twists in the story.",
         "hook must be a punchy, funny, scroll-stopping opening line under 13 words.",
-        "image_search_query must be 2 to 4 simple concrete visual keywords for finding a REAL photograph of the subject on stock/Wikimedia photo search (examples: 'astronaut floating space', 'submarine ocean navy', 'octopus underwater coral', 'vintage arcade neon', 'hollywood cinema marquee'). No abstract words.",
+        "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'emu bird australia', 'navy submarine ocean', 'octopus underwater coral', 'vintage arcade neon', 'roman colosseum night'). Avoid event names, acronyms, or abstract words.",
         "source_urls must be a list of https:// URLs (or an empty list [] if none).",
     ])
     if history_titles:
@@ -382,7 +382,7 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
             "Instagram carousel must have exactly 4 slides telling the story with killer comedic pacing: Slide 1 = jaw-dropping cover hook, Slide 2 = how this madness actually happened, Slide 3 = the wildest/funniest twist, Slide 4 = hilarious punchline + fun comment CTA.",
             "Slide 1 headline: 6-10 punchy ALL-CAPS words with NO trailing period, plus 'highlight' (2-4 exact consecutive words from that headline) and a short 1-sentence 'body' for alt-text.",
             "Slides 2-4: super punchy headline (3-6 words, NO trailing period), 'highlight' (1-3 exact words from headline), and a crisp, funny 20-35 word body.",
-            "Include 'image_search_query' under instagram: 2-4 concrete visual words to fetch a dramatic REAL photograph matching the story (e.g. 'navy submarine ocean', 'ancient egypt pyramid night', 'retro arcade games').",
+            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject to photograph (e.g. 'emu bird australia', 'navy submarine ocean', 'ancient egypt pyramid night', 'retro arcade games'). Never use acronyms or event titles alone.",
             "Include 'cover_image_prompt' under instagram: a vivid cinematic editorial photo prompt representing the story with no text or watermarks.",
             "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, image_search_query, cover_image_prompt, slides.",
         ],
@@ -806,16 +806,71 @@ def fetch_pexels_image(query: str) -> Image.Image | None:
     return None
 
 
+def fetch_wikipedia_image(query: str) -> Image.Image | None:
+    """Fetch the iconic lead real photograph from Wikipedia articles matching the topic."""
+    if not query:
+        return None
+    params = urllib.parse.urlencode({
+        "action": "query",
+        "generator": "search",
+        "gsrsearch": query,
+        "gsrlimit": "6",
+        "prop": "pageimages",
+        "piprop": "thumbnail",
+        "pithumbsize": "1280",
+        "format": "json",
+    })
+    url = f"https://en.wikipedia.org/w/api.php?{params}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        pages = list(((payload.get("query") or {}).get("pages") or {}).values())
+        pages.sort(key=lambda item: int(item.get("index", 999)))
+        for page in pages:
+            thumb = page.get("thumbnail")
+            if not isinstance(thumb, dict):
+                continue
+            img_url = thumb.get("source")
+            if not isinstance(img_url, str) or not img_url.startswith("https://"):
+                continue
+            lower_url = img_url.lower()
+            # Skip maps, flags, logos, diagrams, and SVGs; keep real photos.
+            if any(
+                bad in lower_url
+                for bad in (".svg", "flag_of_", "map_", "_map.", "logo", "coat_of_arms", "diagram", "chart", "deceased")
+            ):
+                continue
+            w = int(thumb.get("width") or 0)
+            h = int(thumb.get("height") or 0)
+            if w < 600 or h < 420:
+                continue
+            ratio = w / float(h)
+            if not (0.45 <= ratio <= 2.2):
+                continue
+            img = _download_photo_url(img_url)
+            if img is not None:
+                print(f"Fetched real background photo from Wikipedia ({page.get('title', '')}) for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Wikipedia photo search skipped for {query!r} ({type(exc).__name__}).")
+    return None
+
+
 def fetch_openverse_image(query: str) -> Image.Image | None:
-    """Fetch a real, watermark-free high-res photograph from Openverse (no API key needed)."""
+    """Fetch a relevant, watermark-free high-res photograph from Openverse (no API key needed)."""
     if not query:
         return None
     params = urllib.parse.urlencode({
         "q": query,
         "category": "photograph",
-        "page_size": 12,
+        "page_size": 15,
     })
     url = f"https://api.openverse.org/v1/images/?{params}"
+    query_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]+", query) if len(w) > 2}
     try:
         req = urllib.request.Request(
             url,
@@ -824,7 +879,7 @@ def fetch_openverse_image(query: str) -> Image.Image | None:
         with urllib.request.urlopen(req, timeout=15) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         results = payload.get("results") or []
-        candidates = []
+        scored: list[tuple[int, str]] = []
         for item in results:
             if not isinstance(item, dict):
                 continue
@@ -836,11 +891,27 @@ def fetch_openverse_image(query: str) -> Image.Image | None:
                 continue
             w = int(item.get("width") or 0)
             h = int(item.get("height") or 0)
-            if w >= 650 and h >= 450:
-                ratio = w / float(h)
-                if 0.45 <= ratio <= 2.3:
-                    candidates.append(img_url)
-        for img_url in candidates[:6]:
+            if w < 650 or h < 450:
+                continue
+            ratio = w / float(h)
+            if not (0.45 <= ratio <= 2.3):
+                continue
+            title_text = str(item.get("title") or "").lower()
+            tag_text = " ".join(
+                str(t.get("name", "")).lower() for t in (item.get("tags") or []) if isinstance(t, dict)
+            )
+            meta = f"{title_text} {tag_text}"
+            matches = sum(1 for tok in query_tokens if tok in meta)
+            # Penalize irrelevant rail/chart noise unless explicitly requested
+            if any(bad in meta for bad in ("train", "railway", "locomotive", "diagram", "screenshot")) and not (
+                query_tokens & {"train", "railway", "subway", "locomotive"}
+            ):
+                continue
+            if query_tokens and meta.strip() and matches == 0:
+                continue
+            scored.append((matches, img_url))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        for _score, img_url in scored[:6]:
             img = _download_photo_url(img_url)
             if img is not None:
                 print(f"Fetched real background photo from Openverse for query: {query!r}")
@@ -997,13 +1068,19 @@ def fetch_cover_image(
         if img is not None:
             return img
 
-    # 2. Try Openverse (free real CC photography, no key required)
+    # 2. Try Wikipedia PageImages (most accurate iconic real photos for facts/history/science/pop culture)
+    for q in queries[:3]:
+        img = fetch_wikipedia_image(q)
+        if img is not None:
+            return img
+
+    # 3. Try relevance-scored Openverse (free real CC photography, no key required)
     for q in queries[:3]:
         img = fetch_openverse_image(q)
         if img is not None:
             return img
 
-    # 3. Try Wikimedia Commons (free real editorial photography, no key required)
+    # 4. Try Wikimedia Commons (free real editorial photography, no key required)
     for q in queries[:3]:
         img = fetch_wikimedia_image(q)
         if img is not None:

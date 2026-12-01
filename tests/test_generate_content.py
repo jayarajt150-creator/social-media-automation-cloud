@@ -158,7 +158,9 @@ class ContentGeneratorTests(unittest.TestCase):
                 return False
 
         api_json = json.dumps({
-            "results": [{"url": "https://live.staticflickr.com/test/photo.jpg", "width": 1024, "height": 768}]
+            "results": [
+                {"title": "Submarine ocean surface", "url": "https://live.staticflickr.com/test/photo.jpg", "width": 1024, "height": 768}
+            ]
         }).encode("utf-8")
         jpeg = _fake_jpeg_bytes((1024, 768))
 
@@ -169,6 +171,43 @@ class ContentGeneratorTests(unittest.TestCase):
             img = generator.fetch_openverse_image("submarine ocean")
         self.assertIsNotNone(img)
         self.assertEqual(img.size, (1024, 768))
+
+    def test_fetch_wikipedia_image_returns_lead_photo(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        api_json = json.dumps({
+            "query": {
+                "pages": {
+                    "1": {
+                        "index": 1,
+                        "title": "Emu",
+                        "thumbnail": {
+                            "source": "https://upload.wikimedia.org/test/1280px-emu.jpg",
+                            "width": 1280,
+                            "height": 850,
+                        },
+                    }
+                }
+            }
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1280, 850))
+
+        with patch("generate_content.urllib.request.urlopen", side_effect=[
+            FakeResp(api_json, "application/json"),
+            FakeResp(jpeg, "image/jpeg"),
+        ]):
+            img = generator.fetch_wikipedia_image("Great Emu War")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, (1280, 850))
 
     def test_fetch_wikimedia_image_returns_photo(self):
         class FakeResp:
