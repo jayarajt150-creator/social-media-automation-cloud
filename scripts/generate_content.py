@@ -437,6 +437,7 @@ def _post_gemini_once(
     prompt_text: str,
     *,
     use_search_grounding: bool = False,
+    max_attempts: int = 4,
 ) -> dict[str, Any]:
     endpoint = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
@@ -461,7 +462,6 @@ def _post_gemini_once(
     )
 
     retryable_statuses = {429, 500, 502, 503, 504}
-    max_attempts = 4
     result = None
     for attempt in range(1, max_attempts + 1):
         try:
@@ -508,21 +508,19 @@ def _post_gemini(
     for candidate_model in models:
         if use_search_grounding:
             try:
+                # Fail fast on grounded quota/feature limits and fall back to standard JSON mode.
                 return _post_gemini_once(
-                    api_key, candidate_model, prompt_text, use_search_grounding=True
+                    api_key,
+                    candidate_model,
+                    prompt_text,
+                    use_search_grounding=True,
+                    max_attempts=1,
                 )
-            except RuntimeError as exc:
-                # If search grounding is unsupported on this model (e.g. HTTP 400),
-                # retry without grounding on the same model before falling back.
-                if "HTTP 400" in str(exc):
-                    print(
-                        f"Google Search grounding unavailable for {candidate_model}; "
-                        "retrying without grounding."
-                    )
-                else:
-                    last_error = exc
-                    print(f"Gemini model {candidate_model} failed ({exc}); trying fallback if configured.")
-                    continue
+            except (RuntimeError, ValueError) as exc:
+                print(
+                    f"Google Search grounding unavailable for {candidate_model} ({exc}); "
+                    "falling back to standard JSON mode."
+                )
         try:
             return _post_gemini_once(
                 api_key, candidate_model, prompt_text, use_search_grounding=False

@@ -264,6 +264,19 @@ class ContentGeneratorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generator.select_topic([], "k", "m", max_attempts=1)
 
+    def test_search_grounding_quota_429_falls_back_to_standard_json(self):
+        expected = valid_topic()
+        with patch.object(
+            generator,
+            "_post_gemini_once",
+            side_effect=[RuntimeError("Gemini API returned HTTP 429: quota exceeded"), expected],
+        ) as mocked:
+            result = generator._post_gemini("k", "m", "prompt", use_search_grounding=True)
+        self.assertEqual(result, expected)
+        self.assertEqual(mocked.call_count, 2)
+        self.assertTrue(mocked.call_args_list[0].kwargs["use_search_grounding"])
+        self.assertFalse(mocked.call_args_list[1].kwargs["use_search_grounding"])
+
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
             body_fill = (209, 213, 219)
