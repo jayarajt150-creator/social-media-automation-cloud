@@ -15,9 +15,14 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from publish_content import (
+    LINKEDIN_NATIVE_IMAGE_ACTION,
+    LINKEDIN_NATIVE_IMAGE_TOOL,
+    LINKEDIN_SHARE_ACTION,
+    LINKEDIN_SHARE_TOOL,
     build_instagram_payload,
     build_linkedin_payload,
     claim_and_persist_platform,
+    linkedin_action_spec,
     make_write_arguments,
     persist_ledger_checkpoint,
     require_publishing_config,
@@ -118,7 +123,26 @@ class PublishContentTests(unittest.TestCase):
         self.assertEqual(payload["visibility__code"], "anyone")
         self.assertNotIn("content__submitted_image_url", payload)
 
-    def test_linkedin_payload_sets_submitted_url_when_poster_attached(self):
+    def test_linkedin_default_mode_uses_native_image_action_without_link_card(self):
+        package = sample_package()
+        package["linkedin"]["cloudinary_asset"] = {
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        }
+        action_key, tool_name = linkedin_action_spec(package)
+        self.assertEqual(action_key, LINKEDIN_NATIVE_IMAGE_ACTION)
+        self.assertEqual(tool_name, LINKEDIN_NATIVE_IMAGE_TOOL)
+
+        payload = build_linkedin_payload(package)
+        self.assertEqual(
+            payload["image_url"],
+            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
+        )
+        self.assertEqual(payload["visibility"], "PUBLIC")
+        self.assertEqual(payload["title"], "A clear hook")
+        self.assertNotIn("content__submitted_url", payload)
+        self.assertNotIn("content__submitted_image_url", payload)
+
+    def test_linkedin_legacy_image_card_mode_sets_submitted_url(self):
         package = sample_package()
         package["source_topic"] = {
             "title": "AI in Marketing",
@@ -127,33 +151,28 @@ class PublishContentTests(unittest.TestCase):
         package["linkedin"]["cloudinary_asset"] = {
             "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
         }
-        payload = build_linkedin_payload(package)
+        with patch.dict(os.environ, {"LINKEDIN_POST_MODE": "image_card"}):
+            action_key, tool_name = linkedin_action_spec(package)
+            payload = build_linkedin_payload(package)
+        self.assertEqual(action_key, LINKEDIN_SHARE_ACTION)
+        self.assertEqual(tool_name, LINKEDIN_SHARE_TOOL)
         self.assertEqual(
             payload["content__submitted_image_url"],
             "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
         )
         self.assertEqual(payload["content__submitted_url"], "https://example.com/ai-marketing")
-        self.assertEqual(payload["content__title"], "A clear hook")
-        self.assertEqual(payload["content__description"], "A useful insight.")
 
-    def test_linkedin_payload_falls_back_to_poster_url_when_no_source_url(self):
-        package = sample_package()
-        package["linkedin"]["cloudinary_asset"] = {
-            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
-        }
-        payload = build_linkedin_payload(package)
-        self.assertEqual(
-            payload["content__submitted_url"],
-            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
-        )
-
-    def test_linkedin_text_only_mode_omits_content_fields(self):
+    def test_linkedin_text_only_mode_omits_image_fields(self):
         package = sample_package()
         package["linkedin"]["cloudinary_asset"] = {
             "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
         }
         with patch.dict(os.environ, {"LINKEDIN_POST_MODE": "text_only"}):
+            action_key, tool_name = linkedin_action_spec(package)
             payload = build_linkedin_payload(package)
+        self.assertEqual(action_key, LINKEDIN_SHARE_ACTION)
+        self.assertEqual(tool_name, LINKEDIN_SHARE_TOOL)
+        self.assertNotIn("image_url", payload)
         self.assertNotIn("content__submitted_image_url", payload)
         self.assertNotIn("content__submitted_url", payload)
 

@@ -79,7 +79,7 @@ Configure under **Settings → Secrets and variables → Actions → Repository 
 - Secret `PUBLISHING_ALERT_WEBHOOK_URL`: HTTPS webhook URL for Slack, Discord, or Zapier Catch Hook failure alerts and daily summaries.
 - Variable `GEMINI_FALLBACK_MODELS`: Comma-separated fallback Gemini text models (e.g., `gemini-2.5-flash`).
 - Variable `POSTER_BRAND_TEXT`: Bottom-right branding text on the LinkedIn poster (defaults to `JAYARAJ T | PERSPECTIVE`).
-- Variable `LINKEDIN_POST_MODE`: `image_card` (default; attaches poster + content URL required by Zapier's LinkedIn action) or `text_only` (text-only LinkedIn update).
+- Variable `LINKEDIN_POST_MODE`: `native_image` (default; uploads the poster natively as a real LinkedIn image post via Zapier custom action `linkedin_publish_native_image_post`, with no Cloudinary link card), `text_only`, or `image_card`.
 
 ## Running tests locally
 

@@ -1,4 +1,4 @@
-"""Publish a generated LinkedIn update and Instagram carousel through Zapier MCP.
+"""Publish a generated LinkedIn native image post and Instagram carousel through Zapier MCP.
 
 Publishing is opt-in and requires --publish plus ALLOW_SOCIAL_PUBLISHING=YES.
 Every platform write is claimed and checkpointed in the repository ledger before the Zapier request.
@@ -33,6 +33,11 @@ PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
 CONTENT_HISTORY_PATH = ROOT / "data" / "publishing" / "content_history.json"
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 INSTAGRAM_PAGE_ID_RE = re.compile(r"^\d{5,30}$")
+
+LINKEDIN_NATIVE_IMAGE_ACTION = "code_action_linkedincliapi__publish_native_image_post"
+LINKEDIN_NATIVE_IMAGE_TOOL = "linkedin_publish_native_image_post"
+LINKEDIN_SHARE_ACTION = "share"
+LINKEDIN_SHARE_TOOL = "linkedin_create_share_update"
 
 
 def _env(name: str, default: str = "") -> str:
@@ -94,6 +99,33 @@ def _first_source_url(package: dict[str, Any]) -> str | None:
     return None
 
 
+def _poster_cloudinary_url(package: dict[str, Any]) -> str | None:
+    linkedin = package.get("linkedin")
+    if not isinstance(linkedin, dict):
+        return None
+    poster_asset = linkedin.get("cloudinary_asset")
+    if isinstance(poster_asset, dict):
+        url = poster_asset.get("secure_url")
+        if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
+            return url
+    return None
+
+
+def linkedin_action_spec(package: dict[str, Any]) -> tuple[str, str]:
+    """Return (action_key, tool_name) for LinkedIn based on mode and poster availability."""
+    post_mode = _env("LINKEDIN_POST_MODE", "native_image").lower()
+    has_poster = _poster_cloudinary_url(package) is not None
+    if post_mode == "native_image" and has_poster:
+        return (
+            _env("LINKEDIN_NATIVE_ACTION", LINKEDIN_NATIVE_IMAGE_ACTION),
+            _env("LINKEDIN_NATIVE_TOOL", LINKEDIN_NATIVE_IMAGE_TOOL),
+        )
+    return (
+        LINKEDIN_SHARE_ACTION,
+        _env("LINKEDIN_TOOL", LINKEDIN_SHARE_TOOL),
+    )
+
+
 def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
     linkedin = package.get("linkedin")
     if not isinstance(linkedin, dict):
@@ -112,31 +144,38 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
     if len(comment) > 3000:
         raise ValueError("LinkedIn post exceeds the 3,000-character safety limit.")
 
-    payload: dict[str, Any] = {"comment": comment, "visibility__code": "anyone"}
-    post_mode = _env("LINKEDIN_POST_MODE", "image_card").lower()
-    if post_mode == "text_only":
+    post_mode = _env("LINKEDIN_POST_MODE", "native_image").lower()
+    poster_image_url = _poster_cloudinary_url(package)
+
+    if post_mode == "text_only" or not poster_image_url:
+        return {"comment": comment, "visibility__code": "anyone"}
+
+    if post_mode == "native_image":
+        # Native LinkedIn image post via Zapier custom code action: Zapier downloads
+        # the PNG bytes and uploads them natively to LinkedIn (no Cloudinary link card).
+        title = linkedin.get("hook") or package.get("source_topic", {}).get("title") or ""
+        payload: dict[str, Any] = {
+            "comment": comment,
+            "image_url": poster_image_url,
+            "visibility": "PUBLIC",
+        }
+        if isinstance(title, str) and title.strip():
+            payload["title"] = title.strip()[:200]
         return payload
 
-    # Attach dedicated LinkedIn poster Cloudinary image when available.
-    # Zapier's linkedin_create_share_update action requires content__submitted_url
-    # whenever any other content__* field is provided.
-    poster_asset = linkedin.get("cloudinary_asset")
-    poster_image_url = None
-    if isinstance(poster_asset, dict):
-        url = poster_asset.get("secure_url")
-        if isinstance(url, str) and url.startswith("https://res.cloudinary.com/"):
-            poster_image_url = url
-
-    if poster_image_url:
-        payload["content__submitted_image_url"] = poster_image_url
-        payload["content__submitted_url"] = _first_source_url(package) or poster_image_url
-        title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
-        if isinstance(title, str) and title.strip():
-            payload["content__title"] = title.strip()[:200]
-        description = linkedin.get("body") or linkedin.get("hook")
-        if isinstance(description, str) and description.strip():
-            payload["content__description"] = description.strip()[:256]
-
+    # Legacy link-card mode ("image_card"): requires content__submitted_url.
+    payload = {
+        "comment": comment,
+        "visibility__code": "anyone",
+        "content__submitted_image_url": poster_image_url,
+        "content__submitted_url": _first_source_url(package) or poster_image_url,
+    }
+    title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
+    if isinstance(title, str) and title.strip():
+        payload["content__title"] = title.strip()[:200]
+    description = linkedin.get("body") or linkedin.get("hook")
+    if isinstance(description, str) and description.strip():
+        payload["content__description"] = description.strip()[:256]
     return payload
 
 
@@ -291,7 +330,6 @@ def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
         "git", "commit", "-m", "Record social publishing ledger checkpoint",
         "--", *tracked_paths,
     ])
-    # Push with rebase retry in case another commit landed concurrently on main.
     for attempt in range(1, 4):
         try:
             _run_git_command(["git", "push", "origin", "HEAD:refs/heads/main"])
@@ -343,12 +381,11 @@ async def publish_package(package: dict[str, Any]) -> int:
         print("ERROR: ZAPIER_MCP_TOKEN is not configured.")
         return 1
 
-    linkedin_tool = _env("LINKEDIN_TOOL", "linkedin_create_share_update")
+    linkedin_action, linkedin_tool = linkedin_action_spec(package)
     instagram_tool = _env("INSTAGRAM_TOOL", "instagram_for_business_publish_photo_s")
 
     linkedin_payload = build_linkedin_payload(package)
     instagram_payload = build_instagram_payload(package)
-    # An unreadable ledger is a hard stop. Never assume an empty ledger on parse errors.
     ledger = load_ledger(LEDGER_PATH)
     package["publish_results"] = {
         "linkedin": {"status": "pending"},
@@ -371,9 +408,23 @@ async def publish_package(package: dict[str, Any]) -> int:
 
                 submitted_platforms: list[str] = []
                 blocked_platforms: list[str] = []
-                for platform, action, payload, connection_id in (
-                    ("linkedin", linkedin_tool, linkedin_payload, config["LINKEDIN_CONNECTION_ID"]),
-                    ("instagram", instagram_tool, instagram_payload, config["INSTAGRAM_CONNECTION_ID"]),
+                for platform, selected_api, action_key, tool_name, payload, connection_id in (
+                    (
+                        "linkedin",
+                        "LinkedInCLIAPI",
+                        linkedin_action,
+                        linkedin_tool,
+                        linkedin_payload,
+                        config["LINKEDIN_CONNECTION_ID"],
+                    ),
+                    (
+                        "instagram",
+                        "InstagramBusinessCLIAPI",
+                        "publish_media_v2",
+                        instagram_tool,
+                        instagram_payload,
+                        config["INSTAGRAM_CONNECTION_ID"],
+                    ),
                 ):
                     try:
                         fingerprint = claim_and_persist_platform(ledger, package, platform)
@@ -406,9 +457,9 @@ async def publish_package(package: dict[str, Any]) -> int:
                             "execute_zapier_write_action",
                             make_write_arguments(
                                 schema,
-                                "LinkedInCLIAPI" if platform == "linkedin" else "InstagramBusinessCLIAPI",
-                                "share" if platform == "linkedin" else "publish_media_v2",
-                                action,
+                                selected_api,
+                                action_key,
+                                tool_name,
                                 payload,
                                 connection_id,
                             ),
@@ -560,16 +611,19 @@ def main() -> int:
     try:
         package = load_package()
         linkedin = build_linkedin_payload(package)
+        linkedin_action, linkedin_tool = linkedin_action_spec(package)
         instagram = build_instagram_payload(package)
         if args.dry_run:
             require_publishing_config()
             print("Publishing dry run passed. No Zapier write action was executed.")
             print("LinkedIn connection: configured")
+            print(f"LinkedIn action: {linkedin_tool} ({linkedin_action})")
             print("Instagram connection & numeric Page ID: configured")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
-            if "content__submitted_image_url" in linkedin:
-                print(f"LinkedIn poster image attached: {linkedin['content__submitted_image_url']}")
-                print(f"LinkedIn content URL attached: {linkedin.get('content__submitted_url', '')}")
+            if "image_url" in linkedin:
+                print(f"LinkedIn mode: native image upload (no Cloudinary link card; source asset ready)")
+            elif "content__submitted_image_url" in linkedin:
+                print(f"LinkedIn mode: link card ({linkedin.get('content__submitted_url', '')})")
             else:
                 print("LinkedIn mode: text-only update (no media attached)")
             print(f"Instagram caption characters: {len(instagram['caption'])}")
@@ -578,7 +632,7 @@ def main() -> int:
         if _env("ALLOW_SOCIAL_PUBLISHING") != "YES":
             print("ERROR: publishing requires ALLOW_SOCIAL_PUBLISHING=YES.")
             return 1
-        print("REAL PUBLISHING ENABLED: sending one LinkedIn update and one Instagram carousel.")
+        print("REAL PUBLISHING ENABLED: sending one native LinkedIn image post and one Instagram carousel.")
         return asyncio.run(publish_package(package))
     except SystemExit as exc:
         print(f"Publishing validation failed: {exc}")
