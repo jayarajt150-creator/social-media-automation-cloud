@@ -60,6 +60,11 @@ async def main() -> int:
         action="store_true",
         help="List Zapier connections using the read-only connection tool.",
     )
+    parser.add_argument(
+        "--update-linkedin-action",
+        action="store_true",
+        help="Regenerate the custom LinkedIn native image code action on Zapier MCP.",
+    )
     args = parser.parse_args()
 
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
@@ -157,6 +162,40 @@ async def main() -> int:
                             print("Inspection returned an error.")
                             continue
                         _print_result_content(result, "No schema content returned.")
+
+                if args.update_linkedin_action:
+                    ran_any = True
+                    requirements = (
+                        "Publish a native LinkedIn image post (NOT a link preview card) to the authenticated personal profile using LinkedIn v2 APIs. "
+                        "Inputs: "
+                        "1) comment (string, required): the post text/caption; "
+                        "2) image_base64 (string, required): base64-encoded JPEG or PNG image bytes (no data: URI prefix); "
+                        "3) content_type (string, optional, default 'image/jpeg'): MIME type of the image; "
+                        "4) title (string, optional): short image title; "
+                        "5) visibility (string, optional, default 'PUBLIC'). "
+                        "CRITICAL IMPLEMENTATION RULES: "
+                        "- NEVER set the 'X-Restli-Protocol-Version' header manually because Zapier's LinkedIn client injects it automatically (setting it causes LinkedIn error 'Illegal version 2.0.0,2.0.0 specified'). "
+                        "- Wrap each step in try/catch and on any non-2xx response or exception return a JSON object {\"isError\": true, \"step\": stepName, \"status\": statusCode, \"error\": detailedMessage} rather than throwing an unhandled error. "
+                        "Steps: "
+                        "Step 1 (get_me): Authenticated GET https://api.linkedin.com/v2/me -> extract response.id -> author = 'urn:li:person:' + id. "
+                        "Step 2 (register_upload): Authenticated POST https://api.linkedin.com/v2/assets?action=registerUpload with Content-Type: application/json and body: "
+                        "{\"registerUploadRequest\":{\"recipes\":[\"urn:li:digitalmediaRecipe:feedshare-image\"],\"owner\":author,\"serviceRelationships\":[{\"relationshipType\":\"OWNER\",\"identifier\":\"urn:li:userGeneratedContent\"}]}}. "
+                        "Extract asset = data.value.asset and uploadUrl = data.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl. "
+                        "Step 3 (upload_binary): Decode image_base64 into raw binary bytes (Buffer.from(image_base64, 'base64')) and send an authenticated HTTP PUT to uploadUrl with header Content-Type set to content_type (default 'image/jpeg') and the raw Buffer as the request body (not JSON-stringified). "
+                        "Step 4 (create_ugc_post): Authenticated POST https://api.linkedin.com/v2/ugcPosts with Content-Type: application/json and body: "
+                        "{\"author\":author,\"lifecycleState\":\"PUBLISHED\",\"specificContent\":{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":comment},\"shareMediaCategory\":\"IMAGE\",\"media\":[{\"status\":\"READY\",\"media\":asset,\"title\":{\"text\":title || ''}}]}},\"visibility\":{\"com.linkedin.ugc.MemberNetworkVisibility\":visibility || 'PUBLIC'}}. "
+                        "Extract postUrn from response header 'x-restli-id' or body.id, and return {\"id\": postUrn, \"urn\": postUrn, \"permalink\": 'https://www.linkedin.com/feed/update/' + postUrn + '/', \"asset\": asset, \"status\": \"published\"}."
+                    )
+                    res = await session.call_tool(
+                        "write_code_action",
+                        {
+                            "selected_api": "LinkedInCLIAPI",
+                            "code_action_name": "publish_native_image_post",
+                            "requirements": requirements,
+                        },
+                    )
+                    print("\n--- Updated LinkedIn native image code action ---")
+                    _print_result_content(res, "(empty)")
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")

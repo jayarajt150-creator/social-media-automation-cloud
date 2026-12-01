@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
+import io
 import json
 import os
 import re
@@ -17,6 +19,7 @@ from typing import Any
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from PIL import Image
 
 from publishing_ledger import (
     LEDGER_PATH,
@@ -111,11 +114,34 @@ def _poster_cloudinary_url(package: dict[str, Any]) -> str | None:
     return None
 
 
+def _poster_local_path(package: dict[str, Any]) -> Path | None:
+    linkedin = package.get("linkedin")
+    if not isinstance(linkedin, dict):
+        return None
+    poster_rel = linkedin.get("poster_path")
+    if not isinstance(poster_rel, str) or not poster_rel.strip():
+        return None
+    candidate = (ROOT / poster_rel.replace("\\", "/")).resolve()
+    try:
+        candidate.relative_to(ROOT)
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def _encode_poster_jpeg_base64(path: Path) -> str:
+    """Convert poster PNG to a compact high-quality JPEG base64 string for native upload."""
+    with Image.open(path) as img:
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, format="JPEG", quality=90, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def linkedin_action_spec(package: dict[str, Any]) -> tuple[str, str]:
     """Return (action_key, tool_name) for LinkedIn based on mode and poster availability."""
     post_mode = _env("LINKEDIN_POST_MODE", "native_image").lower()
-    has_poster = _poster_cloudinary_url(package) is not None
-    if post_mode == "native_image" and has_poster:
+    has_local_poster = _poster_local_path(package) is not None
+    if post_mode == "native_image" and has_local_poster:
         return (
             _env("LINKEDIN_NATIVE_ACTION", LINKEDIN_NATIVE_IMAGE_ACTION),
             _env("LINKEDIN_NATIVE_TOOL", LINKEDIN_NATIVE_IMAGE_TOOL),
@@ -145,38 +171,42 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("LinkedIn post exceeds the 3,000-character safety limit.")
 
     post_mode = _env("LINKEDIN_POST_MODE", "native_image").lower()
+    local_poster = _poster_local_path(package)
     poster_image_url = _poster_cloudinary_url(package)
 
-    if post_mode == "text_only" or not poster_image_url:
+    if post_mode == "text_only":
         return {"comment": comment, "visibility__code": "anyone"}
 
-    if post_mode == "native_image":
-        # Native LinkedIn image post via Zapier custom code action: Zapier downloads
-        # the PNG bytes and uploads them natively to LinkedIn (no Cloudinary link card).
+    if post_mode == "native_image" and local_poster is not None:
+        # Native LinkedIn image post via Zapier custom code action: sends compact JPEG
+        # base64 directly so Zapier uploads raw bytes to LinkedIn with zero external fetch.
         title = linkedin.get("hook") or package.get("source_topic", {}).get("title") or ""
         payload: dict[str, Any] = {
             "comment": comment,
-            "image_url": poster_image_url,
+            "image_base64": _encode_poster_jpeg_base64(local_poster),
+            "content_type": "image/jpeg",
             "visibility": "PUBLIC",
         }
         if isinstance(title, str) and title.strip():
             payload["title"] = title.strip()[:200]
         return payload
 
-    # Legacy link-card mode ("image_card"): requires content__submitted_url.
-    payload = {
-        "comment": comment,
-        "visibility__code": "anyone",
-        "content__submitted_image_url": poster_image_url,
-        "content__submitted_url": _first_source_url(package) or poster_image_url,
-    }
-    title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
-    if isinstance(title, str) and title.strip():
-        payload["content__title"] = title.strip()[:200]
-    description = linkedin.get("body") or linkedin.get("hook")
-    if isinstance(description, str) and description.strip():
-        payload["content__description"] = description.strip()[:256]
-    return payload
+    if post_mode == "image_card" and poster_image_url:
+        payload = {
+            "comment": comment,
+            "visibility__code": "anyone",
+            "content__submitted_image_url": poster_image_url,
+            "content__submitted_url": _first_source_url(package) or poster_image_url,
+        }
+        title = linkedin.get("hook") or package.get("source_topic", {}).get("title")
+        if isinstance(title, str) and title.strip():
+            payload["content__title"] = title.strip()[:200]
+        description = linkedin.get("body") or linkedin.get("hook")
+        if isinstance(description, str) and description.strip():
+            payload["content__description"] = description.strip()[:256]
+        return payload
+
+    return {"comment": comment, "visibility__code": "anyone"}
 
 
 def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -408,6 +438,7 @@ async def publish_package(package: dict[str, Any]) -> int:
 
                 submitted_platforms: list[str] = []
                 blocked_platforms: list[str] = []
+                failed_platforms: list[str] = []
                 for platform, selected_api, action_key, tool_name, payload, connection_id in (
                     (
                         "linkedin",
@@ -513,7 +544,8 @@ async def publish_package(package: dict[str, Any]) -> int:
                         )
                         print(f"{platform}: provider returned an error; outcome marked unknown.")
                         print(response_text or "(No error details returned.)")
-                        return 1
+                        failed_platforms.append(platform)
+                        continue
 
                     external_id = response_metadata["external_id"]
                     permalink = response_metadata["permalink"]
@@ -537,7 +569,8 @@ async def publish_package(package: dict[str, Any]) -> int:
                             encoding="utf-8",
                         )
                         print(f"{platform}: no post ID or permalink returned; outcome marked unknown.")
-                        return 1
+                        failed_platforms.append(platform)
+                        continue
 
                     record_outcome(
                         ledger,
@@ -565,6 +598,18 @@ async def publish_package(package: dict[str, Any]) -> int:
                         f"permalink: {permalink or 'not returned'})."
                     )
                     print(response_text or "(Zapier returned no textual result.)")
+
+        if failed_platforms:
+            package["status"] = "partial_or_failed"
+            package["publishing_enabled"] = bool(submitted_platforms)
+            package["safety"]["published"] = False
+            package["safety"]["note"] = (
+                "Publishing encountered an error or unknown outcome for: "
+                + ", ".join(failed_platforms)
+                + ". Check the ledger before any manual retry."
+            )
+            PACKAGE_FILE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            return 1
 
         if not submitted_platforms:
             package["status"] = "duplicate_blocked"
@@ -620,8 +665,10 @@ def main() -> int:
             print(f"LinkedIn action: {linkedin_tool} ({linkedin_action})")
             print("Instagram connection & numeric Page ID: configured")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
-            if "image_url" in linkedin:
-                print(f"LinkedIn mode: native image upload (no Cloudinary link card; source asset ready)")
+            if "image_base64" in linkedin:
+                print(
+                    f"LinkedIn mode: native image upload (base64 JPEG ~{len(linkedin['image_base64']) // 1024} KB; no Cloudinary link card)"
+                )
             elif "content__submitted_image_url" in linkedin:
                 print(f"LinkedIn mode: link card ({linkedin.get('content__submitted_url', '')})")
             else:

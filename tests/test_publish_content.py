@@ -124,23 +124,24 @@ class PublishContentTests(unittest.TestCase):
         self.assertNotIn("content__submitted_image_url", payload)
 
     def test_linkedin_default_mode_uses_native_image_action_without_link_card(self):
+        from PIL import Image
         package = sample_package()
-        package["linkedin"]["cloudinary_asset"] = {
-            "secure_url": "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
-        }
-        action_key, tool_name = linkedin_action_spec(package)
-        self.assertEqual(action_key, LINKEDIN_NATIVE_IMAGE_ACTION)
-        self.assertEqual(tool_name, LINKEDIN_NATIVE_IMAGE_TOOL)
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".test_li_poster_") as directory:
+            poster = Path(directory) / "linkedin_poster.png"
+            Image.new("RGB", (1080, 1350), (16, 232, 147)).save(poster, format="PNG")
+            package["linkedin"]["poster_path"] = poster.relative_to(ROOT).as_posix()
 
-        payload = build_linkedin_payload(package)
-        self.assertEqual(
-            payload["image_url"],
-            "https://res.cloudinary.com/demo/image/upload/linkedin_poster.png",
-        )
-        self.assertEqual(payload["visibility"], "PUBLIC")
-        self.assertEqual(payload["title"], "A clear hook")
-        self.assertNotIn("content__submitted_url", payload)
-        self.assertNotIn("content__submitted_image_url", payload)
+            action_key, tool_name = linkedin_action_spec(package)
+            self.assertEqual(action_key, LINKEDIN_NATIVE_IMAGE_ACTION)
+            self.assertEqual(tool_name, LINKEDIN_NATIVE_IMAGE_TOOL)
+
+            payload = build_linkedin_payload(package)
+            self.assertTrue(payload["image_base64"])
+            self.assertEqual(payload["content_type"], "image/jpeg")
+            self.assertEqual(payload["visibility"], "PUBLIC")
+            self.assertEqual(payload["title"], "A clear hook")
+            self.assertNotIn("content__submitted_url", payload)
+            self.assertNotIn("content__submitted_image_url", payload)
 
     def test_linkedin_legacy_image_card_mode_sets_submitted_url(self):
         package = sample_package()

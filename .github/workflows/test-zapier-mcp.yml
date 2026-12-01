@@ -32,4 +32,4 @@ jobs:
       - name: Test Zapier MCP connection and inspect schemas (read-only)
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: python scripts/inspect_zapier_mcp.py --inspect-schemas --inspect-instagram-page-options
+        run: python scripts/inspect_zapier_mcp.py --update-linkedin-action --inspect-schemas
