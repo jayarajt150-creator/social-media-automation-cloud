@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T10:02:00.815781+00:00",
+  "updated_at": "2026-12-01T10:02:09.046833+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -390,11 +390,14 @@
       "generated_at": "2026-12-01T10:01:45.947695+00:00",
       "platforms": {
         "linkedin": {
-          "status": "in_progress",
+          "status": "unknown",
           "attempts": 1,
           "started_at": "2026-12-01T10:02:00.815699+00:00",
-          "updated_at": "2026-12-01T10:02:00.815718+00:00",
-          "error": null
+          "updated_at": "2026-12-01T10:02:09.046779+00:00",
+          "error": "RuntimeError: LinkedIn image upload registration did not return author, asset, and uploadUrl.",
+          "finished_at": "2026-12-01T10:02:09.046768+00:00",
+          "external_id": null,
+          "permalink": null
         }
       }
     }
