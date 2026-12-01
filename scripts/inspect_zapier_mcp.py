@@ -188,110 +188,19 @@ async def main() -> int:
 
                 if args.test_linkedin_native_upload:
                     ran_any = True
-                    print("\nTesting LinkedIn native image upload flow (NO post will be created)...")
-                    conn_id = os.environ.get("LINKEDIN_CONNECTION_ID", "").strip()
-                    import re
-
-                    # 1. Read an existing share to check if owner URN (urn:li:person:...) is returned uncensored
-                    share_res = await session.call_tool(
-                        "execute_zapier_read_action",
-                        {
-                            "selected_api": "LinkedInCLIAPI",
-                            "action": "_zap_raw_request",
-                            "tool_name": "linkedin_make_api_get_request",
-                            "params": {
-                                "url": "https://api.linkedin.com/v2/shares/urn:li:share:7532888403101712384",
-                                "fail_on_errors": "false",
-                            },
-                            **({"connection_id": conn_id} if conn_id else {}),
-                        },
-                    )
-                    share_text = "\n".join(
-                        item.text for item in (getattr(share_res, "content", None) or []) if getattr(item, "type", None) == "text"
-                    )
-                    print("\n--- GET existing share ---")
-                    print(share_text[:1000])
-                    owner_match = re.search(r'"owner"\s*:\s*"(urn:li:person:[^"]+)"', share_text)
-                    owner_urn = owner_match.group(1) if owner_match else None
-                    print(f"\nResolved owner URN: {owner_urn}")
-
-                    if owner_urn and ":censored:" not in owner_urn:
-                        for li_ver in ("202601", "202511", "202505", "202602"):
-                            init_res = await session.call_tool(
-                                "execute_zapier_write_action",
-                                {
-                                    "selected_api": "LinkedInCLIAPI",
-                                    "action": "_zap_raw_request",
-                                    "tool_name": "linkedin_make_api_mutating_request",
-                                    "params": {
-                                        "url": "https://api.linkedin.com/rest/images?action=initializeUpload",
-                                        "method": "POST",
-                                        "headers": {
-                                            "Content-Type": "application/json",
-                                            "LinkedIn-Version": li_ver,
-                                        },
-                                        "body": json.dumps({"initializeUploadRequest": {"owner": owner_urn}}),
-                                        "fail_on_errors": "false",
-                                    },
-                                    **({"connection_id": conn_id} if conn_id else {}),
-                                },
-                            )
-                            init_text = "\n".join(
-                                item.text for item in (getattr(init_res, "content", None) or []) if getattr(item, "type", None) == "text"
-                            )
-                            print(f"\n--- initializeUpload (LinkedIn-Version={li_ver}) ---")
-                            print(init_text[:1200])
-                            u_match = re.search(r'"uploadUrl"\s*:\s*"([^"]+)"', init_text)
-                            i_match = re.search(r'"image"\s*:\s*"(urn:li:image:[^"]+)"', init_text)
-                            if u_match and i_match:
-                                upload_url = u_match.group(1).replace("\\u0026", "&")
-                                print(f"Got image URN: {i_match.group(1)}; testing direct binary PUT...")
-                                buf = io.BytesIO()
-                                Image.new("RGB", (64, 64), (16, 232, 147)).save(buf, format="PNG")
-                                put_req = urllib.request.Request(
-                                    upload_url,
-                                    data=buf.getvalue(),
-                                    headers={"Content-Type": "image/png"},
-                                    method="PUT",
-                                )
-                                try:
-                                    with urllib.request.urlopen(put_req, timeout=30) as put_resp:
-                                        print(f"Direct binary PUT succeeded! HTTP {put_resp.status}")
-                                except urllib.error.HTTPError as put_exc:
-                                    print(f"Direct binary PUT returned HTTP {put_exc.code}")
-                                break
-
-                        # Also test legacy v2/assets?action=registerUpload as backup
-                        v2_res = await session.call_tool(
-                            "execute_zapier_write_action",
-                            {
-                                "selected_api": "LinkedInCLIAPI",
-                                "action": "_zap_raw_request",
-                                "tool_name": "linkedin_make_api_mutating_request",
-                                "params": {
-                                    "url": "https://api.linkedin.com/v2/assets?action=registerUpload",
-                                    "method": "POST",
-                                    "headers": {"Content-Type": "application/json"},
-                                    "body": json.dumps({
-                                        "registerUploadRequest": {
-                                            "recipes": ["urn:li:digitalmediaRecipe:feedshare-image"],
-                                            "owner": owner_urn,
-                                            "serviceRelationships": [{
-                                                "relationshipType": "OWNER",
-                                                "identifier": "urn:li:userGeneratedContent",
-                                            }],
-                                        }
-                                    }),
-                                    "fail_on_errors": "false",
-                                },
-                                **({"connection_id": conn_id} if conn_id else {}),
-                            },
-                        )
-                        v2_text = "\n".join(
-                            item.text for item in (getattr(v2_res, "content", None) or []) if getattr(item, "type", None) == "text"
-                        )
-                        print("\n--- v2/assets registerUpload ---")
-                        print(v2_text[:1200])
+                    for name in ("discover_zapier_actions", "write_code_action"):
+                        tool = tools_by_name.get(name)
+                        print(f"\n--- Schema for {name} ---")
+                        print(json.dumps(getattr(tool, "inputSchema", None), indent=2) if tool else "(missing)")
+                    if "discover_zapier_actions" in tools_by_name:
+                        # Try searching specifically for LinkedIn actions
+                        schema = getattr(tools_by_name["discover_zapier_actions"], "inputSchema", {}) or {}
+                        props = schema.get("properties", {})
+                        arg_key = next((k for k in ("app_name", "search", "query", "app") if k in props), None)
+                        if arg_key:
+                            disc = await session.call_tool("discover_zapier_actions", {arg_key: "LinkedIn"})
+                            print(f"\n--- discover_zapier_actions({arg_key}='LinkedIn') ---")
+                            _print_result_content(disc, "(empty)")
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
