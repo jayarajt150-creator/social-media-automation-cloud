@@ -1066,7 +1066,8 @@ def _render_generative_backdrop(width: int, height: int, theme: dict[str, Any]) 
             pdraw.line((vanish_x, vanish_y, x_end, height), fill=(255, 255, 255, 16), width=1)
         for step in range(1, 9):
             hy = vanish_y + int((height - vanish_y) * ((step / 8.0) ** 1.7))
-            pdraw.line((0, hy, width, hy), fill=accent_rgb + (26 if step % 2 == 0 else 14), width=1)
+            alpha = 26 if step % 2 == 0 else 14
+            pdraw.line((0, hy, width, hy), fill=accent_rgb + (alpha,), width=1)
 
     base = Image.alpha_composite(base, geom)
     return base.convert("RGB")
@@ -1212,6 +1213,44 @@ def draw_wrapped(
     return y
 
 
+PILLAR_BADGE_LABELS = {
+    "digital marketing and seo": "DIGITAL MARKETING & SEO",
+    "ai tools and automation": "AI TOOLS & AUTOMATION",
+    "social media marketing": "SOCIAL MEDIA MARKETING",
+    "business growth and entrepreneurship": "BUSINESS & GROWTH",
+    "personal branding and marketing insights": "PERSONAL BRANDING",
+    "x (twitter) for real-time marketing buzz": "X MARKETING BUZZ",
+    "new famous game releases and features": "GAMING & RELEASES",
+    "new popular movies and audience reviews": "MOVIES & REVIEWS",
+    "current social media trends": "SOCIAL MEDIA TRENDS",
+    "creator economy and content monetization": "CREATOR ECONOMY",
+    "consumer psychology and brand storytelling": "CONSUMER PSYCHOLOGY",
+    "viral ad campaigns and brand teardowns": "BRAND TEARDOWNS",
+    "tech gadgets, startups, and product launches": "TECH & LAUNCHES",
+}
+
+
+def format_category_badge(pillar: str, fallback: str = "AI & DIGITAL GROWTH", max_chars: int = 30) -> str:
+    """Format a crisp uppercase badge label without ever truncating mid-word."""
+    raw = (pillar or "").strip()
+    if not raw:
+        return fallback
+    mapped = PILLAR_BADGE_LABELS.get(raw.casefold())
+    if mapped:
+        return mapped
+    upper = raw.upper()
+    if len(upper) <= max_chars:
+        return upper
+    words = upper.split()
+    kept: list[str] = []
+    for word in words:
+        candidate = " ".join(kept + [word])
+        if len(candidate) > max_chars:
+            break
+        kept.append(word)
+    return " ".join(kept) if kept else upper[:max_chars]
+
+
 def _brand_text() -> str:
     value = os.getenv("POSTER_BRAND_TEXT", "").strip() or "JAYARAJ T | PERSPECTIVE"
     return "" if value.lower() == "none" else value
@@ -1237,7 +1276,7 @@ def render_slide(
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
     draw = ImageDraw.Draw(image)
 
-    category_text = (pillar or "").strip().upper() or "AI & DIGITAL GROWTH"
+    category_text = format_category_badge(pillar, fallback="AI & DIGITAL GROWTH")
 
     if index == 1:
         _apply_cover_backdrop(image, cover_image, theme, cover_h=760)
@@ -1245,7 +1284,7 @@ def render_slide(
 
         # Top-left category pill
         pill_font = font(18, True)
-        pill_text = category_text[:34]
+        pill_text = category_text
         pb = draw.textbbox((0, 0), pill_text, font=pill_font)
         pw = (pb[2] - pb[0]) + 36
         draw.rounded_rectangle(
@@ -1319,7 +1358,7 @@ def render_slide(
 
         # Top metadata bar inside outer frame
         meta_font = font(18, True)
-        draw.text((96, 98), category_text[:38], font=meta_font, fill=theme["muted"])
+        draw.text((96, 98), category_text, font=meta_font, fill=theme["muted"])
         counter_text = f"0{index} / 04"
         cb_top = draw.textbbox((0, 0), counter_text, font=meta_font)
         draw.text((WIDTH - 96 - (cb_top[2] - cb_top[0]), 98), counter_text, font=meta_font, fill=theme["accent"])
@@ -1425,14 +1464,14 @@ def render_linkedin_poster(
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
     draw = ImageDraw.Draw(image)
 
-    category_text = (pillar or "").strip().upper() or "AI & DIGITAL STRATEGY"
+    category_text = format_category_badge(pillar, fallback="AI & DIGITAL STRATEGY")
 
     _apply_cover_backdrop(image, cover_image, theme, cover_h=660)
     draw = ImageDraw.Draw(image)
 
     # Top category badge
     pill_font = font(18, True)
-    pill_text = category_text[:34]
+    pill_text = category_text
     pb = draw.textbbox((0, 0), pill_text, font=pill_font)
     pw = (pb[2] - pb[0]) + 36
     draw.rounded_rectangle(

@@ -126,6 +126,17 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertEqual(generator._clean_display_headline("Is SEO dead?"), "Is SEO dead?")
         self.assertEqual(generator._clean_display_headline("Big launch!"), "Big launch!")
 
+    def test_format_category_badge_never_truncates_mid_word(self):
+        self.assertEqual(
+            generator.format_category_badge("Creator economy and content monetization"),
+            "CREATOR ECONOMY",
+        )
+        custom = generator.format_category_badge(
+            "Ultra Long Custom Digital Growth Category Name For Marketers", max_chars=26
+        )
+        self.assertLessEqual(len(custom), 26)
+        self.assertEqual(custom, "ULTRA LONG CUSTOM DIGITAL")
+
     def test_renders_four_1080_by_1350_pngs(self):
         with tempfile.TemporaryDirectory() as directory:
             for index, slide in enumerate(self.valid_content()["instagram"]["slides"], 1):
