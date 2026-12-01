@@ -15,15 +15,16 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from publish_content import (
-    LINKEDIN_NATIVE_IMAGE_ACTION,
-    LINKEDIN_NATIVE_IMAGE_TOOL,
     LINKEDIN_SHARE_ACTION,
     LINKEDIN_SHARE_TOOL,
+    LINKEDIN_UGC_IMAGE_ACTION,
+    LINKEDIN_UGC_IMAGE_TOOL,
     build_instagram_payload,
     build_linkedin_payload,
     claim_and_persist_platform,
     linkedin_action_spec,
     make_write_arguments,
+    parse_linkedin_upload_registration,
     persist_ledger_checkpoint,
     require_publishing_config,
     validate_instagram_page_id,
@@ -132,16 +133,28 @@ class PublishContentTests(unittest.TestCase):
             package["linkedin"]["poster_path"] = poster.relative_to(ROOT).as_posix()
 
             action_key, tool_name = linkedin_action_spec(package)
-            self.assertEqual(action_key, LINKEDIN_NATIVE_IMAGE_ACTION)
-            self.assertEqual(tool_name, LINKEDIN_NATIVE_IMAGE_TOOL)
+            self.assertEqual(action_key, LINKEDIN_UGC_IMAGE_ACTION)
+            self.assertEqual(tool_name, LINKEDIN_UGC_IMAGE_TOOL)
 
             payload = build_linkedin_payload(package)
-            self.assertTrue(payload["image_base64"])
-            self.assertEqual(payload["content_type"], "image/jpeg")
+            self.assertEqual(payload["_native_poster_path"], poster.relative_to(ROOT).as_posix())
             self.assertEqual(payload["visibility"], "PUBLIC")
             self.assertEqual(payload["title"], "A clear hook")
             self.assertNotIn("content__submitted_url", payload)
             self.assertNotIn("content__submitted_image_url", payload)
+
+    def test_parse_linkedin_upload_registration(self):
+        sample_resp = (
+            '{"isError":false,"results":{"data":{'
+            '"author":"urn:li:person:abc123",'
+            '"asset":"urn:li:digitalmediaAsset:D5622AQTEST",'
+            '"uploadUrl":"https://www.linkedin.com/dms-uploads/sp/v2/D5622AQTEST/uploaded-image/0?ut=token123"'
+            '}}}'
+        )
+        parsed = parse_linkedin_upload_registration(sample_resp)
+        self.assertEqual(parsed["author"], "urn:li:person:abc123")
+        self.assertEqual(parsed["asset"], "urn:li:digitalmediaAsset:D5622AQTEST")
+        self.assertTrue(parsed["uploadUrl"].startswith("https://www.linkedin.com/dms-uploads/"))
 
     def test_linkedin_legacy_image_card_mode_sets_submitted_url(self):
         package = sample_package()

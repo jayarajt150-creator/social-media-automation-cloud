@@ -830,7 +830,14 @@ def fetch_wikipedia_image(query: str) -> Image.Image | None:
             payload = json.loads(resp.read().decode("utf-8"))
         pages = list(((payload.get("query") or {}).get("pages") or {}).values())
         pages.sort(key=lambda item: int(item.get("index", 999)))
+        query_tokens = {
+            w.lower() for w in re.findall(r"[A-Za-z0-9]+", query)
+            if len(w) > 2 and w.lower() not in {"the", "and", "two", "cute", "funny", "weird", "huge", "giant", "real"}
+        }
         for page in pages:
+            page_title = str(page.get("title") or "").lower()
+            if query_tokens and not any(tok in page_title or tok.rstrip("s") in page_title for tok in query_tokens):
+                continue
             thumb = page.get("thumbnail")
             if not isinstance(thumb, dict):
                 continue

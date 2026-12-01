@@ -7,19 +7,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import base64
-import io
 import json
 import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
-from PIL import Image
 
 from publishing_ledger import (
     LEDGER_PATH,
@@ -37,8 +36,10 @@ CONTENT_HISTORY_PATH = ROOT / "data" / "publishing" / "content_history.json"
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 INSTAGRAM_PAGE_ID_RE = re.compile(r"^\d{5,30}$")
 
-LINKEDIN_NATIVE_IMAGE_ACTION = "code_action_linkedincliapi__publish_native_image_post"
-LINKEDIN_NATIVE_IMAGE_TOOL = "linkedin_publish_native_image_post"
+LINKEDIN_REGISTER_UPLOAD_ACTION = "code_action_linkedincliapi__register_image_upload"
+LINKEDIN_REGISTER_UPLOAD_TOOL = "linkedin_register_image_upload"
+LINKEDIN_UGC_IMAGE_ACTION = "code_action_linkedincliapi__publish_ugc_image_post"
+LINKEDIN_UGC_IMAGE_TOOL = "linkedin_publish_ugc_image_post"
 LINKEDIN_SHARE_ACTION = "share"
 LINKEDIN_SHARE_TOOL = "linkedin_create_share_update"
 
@@ -129,22 +130,13 @@ def _poster_local_path(package: dict[str, Any]) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def _encode_poster_jpeg_base64(path: Path) -> str:
-    """Convert poster PNG to a compact high-quality JPEG base64 string for native upload."""
-    with Image.open(path) as img:
-        buf = io.BytesIO()
-        img.convert("RGB").save(buf, format="JPEG", quality=90, optimize=True)
-        return base64.b64encode(buf.getvalue()).decode("ascii")
-
-
 def linkedin_action_spec(package: dict[str, Any]) -> tuple[str, str]:
     """Return (action_key, tool_name) for LinkedIn based on mode and poster availability."""
     post_mode = _env("LINKEDIN_POST_MODE", "native_image").lower()
-    has_local_poster = _poster_local_path(package) is not None
-    if post_mode == "native_image" and has_local_poster:
+    if post_mode == "native_image" and _poster_local_path(package) is not None:
         return (
-            _env("LINKEDIN_NATIVE_ACTION", LINKEDIN_NATIVE_IMAGE_ACTION),
-            _env("LINKEDIN_NATIVE_TOOL", LINKEDIN_NATIVE_IMAGE_TOOL),
+            _env("LINKEDIN_NATIVE_ACTION", LINKEDIN_UGC_IMAGE_ACTION),
+            _env("LINKEDIN_NATIVE_TOOL", LINKEDIN_UGC_IMAGE_TOOL),
         )
     return (
         LINKEDIN_SHARE_ACTION,
@@ -178,14 +170,11 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
         return {"comment": comment, "visibility__code": "anyone"}
 
     if post_mode == "native_image" and local_poster is not None:
-        # Native LinkedIn image post via Zapier custom code action: sends compact JPEG
-        # base64 directly so Zapier uploads raw bytes to LinkedIn with zero external fetch.
         title = linkedin.get("hook") or package.get("source_topic", {}).get("title") or ""
         payload: dict[str, Any] = {
             "comment": comment,
-            "image_base64": _encode_poster_jpeg_base64(local_poster),
-            "content_type": "image/jpeg",
             "visibility": "PUBLIC",
+            "_native_poster_path": local_poster.relative_to(ROOT).as_posix(),
         }
         if isinstance(title, str) and title.strip():
             payload["title"] = title.strip()[:200]
@@ -207,6 +196,62 @@ def build_linkedin_payload(package: dict[str, Any]) -> dict[str, Any]:
         return payload
 
     return {"comment": comment, "visibility__code": "anyone"}
+
+
+def parse_linkedin_upload_registration(response_text: str) -> dict[str, str]:
+    """Extract author URN, asset URN, and pre-signed uploadUrl from register_image_upload response."""
+    def _walk_dicts(obj: Any):
+        if isinstance(obj, dict):
+            yield obj
+            for v in obj.values():
+                yield from _walk_dicts(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                yield from _walk_dicts(item)
+
+    author = asset = upload_url = None
+    try:
+        parsed = json.loads(response_text)
+    except json.JSONDecodeError:
+        parsed = None
+
+    if parsed is not None:
+        for node in _walk_dicts(parsed):
+            if not author and isinstance(node.get("author"), str) and node["author"].startswith("urn:li:person:"):
+                author = node["author"]
+            if not asset and isinstance(node.get("asset"), str) and node["asset"].startswith("urn:li:digitalmediaAsset:"):
+                asset = node["asset"]
+            if not upload_url and isinstance(node.get("uploadUrl"), str) and node["uploadUrl"].startswith("https://"):
+                upload_url = node["uploadUrl"]
+
+    if not (author and asset and upload_url):
+        raise RuntimeError(
+            "LinkedIn image upload registration did not return author, asset, and uploadUrl."
+        )
+    return {"author": author, "asset": asset, "uploadUrl": upload_url}
+
+
+def upload_bytes_to_linkedin_presigned_url(upload_url: str, poster_path: Path) -> None:
+    """PUT raw PNG image bytes directly to LinkedIn's pre-signed dms-uploads URL."""
+    if not upload_url.startswith("https://"):
+        raise ValueError("LinkedIn uploadUrl must be HTTPS.")
+    data = poster_path.read_bytes()
+    req = urllib.request.Request(
+        upload_url,
+        data=data,
+        headers={
+            "Content-Type": "application/octet-stream",
+            "User-Agent": "social-media-automation-cloud/2.0",
+        },
+        method="PUT",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            status = getattr(resp, "status", 200)
+            if status < 200 or status >= 300:
+                raise RuntimeError(f"LinkedIn binary image upload returned HTTP {status}.")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"LinkedIn binary image upload failed with HTTP {exc.code}.") from exc
 
 
 def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -404,6 +449,59 @@ async def inspect_write_schema() -> int:
             return 0
 
 
+async def _execute_linkedin_native_image_post(
+    session: ClientSession,
+    schema: dict[str, Any],
+    payload: dict[str, Any],
+    connection_id: str,
+) -> Any:
+    """3-step native LinkedIn image post: register upload -> direct binary PUT -> ugcPosts."""
+    poster_rel = payload["_native_poster_path"]
+    poster_path = (ROOT / poster_rel).resolve()
+
+    # Step 1: Register upload slot via pure-JSON Zapier LinkedIn code action
+    reg_result = await session.call_tool(
+        "execute_zapier_write_action",
+        make_write_arguments(
+            schema,
+            "LinkedInCLIAPI",
+            LINKEDIN_REGISTER_UPLOAD_ACTION,
+            LINKEDIN_REGISTER_UPLOAD_TOOL,
+            {"note": "register native poster upload"},
+            connection_id,
+        ),
+    )
+    reg_text = _result_text(reg_result)
+    reg_meta = extract_publication_metadata(reg_text, "linkedin")
+    if getattr(reg_result, "isError", False) or reg_meta["provider_error"]:
+        return reg_result
+    reg = parse_linkedin_upload_registration(reg_text)
+
+    # Step 2: Upload raw PNG bytes directly to LinkedIn's pre-signed dms-uploads URL
+    upload_bytes_to_linkedin_presigned_url(reg["uploadUrl"], poster_path)
+    print(f"linkedin: uploaded native poster image ({reg['asset']}).")
+
+    # Step 3: Publish native IMAGE ugcPost via pure-JSON Zapier LinkedIn code action
+    post_params = {
+        "author": reg["author"],
+        "asset": reg["asset"],
+        "comment": payload["comment"],
+        "title": payload.get("title", ""),
+        "visibility": payload.get("visibility", "PUBLIC"),
+    }
+    return await session.call_tool(
+        "execute_zapier_write_action",
+        make_write_arguments(
+            schema,
+            "LinkedInCLIAPI",
+            LINKEDIN_UGC_IMAGE_ACTION,
+            LINKEDIN_UGC_IMAGE_TOOL,
+            post_params,
+            connection_id,
+        ),
+    )
+
+
 async def publish_package(package: dict[str, Any]) -> int:
     config = require_publishing_config()
     token = _env("ZAPIER_MCP_TOKEN")
@@ -484,17 +582,22 @@ async def publish_package(package: dict[str, Any]) -> int:
                     )
 
                     try:
-                        result = await session.call_tool(
-                            "execute_zapier_write_action",
-                            make_write_arguments(
-                                schema,
-                                selected_api,
-                                action_key,
-                                tool_name,
-                                payload,
-                                connection_id,
-                            ),
-                        )
+                        if platform == "linkedin" and "_native_poster_path" in payload:
+                            result = await _execute_linkedin_native_image_post(
+                                session, schema, payload, connection_id
+                            )
+                        else:
+                            result = await session.call_tool(
+                                "execute_zapier_write_action",
+                                make_write_arguments(
+                                    schema,
+                                    selected_api,
+                                    action_key,
+                                    tool_name,
+                                    payload,
+                                    connection_id,
+                                ),
+                            )
                         response_text = _result_text(result)
                         response_metadata = extract_publication_metadata(response_text, platform)
                     except Exception as exc:
@@ -513,12 +616,11 @@ async def publish_package(package: dict[str, Any]) -> int:
                             encoding="utf-8",
                         )
                         print(
-                            f"{platform}: outcome is unknown after request start. "
+                            f"{platform}: outcome is unknown after request start ({type(exc).__name__}: {exc}). "
                             "Check the platform before any manual retry."
                         )
-                        raise RuntimeError(
-                            f"{platform} result is unknown; duplicate protection has blocked an automatic retry."
-                        ) from exc
+                        failed_platforms.append(platform)
+                        continue
 
                     if getattr(result, "isError", False) or response_metadata["provider_error"]:
                         error_detail = response_text or "Zapier returned an MCP/provider action error."
@@ -665,9 +767,9 @@ def main() -> int:
             print(f"LinkedIn action: {linkedin_tool} ({linkedin_action})")
             print("Instagram connection & numeric Page ID: configured")
             print(f"LinkedIn characters: {len(linkedin['comment'])}")
-            if "image_base64" in linkedin:
+            if "_native_poster_path" in linkedin:
                 print(
-                    f"LinkedIn mode: native image upload (base64 JPEG ~{len(linkedin['image_base64']) // 1024} KB; no Cloudinary link card)"
+                    f"LinkedIn mode: 3-step native image upload ({linkedin['_native_poster_path']}; zero Cloudinary link card)"
                 )
             elif "content__submitted_image_url" in linkedin:
                 print(f"LinkedIn mode: link card ({linkedin.get('content__submitted_url', '')})")

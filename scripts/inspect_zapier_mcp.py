@@ -16,7 +16,8 @@ from mcp.client.streamable_http import streamablehttp_client
 
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 ACTION_NAMES = (
-    "linkedin_publish_native_image_post",
+    "linkedin_register_image_upload",
+    "linkedin_publish_ugc_image_post",
     "linkedin_create_share_update",
     "instagram_for_business_publish_photo_s",
 )
@@ -165,37 +166,53 @@ async def main() -> int:
 
                 if args.update_linkedin_action:
                     ran_any = True
-                    requirements = (
-                        "Publish a native LinkedIn image post (NOT a link preview card) to the authenticated personal profile using LinkedIn v2 APIs. "
-                        "Inputs: "
-                        "1) comment (string, required): the post text/caption; "
-                        "2) image_base64 (string, required): base64-encoded JPEG or PNG image bytes (no data: URI prefix); "
-                        "3) content_type (string, optional, default 'image/jpeg'): MIME type of the image; "
-                        "4) title (string, optional): short image title; "
-                        "5) visibility (string, optional, default 'PUBLIC'). "
-                        "CRITICAL IMPLEMENTATION RULES: "
-                        "- NEVER set the 'X-Restli-Protocol-Version' header manually because Zapier's LinkedIn client injects it automatically (setting it causes LinkedIn error 'Illegal version 2.0.0,2.0.0 specified'). "
-                        "- Wrap each step in try/catch and on any non-2xx response or exception return a JSON object {\"isError\": true, \"step\": stepName, \"status\": statusCode, \"error\": detailedMessage} rather than throwing an unhandled error. "
-                        "Steps: "
-                        "Step 1 (get_me): Authenticated GET https://api.linkedin.com/v2/me -> extract response.id -> author = 'urn:li:person:' + id. "
-                        "Step 2 (register_upload): Authenticated POST https://api.linkedin.com/v2/assets?action=registerUpload with Content-Type: application/json and body: "
+                    reg_req = (
+                        "Register a LinkedIn native image upload slot for the authenticated personal profile using LinkedIn v2 JSON APIs. "
+                        "No required inputs (optional unused dummy string 'note'). "
+                        "CRITICAL: NEVER set X-Restli-Protocol-Version header (Zapier adds it automatically). "
+                        "Wrap each step in try/catch and return {\"isError\": true, \"step\": step, \"status\": status, \"error\": detail} on failure. "
+                        "Step 1: Authenticated GET https://api.linkedin.com/v2/me -> extract id -> author = 'urn:li:person:' + id. "
+                        "Step 2: Authenticated POST https://api.linkedin.com/v2/assets?action=registerUpload with Content-Type: application/json and JSON body "
                         "{\"registerUploadRequest\":{\"recipes\":[\"urn:li:digitalmediaRecipe:feedshare-image\"],\"owner\":author,\"serviceRelationships\":[{\"relationshipType\":\"OWNER\",\"identifier\":\"urn:li:userGeneratedContent\"}]}}. "
                         "Extract asset = data.value.asset and uploadUrl = data.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl. "
-                        "Step 3 (upload_binary): Decode image_base64 into raw binary bytes (Buffer.from(image_base64, 'base64')) and send an authenticated HTTP PUT to uploadUrl with header Content-Type set to content_type (default 'image/jpeg') and the raw Buffer as the request body (not JSON-stringified). "
-                        "Step 4 (create_ugc_post): Authenticated POST https://api.linkedin.com/v2/ugcPosts with Content-Type: application/json and body: "
-                        "{\"author\":author,\"lifecycleState\":\"PUBLISHED\",\"specificContent\":{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":comment},\"shareMediaCategory\":\"IMAGE\",\"media\":[{\"status\":\"READY\",\"media\":asset,\"title\":{\"text\":title || ''}}]}},\"visibility\":{\"com.linkedin.ugc.MemberNetworkVisibility\":visibility || 'PUBLIC'}}. "
-                        "Extract postUrn from response header 'x-restli-id' or body.id, and return {\"id\": postUrn, \"urn\": postUrn, \"permalink\": 'https://www.linkedin.com/feed/update/' + postUrn + '/', \"asset\": asset, \"status\": \"published\"}."
+                        "Return JSON: {\"author\": author, \"asset\": asset, \"uploadUrl\": uploadUrl}."
                     )
-                    res = await session.call_tool(
+                    res1 = await session.call_tool(
                         "write_code_action",
                         {
                             "selected_api": "LinkedInCLIAPI",
-                            "code_action_name": "publish_native_image_post",
-                            "requirements": requirements,
+                            "code_action_name": "register_image_upload",
+                            "requirements": reg_req,
                         },
                     )
-                    print("\n--- Updated LinkedIn native image code action ---")
-                    _print_result_content(res, "(empty)")
+                    print("\n--- Created register_image_upload ---")
+                    _print_result_content(res1, "(empty)")
+
+                    pub_req = (
+                        "Create a native LinkedIn IMAGE post on the authenticated personal profile using an already-uploaded LinkedIn digitalmediaAsset URN. "
+                        "Inputs: "
+                        "1) author (string, required): member URN like 'urn:li:person:xyz'; "
+                        "2) asset (string, required): uploaded LinkedIn image asset URN like 'urn:li:digitalmediaAsset:xyz'; "
+                        "3) comment (string, required): the post text; "
+                        "4) title (string, optional): short image title; "
+                        "5) visibility (string, optional, default 'PUBLIC'). "
+                        "CRITICAL: NEVER set X-Restli-Protocol-Version header (Zapier adds it automatically). "
+                        "Wrap in try/catch and return {\"isError\": true, \"step\": \"create_ugc_post\", \"status\": status, \"error\": detail} on failure. "
+                        "Call authenticated POST https://api.linkedin.com/v2/ugcPosts with Content-Type: application/json and JSON body: "
+                        "{\"author\":author,\"lifecycleState\":\"PUBLISHED\",\"specificContent\":{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":comment},\"shareMediaCategory\":\"IMAGE\",\"media\":[{\"status\":\"READY\",\"media\":asset,\"title\":{\"text\":title || ''}}]}},\"visibility\":{\"com.linkedin.ugc.MemberNetworkVisibility\":visibility || 'PUBLIC'}}. "
+                        "Extract postUrn from response header 'x-restli-id' or body.id and return JSON: "
+                        "{\"id\": postUrn, \"urn\": postUrn, \"permalink\": 'https://www.linkedin.com/feed/update/' + postUrn + '/', \"asset\": asset, \"status\": \"published\"}."
+                    )
+                    res2 = await session.call_tool(
+                        "write_code_action",
+                        {
+                            "selected_api": "LinkedInCLIAPI",
+                            "code_action_name": "publish_ugc_image_post",
+                            "requirements": pub_req,
+                        },
+                    )
+                    print("\n--- Created publish_ugc_image_post ---")
+                    _print_result_content(res2, "(empty)")
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
