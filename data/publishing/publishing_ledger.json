@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T10:02:09.046833+00:00",
+  "updated_at": "2026-12-01T10:02:10.763540+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -398,6 +398,21 @@
           "finished_at": "2026-12-01T10:02:09.046768+00:00",
           "external_id": null,
           "permalink": null
+        }
+      }
+    },
+    "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3": {
+      "content_fingerprint": "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3",
+      "source_topic": "The Time Wikipedia’s Co-Founder Accidentally Invented the World's Most Annoying Web Trend",
+      "platform": "instagram",
+      "generated_at": "2026-12-01T10:01:45.947695+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:02:10.763445+00:00",
+          "updated_at": "2026-12-01T10:02:10.763456+00:00",
+          "error": null
         }
       }
     }
