@@ -188,19 +188,50 @@ async def main() -> int:
 
                 if args.test_linkedin_native_upload:
                     ran_any = True
-                    for name in ("discover_zapier_actions", "write_code_action"):
-                        tool = tools_by_name.get(name)
-                        print(f"\n--- Schema for {name} ---")
-                        print(json.dumps(getattr(tool, "inputSchema", None), indent=2) if tool else "(missing)")
-                    if "discover_zapier_actions" in tools_by_name:
-                        # Try searching specifically for LinkedIn actions
-                        schema = getattr(tools_by_name["discover_zapier_actions"], "inputSchema", {}) or {}
-                        props = schema.get("properties", {})
-                        arg_key = next((k for k in ("app_name", "search", "query", "app") if k in props), None)
-                        if arg_key:
-                            disc = await session.call_tool("discover_zapier_actions", {arg_key: "LinkedIn"})
-                            print(f"\n--- discover_zapier_actions({arg_key}='LinkedIn') ---")
-                            _print_result_content(disc, "(empty)")
+                    if "write_code_action" not in tools_by_name:
+                        print("ERROR: write_code_action is unavailable.")
+                        return 1
+                    print("\nCreating/updating Zapier custom LinkedIn native image post action...")
+                    requirements = (
+                        "Publish a native LinkedIn image post (NOT a link preview card) to the authenticated personal profile using LinkedIn v2 APIs. "
+                        "Inputs: "
+                        "1) comment (string, required): the post text/caption; "
+                        "2) image_url (string, required): a public HTTPS URL to a PNG or JPEG image to download and upload natively to LinkedIn; "
+                        "3) title (string, optional): short image title/alt text; "
+                        "4) visibility (string, optional, default 'PUBLIC', choices 'PUBLIC' or 'CONNECTIONS'). "
+                        "Implementation steps using the authenticated LinkedIn connection: "
+                        "Step 1: Call GET https://api.linkedin.com/v2/me with header X-Restli-Protocol-Version: 2.0.0 to get the member's `id`, and construct `author = 'urn:li:person:' + id`. "
+                        "Step 2: Call POST https://api.linkedin.com/v2/assets?action=registerUpload with header X-Restli-Protocol-Version: 2.0.0 and JSON body: "
+                        "{\"registerUploadRequest\":{\"recipes\":[\"urn:li:digitalmediaRecipe:feedshare-image\"],\"owner\":author,\"serviceRelationships\":[{\"relationshipType\":\"OWNER\",\"identifier\":\"urn:li:userGeneratedContent\"}]}}. "
+                        "Extract `asset` URN from response.value.asset and `uploadUrl` from response.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl. "
+                        "Step 3: Download the raw binary bytes of `image_url` via HTTP GET (without sending LinkedIn auth headers to the external image host). "
+                        "Step 4: Upload those raw binary bytes via HTTP PUT to `uploadUrl` with header Content-Type set to image/png (or the downloaded image's content-type) and the LinkedIn OAuth Authorization header. "
+                        "Step 5: Call POST https://api.linkedin.com/v2/ugcPosts with header X-Restli-Protocol-Version: 2.0.0 and JSON body: "
+                        "{\"author\":author,\"lifecycleState\":\"PUBLISHED\",\"specificContent\":{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":comment},\"shareMediaCategory\":\"IMAGE\",\"media\":[{\"status\":\"READY\",\"media\":asset,\"title\":{\"text\":title || ''}}]}},\"visibility\":{\"com.linkedin.ugc.MemberNetworkVisibility\":visibility || 'PUBLIC'}}. "
+                        "Step 6: Extract the created post URN from response header `x-restli-id` or response body `id`, and return a JSON object: "
+                        "{\"id\": postUrn, \"urn\": postUrn, \"permalink\": 'https://www.linkedin.com/feed/update/' + postUrn + '/', \"asset\": asset, \"status\": \"published\"}."
+                    )
+                    created = await session.call_tool(
+                        "write_code_action",
+                        {
+                            "selected_api": "LinkedInCLIAPI",
+                            "code_action_name": "publish_native_image_post",
+                            "requirements": requirements,
+                        },
+                    )
+                    print("\n--- write_code_action result ---")
+                    _print_result_content(created, "(empty)")
+
+                    # Inspect the newly available tools and LinkedInCLIAPI actions
+                    listed_after = await session.list_tools()
+                    new_tools = [t for t in listed_after.tools if "publish_native_image_post" in t.name or "linkedin" in t.name.lower()]
+                    print(f"\nMatching MCP tools ({len(new_tools)}):")
+                    for t in new_tools:
+                        print(f" - {t.name}: {json.dumps(getattr(t, 'inputSchema', None))}")
+
+                    insp = await session.call_tool("inspect_zapier_actions", {"selected_api": "LinkedInCLIAPI"})
+                    print("\n--- inspect_zapier_actions(LinkedInCLIAPI) ---")
+                    _print_result_content(insp, "(empty)")
 
                 if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
