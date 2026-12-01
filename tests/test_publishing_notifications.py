@@ -1,18 +1,25 @@
 """Offline tests for post-response parsing and publishing notifications."""
+from __future__ import annotations
+
 import json
 import os
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 from publishing_notifications import (
+    count_unresolved_entries,
     extract_publication_metadata,
-    format_research_alert,
     format_status_summary,
     latest_platform_statuses,
-    load_research_status,
     send_webhook,
     write_github_step_summary,
 )
@@ -57,10 +64,17 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertEqual(metadata["external_id"], "123")
         self.assertIsNone(metadata["permalink"])
 
-    def test_detects_provider_errors_even_when_json_is_returned(self):
+    def test_detects_provider_errors_even_alongside_data_container(self):
         metadata = extract_publication_metadata(
-            '{"success":false,"error":{"message":"Permissions error"}}',
+            '{"success":false,"error":"Auth expired","data":{"code":401}}',
             "linkedin",
+        )
+        self.assertTrue(metadata["provider_error"])
+
+    def test_detects_is_error_boolean_flag(self):
+        metadata = extract_publication_metadata(
+            '{"isError":true,"error":"Invalid Page ID"}',
+            "instagram",
         )
         self.assertTrue(metadata["provider_error"])
 
@@ -87,8 +101,11 @@ class PublishingNotificationTests(unittest.TestCase):
                     "generated_at": "2026-11-26T10:00:00+00:00",
                     "platforms": {
                         "linkedin": {"status": "unknown", "updated_at": "2026-11-26T10:01:00+00:00"},
-                        "instagram": {"status": "submitted", "updated_at": "2026-11-26T10:02:00+00:00",
-                                      "external_id": "ig-123"},
+                        "instagram": {
+                            "status": "submitted",
+                            "updated_at": "2026-11-26T10:02:00+00:00",
+                            "external_id": "ig-123",
+                        },
                     },
                 },
             }
@@ -97,8 +114,9 @@ class PublishingNotificationTests(unittest.TestCase):
         self.assertEqual(latest["linkedin"]["status"], "unknown")
         self.assertEqual(latest["instagram"]["external_id"], "ig-123")
         self.assertEqual(latest["linkedin"]["source_topic"], "New post")
+        self.assertEqual(count_unresolved_entries(ledger), 1)
 
-    def test_daily_summary_includes_both_platforms_and_returned_links(self):
+    def test_daily_summary_includes_both_platforms_and_unresolved_warning(self):
         ledger = {
             "items": {
                 "one": {
@@ -111,9 +129,9 @@ class PublishingNotificationTests(unittest.TestCase):
                             "permalink": "https://www.linkedin.com/feed/update/urn:li:share:123/",
                         },
                         "instagram": {
-                            "status": "submitted",
+                            "status": "unknown",
                             "updated_at": "2026-11-27T10:01:00+00:00",
-                            "external_id": "ig-456",
+                            "error": "Timeout",
                         },
                     },
                 }
@@ -124,10 +142,10 @@ class PublishingNotificationTests(unittest.TestCase):
             now=datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc),
         )
         self.assertIn("LinkedIn: SUBMITTED", message)
-        self.assertIn("Instagram: SUBMITTED", message)
+        self.assertIn("Instagram: UNKNOWN", message)
         self.assertIn("urn:li:share:123", message)
-        self.assertIn("https://www.linkedin.com/feed/update/urn:li:share:123/", message)
-        self.assertIn("ig-456", message)
+        self.assertIn("1 ledger attempt(s)", message)
+        self.assertNotIn("Daily research:", message)
 
     def test_webhook_sends_text_and_content_compatible_payload(self):
         class FakeResponse:
@@ -138,8 +156,11 @@ class PublishingNotificationTests(unittest.TestCase):
                 return False
 
         with patch("publishing_notifications.urllib.request.urlopen", return_value=FakeResponse()) as mocked:
-            delivered = send_webhook("Status message", event="publishing_daily_summary",
-                                     webhook_url="https://hooks.example.test/abc")
+            delivered = send_webhook(
+                "Status message",
+                event="publishing_daily_summary",
+                webhook_url="https://hooks.example.test/abc",
+            )
         self.assertTrue(delivered)
         request = mocked.call_args.args[0]
         payload = json.loads(request.data.decode("utf-8"))
@@ -173,63 +194,11 @@ class PublishingNotificationTests(unittest.TestCase):
             send_webhook("Status", event="test", webhook_url="http://example.test/hook")
 
     def test_daily_workflow_uses_real_github_expression_markers(self):
-        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publishing-summary.yml"
+        workflow_path = ROOT / ".github" / "workflows" / "publishing-summary.yml"
         workflow = workflow_path.read_text(encoding="utf-8")
         self.assertNotIn("\\" + "$" + "{{", workflow)
         self.assertIn("$" + "{{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}", workflow)
         self.assertIn("$" + "{{ github.run_id }}", workflow)
-
-    def test_load_research_status_detects_fresh_and_stale_cache(self):
-        with tempfile.TemporaryDirectory() as directory:
-            cache_path = Path(directory) / "research.json"
-            cache_path.write_text(json.dumps({
-                "generated_at": "2026-11-27T03:30:00+00:00",
-                "status": "complete",
-                "topics": [{"title": "Topic 1"}, {"title": "Topic 2"}],
-            }), encoding="utf-8")
-
-            fresh = load_research_status(
-                cache_path,
-                now=datetime(2026, 11, 27, 15, 30, tzinfo=timezone.utc),
-            )
-            self.assertTrue(fresh["ok"])
-            self.assertEqual(fresh["status"], "ok")
-            self.assertEqual(fresh["topic_count"], 2)
-
-            stale = load_research_status(
-                cache_path,
-                now=datetime(2026, 11, 28, 15, 30, tzinfo=timezone.utc),
-            )
-            self.assertFalse(stale["ok"])
-            self.assertEqual(stale["status"], "stale")
-            self.assertEqual(stale["age_hours"], 36.0)
-
-    def test_daily_summary_flags_stale_or_missed_daily_research(self):
-        message = format_status_summary(
-            {"items": {}},
-            now=datetime(2026, 11, 28, 15, 30, tzinfo=timezone.utc),
-            research_status={
-                "ok": False,
-                "status": "stale",
-                "detail": "Last updated 2026-11-27T03:30:00+00:00 (36.0h ago; exceeds 24h limit).",
-            },
-        )
-        self.assertIn("Daily research: STALE/MISSED", message)
-        self.assertIn("36.0h ago", message)
-
-    def test_format_research_alert_includes_error_and_run_url(self):
-        message = format_research_alert(
-            heading="Daily research workflow failure",
-            status="failed",
-            research_status={"ok": True, "status": "ok", "detail": "Last updated 2026-11-27T16:49:14+00:00 (2 topics)."},
-            error_detail="Research failed: RuntimeError: All configured Gemini models failed.",
-            now=datetime(2026, 11, 28, 3, 35, tzinfo=timezone.utc),
-            run_url="https://github.com/example/repo/actions/runs/123",
-        )
-        self.assertIn("Daily research workflow failure", message)
-        self.assertIn("Status: FAILED", message)
-        self.assertIn("All configured Gemini models failed.", message)
-        self.assertIn("https://github.com/example/repo/actions/runs/123", message)
 
     def test_step_summary_writes_markdown_to_github_path(self):
         with tempfile.TemporaryDirectory() as directory:

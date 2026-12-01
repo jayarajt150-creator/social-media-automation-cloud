@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Local environment secrets
+.env
+.env.*
+
+# Generated runtime publishing outputs (uploaded as GitHub Actions artifacts)
+data/publishing/latest_content.json
+data/publishing/carousel/*.png
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

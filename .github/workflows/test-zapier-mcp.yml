@@ -18,15 +18,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          node-version: "22"
+          python-version: "3.12"
+          cache: "pip"
 
-      - name: Install MCP client
-        run: npm install --no-save --no-package-lock @modelcontextprotocol/sdk@^1 zod
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
-      - name: Test Zapier MCP connection (read-only)
+      - name: Test Zapier MCP connection and inspect schemas (read-only)
         env:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
-        run: node scripts/test_zapier_mcp.mjs
+        run: python scripts/inspect_zapier_mcp.py --inspect-schemas --inspect-instagram-page-options

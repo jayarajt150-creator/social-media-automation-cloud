@@ -43,7 +43,6 @@ def main() -> int:
             print("No assets were uploaded, changed, or deleted.")
             return 0
     except urllib.error.HTTPError as exc:
-        # Do not print request headers, credentials, or the full response body.
         print(f"Cloudinary check failed with HTTP {exc.code}. Check the three GitHub secrets and Cloudinary API access.")
         return 1
     except Exception as exc:

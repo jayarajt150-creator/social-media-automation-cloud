@@ -19,6 +19,17 @@ ACTION_NAMES = (
     "linkedin_create_share_update",
     "instagram_for_business_publish_photo_s",
 )
+SELECTED_APIS = ("LinkedInCLIAPI", "InstagramBusinessCLIAPI")
+
+
+def _print_result_content(result, empty_message: str) -> None:
+    content = getattr(result, "content", None) or []
+    if not content:
+        print(empty_message)
+        return
+    for item in content:
+        if getattr(item, "type", None) == "text":
+            print(item.text)
 
 
 async def main() -> int:
@@ -32,6 +43,11 @@ async def main() -> int:
         "--inspect-schemas",
         action="store_true",
         help="Inspect the exact input schemas for the intended publishing actions.",
+    )
+    parser.add_argument(
+        "--inspect-app-actions",
+        action="store_true",
+        help="List all enabled actions for LinkedIn and Instagram apps (read-only).",
     )
     parser.add_argument(
         "--inspect-instagram-page-options",
@@ -59,28 +75,44 @@ async def main() -> int:
                 await session.initialize()
                 listed = await session.list_tools()
                 tools_by_name = {tool.name: tool for tool in listed.tools}
+                ran_any = False
 
                 if args.list_tools:
+                    ran_any = True
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
                     for tool in sorted(listed.tools, key=lambda item: item.name):
                         description = " ".join((tool.description or "").split())
-                        print(f"\\n--- {tool.name} ---")
+                        print(f"\n--- {tool.name} ---")
                         print(description or "(No description supplied.)")
                         if tool.name == "inspect_zapier_actions":
                             schema = getattr(tool, "inputSchema", None)
                             print("Input schema:")
                             print(json.dumps(schema, indent=2, sort_keys=True) if schema else "(No input schema supplied.)")
-                    print("\\nRead-only tool discovery complete. No action was executed.")
-                    return 0
+
+                if args.inspect_app_actions:
+                    ran_any = True
+                    if "inspect_zapier_actions" not in tools_by_name:
+                        print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
+                        return 1
+                    for selected_api in SELECTED_APIS:
+                        print(f"\n--- Enabled actions for {selected_api} ---")
+                        result = await session.call_tool(
+                            "inspect_zapier_actions",
+                            {"selected_api": selected_api},
+                        )
+                        if getattr(result, "isError", False):
+                            print(f"Action listing returned an error for {selected_api}.")
+                            return 1
+                        _print_result_content(result, f"No actions returned for {selected_api}.")
 
                 if args.inspect_instagram_page_options:
-                    tool_name = "inspect_zapier_actions"
-                    if tool_name not in tools_by_name:
-                        print(f"ERROR: read-only {tool_name} tool is unavailable.")
+                    ran_any = True
+                    if "inspect_zapier_actions" not in tools_by_name:
+                        print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
                         return 1
-                    print("Resolving Instagram Page ID dropdown choices using read-only inspection.")
+                    print("\nResolving Instagram Page ID dropdown choices using read-only inspection.")
                     result = await session.call_tool(
-                        tool_name,
+                        "inspect_zapier_actions",
                         {
                             "tool_name": "instagram_for_business_publish_photo_s",
                             "enum_property": "instagramPageId",
@@ -89,63 +121,46 @@ async def main() -> int:
                     if getattr(result, "isError", False):
                         print("Instagram Page ID dropdown inspection returned an error.")
                         return 1
-                    for item in getattr(result, "content", []):
-                        if getattr(item, "type", None) == "text":
-                            print(item.text)
-                    if not getattr(result, "content", None):
-                        print("No dropdown choices returned.")
-                    print("\\nRead-only dropdown inspection complete. No publishing action was executed.")
-                    return 0
+                    _print_result_content(result, "No dropdown choices returned.")
 
                 if args.inspect_connections:
-                    tool_name = "list_zapier_connections"
-                    if tool_name not in tools_by_name:
-                        print(f"ERROR: read-only {tool_name} tool is unavailable.")
+                    ran_any = True
+                    if "list_zapier_connections" not in tools_by_name:
+                        print("ERROR: read-only list_zapier_connections tool is unavailable.")
                         return 1
-                    print("Zapier MCP connected. Listing LinkedIn and Instagram Business connections with a read-only tool.")
-                    selected_apis = ("LinkedInCLIAPI", "InstagramBusinessCLIAPI")
-                    for selected_api in selected_apis:
-                        print(f"\\n--- Connections for {selected_api} ---")
+                    print("\nListing LinkedIn and Instagram Business connections with a read-only tool.")
+                    for selected_api in SELECTED_APIS:
+                        print(f"\n--- Connections for {selected_api} ---")
                         result = await session.call_tool(
-                            tool_name,
+                            "list_zapier_connections",
                             {"selected_api": selected_api},
                         )
                         if getattr(result, "isError", False):
                             print(f"Connection listing returned an error for {selected_api}.")
                             return 1
-                        for item in getattr(result, "content", []):
-                            if getattr(item, "type", None) == "text":
-                                print(item.text)
-                        if not getattr(result, "content", None):
-                            print(f"No connection data returned for {selected_api}.")
-                    print("\\nRead-only connection listing complete. No publishing action was executed.")
-                    return 0
+                        _print_result_content(result, f"No connection data returned for {selected_api}.")
 
-                if not args.inspect_schemas:
+                if args.inspect_schemas:
+                    ran_any = True
+                    if "inspect_zapier_actions" not in tools_by_name:
+                        print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
+                        return 1
+                    print("\nInspecting publishing action schemas only.")
+                    for action_name in ACTION_NAMES:
+                        print(f"\n--- {action_name} ---")
+                        result = await session.call_tool(
+                            "inspect_zapier_actions",
+                            {"tool_name": action_name},
+                        )
+                        if getattr(result, "isError", False):
+                            print("Inspection returned an error.")
+                            continue
+                        _print_result_content(result, "No schema content returned.")
+
+                if not ran_any:
                     print(f"Zapier MCP connected. Available tools: {len(tools_by_name)}")
-                    return 0
 
-                if "inspect_zapier_actions" not in tools_by_name:
-                    print("ERROR: read-only inspect_zapier_actions tool is unavailable.")
-                    return 1
-
-                print("Zapier MCP connected. Inspecting action schemas only.")
-                for action_name in ACTION_NAMES:
-                    print(f"\\n--- {action_name} ---")
-                    result = await session.call_tool(
-                        "inspect_zapier_actions",
-                        {"tool_name": action_name},
-                    )
-                    if getattr(result, "isError", False):
-                        print("Inspection returned an error.")
-                        continue
-                    for item in getattr(result, "content", []):
-                        if getattr(item, "type", None) == "text":
-                            print(item.text)
-                    if not getattr(result, "content", None):
-                        print("No schema content returned.")
-
-        print("\\nRead-only inspection complete. No publishing action was executed.")
+        print("\nRead-only inspection complete. No publishing action was executed.")
         return 0
     except Exception as exc:
         print(f"ERROR: Zapier MCP inspection failed ({type(exc).__name__}).")

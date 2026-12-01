@@ -100,20 +100,21 @@ def get_or_create_item(
     items = ledger.setdefault("items", {})
     source_topic = package.get("source_topic")
     source_title = source_topic.get("title", "") if isinstance(source_topic, dict) else ""
+    target_platforms = (platform,) if platform in PLATFORMS else PLATFORMS
     item = items.setdefault(fingerprint, {
         "content_fingerprint": fingerprint,
         "source_topic": str(source_title),
         "platform": platform,
         "generated_at": package.get("generated_at"),
         "platforms": {
-            platform: {"status": "pending", "attempts": 0}
-            for platform in PLATFORMS
+            plat: {"status": "pending", "attempts": 0}
+            for plat in target_platforms
         },
     })
     if not isinstance(item.get("platforms"), dict):
         raise ValueError("Ledger entry has invalid platform state.")
-    for platform in PLATFORMS:
-        item["platforms"].setdefault(platform, {"status": "pending", "attempts": 0})
+    for plat in target_platforms:
+        item["platforms"].setdefault(plat, {"status": "pending", "attempts": 0})
     return fingerprint, item
 
 
@@ -175,6 +176,7 @@ def publish_readiness(ledger: dict[str, Any], package: dict[str, Any]) -> dict[s
         item = ledger.get("items", {}).get(fingerprint)
         readiness[platform] = (
             item.get("platforms", {}).get(platform, {}).get("status", "pending")
-            if isinstance(item, dict) else "pending"
+            if isinstance(item, dict)
+            else "pending"
         )
     return readiness
