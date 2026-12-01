@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T19:29:17.851290+00:00",
+  "updated_at": "2026-12-01T09:47:59.411267+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -326,6 +326,21 @@
           "finished_at": "2026-11-29T19:29:17.851233+00:00",
           "external_id": null,
           "permalink": null
+        }
+      }
+    },
+    "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71": {
+      "content_fingerprint": "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71",
+      "source_topic": "The Great Emu War: When the Australian Army Lost to Birds",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T09:47:47.007610+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-01T09:47:59.411200+00:00",
+          "updated_at": "2026-12-01T09:47:59.411216+00:00",
+          "error": null
         }
       }
     }
