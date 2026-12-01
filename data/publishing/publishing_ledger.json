@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T09:48:07.922113+00:00",
+  "updated_at": "2026-12-01T09:54:42.817921+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -344,6 +344,21 @@
           "finished_at": "2026-12-01T09:48:07.922056+00:00",
           "external_id": null,
           "permalink": null
+        }
+      }
+    },
+    "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0": {
+      "content_fingerprint": "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0",
+      "source_topic": "Cows Have Best Friends and Get Stressed When Separated",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T09:54:28.114999+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-01T09:54:42.817862+00:00",
+          "updated_at": "2026-12-01T09:54:42.817874+00:00",
+          "error": null
         }
       }
     }
