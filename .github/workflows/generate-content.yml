@@ -43,9 +43,6 @@ on:
         required: true
         type: boolean
         default: false
-  schedule:
-    # 5:00 PM India Standard Time (11:30 UTC), Sunday / Tuesday / Thursday
-    - cron: "30 11 * * 0,2,4"
 
 permissions:
   contents: write
