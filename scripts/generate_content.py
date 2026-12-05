@@ -35,33 +35,41 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 PHOTO_USER_AGENT = "SocialMediaAutomation/2.0 (https://github.com/jayarajt150-creator/social-media-automation-cloud)"
 
 CONTENT_PREFERENCES = [
-    "Absurd and hilarious true history facts",
-    "Weird human psychology and brain glitches",
-    "Bizarre science, space, and animal facts",
-    "Wild marketing stunts and hilarious brand fails",
-    "Crazy video game easter eggs and behind-the-scenes stories",
-    "Unbelievable movie trivia and Hollywood chaos",
-    "Funny internet culture and accidental tech history",
-    "Strange laws, accidental inventions, and real-world oddities",
-    "Mind-blowing money, business, and billionaire quirks",
-    "Hidden everyday design secrets and clever tricks",
-    "Pop culture rabbit holes and viral moments",
-    "Wild AI moments and futuristic tech oddities",
+    "TREND RADAR: Trending Instagram Reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends",
+    "TECH TIPS & TRICKS: Hidden Android/iPhone features, Windows shortcuts, WhatsApp tricks, Google hacks, Chrome secrets, and useful tech tips",
+    "AI TOOLBOX: Amazing AI tools, free websites, AI experiments, productivity hacks, and surprising AI capabilities",
+    "VIRAL MEMES: Trending memes, relatable humour, internet jokes, funny situations, and viral reactions",
+    "BRAIN GLITCHES: Psychological tricks, human behaviour, mind-blowing brain facts, and unexpected mental biases",
+    "BRAND CHAOS: Crazy marketing campaigns, brand rivalries, advertising fails, and genius marketing stunts",
+    "WEIRD FACTS: Strange laws, accidental inventions, unbelievable discoveries, and real-world oddities",
+    "DIGITAL HACKS: Useful websites, free online tools, productivity shortcuts, privacy tricks, and hidden digital features",
+    "GAMING LORE: Gaming secrets, Easter eggs, hidden features, gaming controversies, and behind-the-scenes stories",
+    "MARKETING PSYCHOLOGY: Consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets",
 ]
 
+HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:3]
+
 PILLAR_BADGE_LABELS = {
-    "absurd and hilarious true history facts": "WEIRD HISTORY",
-    "weird human psychology and brain glitches": "BRAIN GLITCHES",
-    "bizarre science, space, and animal facts": "WILD SCIENCE",
-    "wild marketing stunts and hilarious brand fails": "BRAND CHAOS",
-    "crazy video game easter eggs and behind-the-scenes stories": "GAMING LORE",
-    "unbelievable movie trivia and hollywood chaos": "MOVIE TRIVIA",
-    "funny internet culture and accidental tech history": "INTERNET LORE",
-    "strange laws, accidental inventions, and real-world oddities": "WEIRD FACTS",
-    "mind-blowing money, business, and billionaire quirks": "WILD BUSINESS",
-    "hidden everyday design secrets and clever tricks": "HIDDEN SECRETS",
-    "pop culture rabbit holes and viral moments": "POP CULTURE",
-    "wild ai moments and futuristic tech oddities": "TECH ODDITIES",
+    "trend radar: trending instagram reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends": "TREND RADAR",
+    "trend radar": "TREND RADAR",
+    "tech tips & tricks: hidden android/iphone features, windows shortcuts, whatsapp tricks, google hacks, chrome secrets, and useful tech tips": "TECH TIPS & TRICKS",
+    "tech tips & tricks": "TECH TIPS & TRICKS",
+    "ai toolbox: amazing ai tools, free websites, ai experiments, productivity hacks, and surprising ai capabilities": "AI TOOLBOX",
+    "ai toolbox": "AI TOOLBOX",
+    "viral memes: trending memes, relatable humour, internet jokes, funny situations, and viral reactions": "VIRAL MEMES",
+    "viral memes": "VIRAL MEMES",
+    "brain glitches: psychological tricks, human behaviour, mind-blowing brain facts, and unexpected mental biases": "BRAIN GLITCHES",
+    "brain glitches": "BRAIN GLITCHES",
+    "brand chaos: crazy marketing campaigns, brand rivalries, advertising fails, and genius marketing stunts": "BRAND CHAOS",
+    "brand chaos": "BRAND CHAOS",
+    "weird facts: strange laws, accidental inventions, unbelievable discoveries, and real-world oddities": "WEIRD FACTS",
+    "weird facts": "WEIRD FACTS",
+    "digital hacks: useful websites, free online tools, productivity shortcuts, privacy tricks, and hidden digital features": "DIGITAL HACKS",
+    "digital hacks": "DIGITAL HACKS",
+    "gaming lore: gaming secrets, easter eggs, hidden features, gaming controversies, and behind-the-scenes stories": "GAMING LORE",
+    "gaming lore": "GAMING LORE",
+    "marketing psychology: consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets": "MARKETING PSYCHOLOGY",
+    "marketing psychology": "MARKETING PSYCHOLOGY",
 }
 
 EDITORIAL_THEMES = [
@@ -229,15 +237,42 @@ def collect_used_topics(
     return used, recent_titles[-50:], recent_pillars[-6:]
 
 
+def _normalize_pillar_key(value: str) -> str:
+    return value.split(":", 1)[0].strip().casefold()
+
+
 def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: str | None = None) -> list[str]:
-    """Rotate suggested categories daily while avoiding recently repeated ones."""
-    recent_norm = {p.strip().casefold() for p in (recent_pillars or []) if isinstance(p, str) and p.strip()}
-    fresh = [p for p in CONTENT_PREFERENCES if p.casefold() not in recent_norm]
-    pool = fresh if len(fresh) >= 3 else list(CONTENT_PREFERENCES)
+    """Rotate suggested categories daily with 2x weight for high-priority pillars while avoiding repeats."""
+    recent_norm = {
+        _normalize_pillar_key(p)
+        for p in (recent_pillars or [])
+        if isinstance(p, str) and p.strip()
+    }
+    fresh_high = [p for p in HIGH_PRIORITY_PILLARS if _normalize_pillar_key(p) not in recent_norm]
+    fresh_standard = [
+        p for p in CONTENT_PREFERENCES
+        if p not in HIGH_PRIORITY_PILLARS and _normalize_pillar_key(p) not in recent_norm
+    ]
+    weighted_pool = fresh_high + fresh_high + fresh_standard
+    if len({_normalize_pillar_key(p) for p in weighted_pool}) < 3:
+        weighted_pool = (
+            list(HIGH_PRIORITY_PILLARS)
+            + list(HIGH_PRIORITY_PILLARS)
+            + [p for p in CONTENT_PREFERENCES if p not in HIGH_PRIORITY_PILLARS]
+        )
     seed_day = (day_seed or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
-    offset = int.from_bytes(hashlib.sha256(seed_day.encode("utf-8")).digest()[:4], "big") % len(pool)
-    rotated = pool[offset:] + pool[:offset]
-    return rotated[:3]
+    offset = int.from_bytes(hashlib.sha256(seed_day.encode("utf-8")).digest()[:4], "big") % len(weighted_pool)
+    rotated = weighted_pool[offset:] + weighted_pool[:offset]
+    picks: list[str] = []
+    seen: set[str] = set()
+    for pillar in rotated:
+        key = _normalize_pillar_key(pillar)
+        if key not in seen:
+            seen.add(key)
+            picks.append(pillar)
+        if len(picks) == 3:
+            break
+    return picks
 
 
 def build_topic_prompt(
@@ -247,23 +282,29 @@ def build_topic_prompt(
 ) -> str:
     spotlight_pillars = pick_preferred_pillars(recent_pillars)
     lines = [
-        "Pick ONE genuinely funny, weird, surprising, or mind-blowing TRUE fact or real-world story that makes people laugh or say 'wait, is that actually real?!'",
-        "Skip boring corporate advice, dry B2B tips, and serious lectures. Go for pure curiosity, comedy, absurdity, pop culture, weird history, bizarre science, crazy brand stunts, wild gaming/movie trivia, or funny human psychology.",
-        "Categories to explore:",
+        "Pick ONE genuinely entertaining, viral-worthy, funny, surprising, or insanely useful topic that makes people stop scrolling, laugh, or immediately save/share.",
+        "Skip boring corporate lectures and dry textbook fluff. Match the chosen category's vibe — whether it's a viral internet trend, hidden phone/Windows/WhatsApp/Chrome trick, mind-blowing free AI tool, hilarious meme/relatable moment, psychology/marketing hack, crazy brand stunt, weird fact, or gaming secret.",
+        "High-priority categories (favor these most often):",
     ]
+    for pref in HIGH_PRIORITY_PILLARS:
+        lines.append(f"- [HIGH PRIORITY] {pref}")
+    lines.append("Additional categories:")
     for pref in CONTENT_PREFERENCES:
-        lines.append(f"- {pref}")
+        if pref not in HIGH_PRIORITY_PILLARS:
+            lines.append(f"- {pref}")
     lines.append(
-        "Today's fun spotlight categories (pick one of these for variety): " + "; ".join(spotlight_pillars)
+        "Today's fun spotlight categories (pick one of these for variety, leaning toward any HIGH PRIORITY spotlight): "
+        + "; ".join(spotlight_pillars)
     )
     if recent_pillars:
         lines.append("Avoid repeating these recently used categories: " + ", ".join(recent_pillars[-4:]))
     lines.extend([
         "Do not repeat any previously used title.",
+        "Set content_pillar to the exact category name you chose (e.g. 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
         "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
-        "key_takeaways must be a list of 2 to 4 fun, surprising details or twists in the story.",
+        "key_takeaways must be a list of 2 to 4 fun, surprising details, steps, or twists.",
         "hook must be a punchy, funny, scroll-stopping opening line under 13 words.",
-        "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'emu bird australia', 'navy submarine ocean', 'octopus underwater coral', 'vintage arcade neon', 'roman colosseum night'). Avoid event names, acronyms, or abstract words.",
+        "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'smartphone screen dark', 'neon gaming controller', 'robot hand keyboard', 'shopping cart neon', 'vintage arcade neon'). Avoid event names, acronyms, or abstract words.",
         "source_urls must be a list of https:// URLs (or an empty list [] if none).",
     ])
     if history_titles:
@@ -366,11 +407,11 @@ def select_topic(
 
 def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
     payload: dict[str, Any] = {
-        "task": "Turn this funny, interesting true fact into a viral, laugh-out-loud social media post and 4-slide Instagram carousel.",
+        "task": "Turn this topic into a viral, super engaging, witty social media post and 4-slide Instagram carousel.",
         "source_topic": topic,
-        "audience": "curious people on Instagram and LinkedIn who love wild facts, internet humor, weird trivia, and entertaining stories",
+        "audience": "curious people on Instagram and LinkedIn who love viral trends, clever tech & AI hacks, internet humor, psychology tricks, marketing secrets, and wild facts",
         "content_preferences": CONTENT_PREFERENCES,
-        "voice": "hilarious, witty, sarcastic, punchy, playful, dramatic, and effortlessly entertaining — like your funniest friend telling a crazy true story",
+        "voice": "hilarious, witty, punchy, playful, energetic, and effortlessly entertaining — like your sharpest, funniest friend dropping a mind-blowing trick or crazy story",
         "requirements": [
             "BE GENUINELY FUNNY AND ENTERTAINING! Zero boring corporate jargon, zero dry textbook tone, zero LinkedIn hustle-bro lecturing.",
             "Keep the energy playful, punchy, and sharp on EVERY slide — drop sarcastic asides, comedic exaggeration, and vivid punchlines while telling the real wild story.",
@@ -1440,7 +1481,9 @@ def format_category_badge(pillar: str, fallback: str = "FUN FACT", max_chars: in
     raw = (pillar or "").strip()
     if not raw:
         return fallback
-    mapped = PILLAR_BADGE_LABELS.get(raw.casefold())
+    mapped = PILLAR_BADGE_LABELS.get(raw.casefold()) or PILLAR_BADGE_LABELS.get(
+        raw.split(":", 1)[0].strip().casefold()
+    )
     if mapped:
         return mapped
     upper = raw.upper()
@@ -1909,7 +1952,7 @@ def main() -> int:
 
     if args.dry_run:
         topic = {
-            "content_pillar": "Absurd and hilarious true history facts",
+            "content_pillar": "BRAND CHAOS",
             "title": "Pepsi briefly owned one of the largest navies on Earth",
             "why_now": "One of the funniest corporate trades in modern history.",
             "key_takeaways": [
