@@ -79,6 +79,7 @@ const fmt = (value?: string | null, withTime = true) => {
 };
 
 const shortDate = (value?: string | null) => fmt(value, false);
+const dateKey = (value?: string | null) => value ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value)) : "";
 const titleCase = (value?: string) => (value || "unknown").replaceAll("_", " ").replace(/\b\w/g, (m) => m.toUpperCase());
 
 function Status({ value }: { value?: string }) {
@@ -126,7 +127,7 @@ export default function DashboardPage() {
     const matchesQuery = !query || item.topic.toLowerCase().includes(query.toLowerCase());
     const matchesPlatform = platform === "all" || item.platform === platform;
     const matchesStatus = status === "all" || item.status === status;
-    const matchesDate = !selectedDate || (item.updatedAt || item.generatedAt).slice(0, 10) === selectedDate;
+    const matchesDate = !selectedDate || dateKey(item.updatedAt || item.generatedAt) === selectedDate;
     return matchesQuery && matchesPlatform && matchesStatus && matchesDate;
   }), [data, query, platform, status, selectedDate]);
 
@@ -134,6 +135,25 @@ export default function DashboardPage() {
   const failedCount = (data?.activity || []).filter((item) => ["failed", "unknown"].includes(item.status)).length;
   const activeCount = (data?.workflows || []).filter((run) => run.status === "in_progress" || run.status === "queued").length;
   const latestRun = data?.system.latestRun;
+  const calendar = useMemo(() => {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
+    const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);
+    const year = part("year");
+    const month = part("month") - 1;
+    const today = part("day");
+    const first = new Date(Date.UTC(year, month, 1));
+    const offset = first.getUTCDay();
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const cells = Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, index) => {
+      const day = index - offset + 1;
+      if (day < 1 || day > daysInMonth) return { day: null as number | null, date: "", count: 0 };
+      const date = String(year) + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+      const count = (data?.activity || []).filter((item) => dateKey(item.updatedAt || item.generatedAt) === date && ["submitted", "succeeded", "failed", "unknown"].includes(item.status)).length;
+      return { day, date, count };
+    });
+    return { label: new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(now), today: String(year) + "-" + String(month + 1).padStart(2, "0") + "-" + String(today).padStart(2, "0"), cells };
+  }, [data]);
 
   const dailyBars = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, index) => {
@@ -188,6 +208,17 @@ export default function DashboardPage() {
           <Metric label="PUBLISH ATTEMPTS" value={publishedCount} detail="Submitted or verified platform posts" tone="green" />
           <Metric label="NEEDS ATTENTION" value={failedCount} detail="Failed or uncertain outcomes" tone="red" />
           <Metric label="ACTIVE WORKFLOWS" value={activeCount} detail="Queued or currently running" tone="blue" />
+        </section>
+
+        <section className="panel calendar-panel" id="calendar">
+          <div className="panel-heading"><div><h2>Publishing calendar</h2><p>Choose a day to inspect publishing outcomes recorded on that date</p></div><span className="range-pill">{calendar.label.toUpperCase()}</span></div>
+          <div className="calendar-grid">
+            {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
+            {calendar.cells.map((cell, index) => <button key={index} className={"calendar-day " + (!cell.day ? "blank " : "") + (selectedDate === cell.date ? "selected " : "") + (calendar.today === cell.date ? "today" : "")} disabled={!cell.day} onClick={() => setSelectedDate(selectedDate === cell.date ? "" : cell.date)} title={cell.date ? cell.date + ": " + cell.count + " tracked publishing outcomes" : ""}>
+              <span>{cell.day || ""}</span>{cell.count > 0 && <i>{cell.count}</i>}
+            </button>)}
+          </div>
+          <div className="calendar-legend"><span><i className="calendar-dot" /> Days with publishing outcomes</span><span>{selectedDate ? "Filtering: " + selectedDate : "Select a date to filter the history below"}</span></div>
         </section>
 
         <section className="overview-grid">
