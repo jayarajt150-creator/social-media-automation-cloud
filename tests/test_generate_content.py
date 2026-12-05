@@ -33,7 +33,7 @@ def _fake_jpeg_bytes(size=(900, 700), color=(40, 120, 190)) -> bytes:
 
 def valid_topic():
     return {
-        "content_pillar": "Absurd and hilarious true history facts",
+        "content_pillar": "WEIRD FACTS",
         "title": "Australia literally lost a war against emus in 1932",
         "why_now": "Proof that big birds with zero fear beat military machine guns.",
         "key_takeaways": [
@@ -83,26 +83,50 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
         prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertIn("Absurd and hilarious true history facts", prompt["content_preferences"])
+        self.assertEqual(len(prompt["content_preferences"]), 10)
+        self.assertTrue(any(p.startswith("TREND RADAR:") for p in prompt["content_preferences"]))
+        self.assertTrue(any(p.startswith("TECH TIPS & TRICKS:") for p in prompt["content_preferences"]))
+        self.assertTrue(any(p.startswith("AI TOOLBOX:") for p in prompt["content_preferences"]))
+        self.assertTrue(any(p.startswith("MARKETING PSYCHOLOGY:") for p in prompt["content_preferences"]))
         self.assertIn("hilarious", prompt["voice"])
         self.assertIn("image_search_query", prompt["output_schema"]["instagram"])
 
     def test_topic_prompt_requests_funny_facts_and_image_search_query(self):
         prompt = generator.build_topic_prompt(
-            ["Old Fact"], recent_pillars=["Absurd and hilarious true history facts"]
+            ["Old Fact"], recent_pillars=["TREND RADAR"]
         )
         self.assertIn("image_search_query", prompt)
         self.assertIn("Today's fun spotlight categories", prompt)
+        self.assertIn("[HIGH PRIORITY] TREND RADAR:", prompt)
         self.assertIn("- Old Fact", prompt)
 
     def test_pick_preferred_pillars_avoids_recent_and_rotates_by_day(self):
-        recent = ["Absurd and hilarious true history facts", "Weird human psychology and brain glitches"]
+        recent = ["TREND RADAR", "BRAIN GLITCHES"]
         picks_day1 = generator.pick_preferred_pillars(recent, day_seed="2026-12-01")
         picks_day2 = generator.pick_preferred_pillars(recent, day_seed="2026-12-02")
         self.assertEqual(len(picks_day1), 3)
-        for p in recent:
-            self.assertNotIn(p, picks_day1)
+        self.assertEqual(len({generator._normalize_pillar_key(p) for p in picks_day1}), 3)
+        for p in picks_day1:
+            self.assertNotIn(generator._normalize_pillar_key(p), {"trend radar", "brain glitches"})
         self.assertNotEqual(picks_day1, picks_day2)
+
+    def test_all_ten_category_badges_format_without_clipping(self):
+        expected_badges = {
+            "TREND RADAR",
+            "TECH TIPS & TRICKS",
+            "AI TOOLBOX",
+            "VIRAL MEMES",
+            "BRAIN GLITCHES",
+            "BRAND CHAOS",
+            "WEIRD FACTS",
+            "DIGITAL HACKS",
+            "GAMING LORE",
+            "MARKETING PSYCHOLOGY",
+        }
+        actual = {generator.format_category_badge(pref) for pref in generator.CONTENT_PREFERENCES}
+        self.assertEqual(actual, expected_badges)
+        for badge in expected_badges:
+            self.assertEqual(generator.format_category_badge(badge), badge)
 
     def test_daily_theme_varies_and_all_themes_render_with_real_photo(self):
         chosen = {
@@ -123,11 +147,11 @@ class ContentGeneratorTests(unittest.TestCase):
                     "body": "Yes, a soda company briefly had a navy.",
                 }
                 generator.render_slide(
-                    slide, 1, "Pepsi Navy", cover_path, pillar="Absurd and hilarious true history facts",
+                    slide, 1, "Pepsi Navy", cover_path, pillar="BRAND CHAOS",
                     cover_image=fake_photo, theme=theme,
                 )
                 generator.render_slide(
-                    slide, 2, "Pepsi Navy", slide2_path, pillar="Absurd and hilarious true history facts",
+                    slide, 2, "Pepsi Navy", slide2_path, pillar="BRAND CHAOS",
                     cover_image=fake_photo, theme=theme,
                 )
                 generator.render_linkedin_poster(
@@ -135,7 +159,7 @@ class ContentGeneratorTests(unittest.TestCase):
                     body="First funny paragraph.\n\nSecond hilarious twist.",
                     topic_title="Pepsi Navy",
                     output=poster_path,
-                    pillar="Absurd and hilarious true history facts",
+                    pillar="BRAND CHAOS",
                     cover_image=fake_photo,
                     highlight="17 submarines",
                     theme=theme,
