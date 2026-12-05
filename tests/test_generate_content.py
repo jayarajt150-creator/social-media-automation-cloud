@@ -276,8 +276,10 @@ class ContentGeneratorTests(unittest.TestCase):
 
     def test_format_category_badge_never_truncates_mid_word(self):
         self.assertEqual(
-            generator.format_category_badge("Absurd and hilarious true history facts"),
-            "WEIRD HISTORY",
+            generator.format_category_badge(
+                "TECH TIPS & TRICKS: Hidden Android/iPhone features, Windows shortcuts, WhatsApp tricks, Google hacks, Chrome secrets, and useful tech tips"
+            ),
+            "TECH TIPS & TRICKS",
         )
         custom = generator.format_category_badge(
             "Ultra Long Custom Fun Category Name For Everyone", max_chars=24
