@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-03T11:31:44.364891+00:00",
+  "updated_at": "2026-12-06T11:30:59.246119+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -488,6 +488,21 @@
           "finished_at": "2026-12-03T11:31:44.364826+00:00",
           "external_id": "17914950018598949",
           "permalink": null
+        }
+      }
+    },
+    "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41": {
+      "content_fingerprint": "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41",
+      "source_topic": "The Secret iPhone Button Hidden Entirely on the Back of Your Phone",
+      "platform": "linkedin",
+      "generated_at": "2026-12-06T11:30:49.009340+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-06T11:30:59.246055+00:00",
+          "updated_at": "2026-12-06T11:30:59.246070+00:00",
+          "error": null
         }
       }
     }
