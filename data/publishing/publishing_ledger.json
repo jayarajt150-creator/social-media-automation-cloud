@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06T11:31:31.901757+00:00",
+  "updated_at": "2026-12-08T11:31:04.105445+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -524,6 +524,21 @@
           "finished_at": "2026-12-06T11:31:31.901691+00:00",
           "external_id": "18361851820175230",
           "permalink": null
+        }
+      }
+    },
+    "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b": {
+      "content_fingerprint": "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b",
+      "source_topic": "Turn Any Boring Document Into a Fully Flawed, Entertaining Podcast Using Free AI",
+      "platform": "linkedin",
+      "generated_at": "2026-12-08T11:30:53.646876+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-08T11:31:04.105383+00:00",
+          "updated_at": "2026-12-08T11:31:04.105398+00:00",
+          "error": null
         }
       }
     }
