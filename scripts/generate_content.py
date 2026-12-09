@@ -164,6 +164,137 @@ BANNED_SLOP_PHRASES = (
 
 PRACTICAL_PILLARS = {"AI FRONTIER", "AI TOOLBOX", "TECH TIPS & TRICKS", "DIGITAL HACKS"}
 
+BRAND_VISUAL_REGISTRY = (
+    {
+        "keywords": ("claude", "anthropic"),
+        "brand_name": "Claude",
+        "person": "Dario Amodei",
+        "wikimedia_logo": "File:Claude AI symbol.svg",
+        "domain": "claude.ai",
+        "badge_bg": (250, 246, 240),
+    },
+    {
+        "keywords": ("openai", "chatgpt"),
+        "brand_name": "OpenAI",
+        "person": "Sam Altman",
+        "wikimedia_logo": "File:ChatGPT-Logo.svg",
+        "domain": "openai.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("gemini", "google"),
+        "brand_name": "Google Gemini",
+        "person": "Sundar Pichai",
+        "wikimedia_logo": "File:Google Gemini icon 2025.svg",
+        "domain": "gemini.google.com",
+        "badge_bg": (238, 244, 255),
+    },
+    {
+        "keywords": ("nvidia",),
+        "brand_name": "NVIDIA",
+        "person": "Jensen Huang",
+        "wikimedia_logo": "File:Nvidia logo.svg",
+        "domain": "nvidia.com",
+        "badge_bg": (118, 185, 0),
+    },
+    {
+        "keywords": ("apple", "iphone", "ios"),
+        "brand_name": "Apple",
+        "person": "Tim Cook",
+        "wikimedia_logo": "File:Apple logo black.svg",
+        "domain": "apple.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("meta", "llama"),
+        "brand_name": "Meta",
+        "person": "Mark Zuckerberg",
+        "wikimedia_logo": "File:Meta_Platforms_Inc._logo_(cropped).svg",
+        "domain": "meta.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("microsoft", "copilot", "windows"),
+        "brand_name": "Microsoft",
+        "person": "Satya Nadella",
+        "wikimedia_logo": "File:Microsoft_logo.svg",
+        "domain": "microsoft.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("xai", "grok"),
+        "brand_name": "xAI",
+        "person": "Elon Musk",
+        "wikimedia_logo": "File:XAI_Logo.svg",
+        "domain": "x.ai",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("tesla",),
+        "brand_name": "Tesla",
+        "person": "Elon Musk",
+        "wikimedia_logo": "File:Tesla_logo.png",
+        "domain": "tesla.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("whatsapp",),
+        "brand_name": "WhatsApp",
+        "person": "",
+        "wikimedia_logo": "File:WhatsApp.svg",
+        "domain": "whatsapp.com",
+        "badge_bg": (37, 211, 102),
+    },
+    {
+        "keywords": ("instagram",),
+        "brand_name": "Instagram",
+        "person": "",
+        "wikimedia_logo": "File:Instagram_logo_2022.svg",
+        "domain": "instagram.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("youtube",),
+        "brand_name": "YouTube",
+        "person": "",
+        "wikimedia_logo": "File:YouTube_full-color_icon_(2017).svg",
+        "domain": "youtube.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("chrome",),
+        "brand_name": "Chrome",
+        "person": "Sundar Pichai",
+        "wikimedia_logo": "File:Google_Chrome_icon_(February_2022).svg",
+        "domain": "google.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("android",),
+        "brand_name": "Android",
+        "person": "",
+        "wikimedia_logo": "File:Android_robot.svg",
+        "domain": "android.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("tiktok",),
+        "brand_name": "TikTok",
+        "person": "",
+        "wikimedia_logo": "File:TikTok_logo.svg",
+        "domain": "tiktok.com",
+        "badge_bg": (255, 255, 255),
+    },
+    {
+        "keywords": ("spotify",),
+        "brand_name": "Spotify",
+        "person": "",
+        "wikimedia_logo": "File:Spotify_icon.svg",
+        "domain": "spotify.com",
+        "badge_bg": (255, 255, 255),
+    },
+)
+
 _OFF_BRAND_FEED_TERMS = (
     "killed",
     "murder",
@@ -555,7 +686,10 @@ def build_topic_prompt(
     lines.extend([
         "Do not repeat any previously used title.",
         "Set content_pillar to the exact category name you chose (e.g. 'AI FRONTIER', 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
-        "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
+        "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, featured_person, brand_name, brand_domain, source_urls.",
+        "featured_person: full name of the relevant CEO, founder, or public figure featured in the story (e.g. 'Dario Amodei', 'Sam Altman', 'Sundar Pichai', 'Jensen Huang'), or '' if no specific person applies.",
+        "brand_name: primary company, model, or product featured (e.g. 'Claude', 'Anthropic', 'OpenAI', 'ChatGPT', 'Gemini', 'NVIDIA'), or '' if none.",
+        "brand_domain: official website domain of that brand/tool (e.g. 'claude.ai', 'openai.com', 'gemini.google.com'), or '' if none.",
         "key_takeaways must be a list of 2 to 4 concrete, specific steps, facts, mechanisms, or twists with real names/numbers.",
         "hook must be a sharp, scroll-stopping opening line under 13 words with no fluff.",
         "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'smartphone screen dark', 'neon gaming controller', 'robot hand keyboard', 'shopping cart neon', 'vintage arcade neon'). Avoid event names, acronyms, or abstract words.",
@@ -607,6 +741,9 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
 
     if not isinstance(topic.get("image_search_query"), str) or not topic["image_search_query"].strip():
         topic["image_search_query"] = " ".join(re.findall(r"[A-Za-z0-9]+", title)[:4])
+    for opt_str_key in ("featured_person", "brand_name", "brand_domain"):
+        val = topic.get(opt_str_key)
+        topic[opt_str_key] = val.strip() if isinstance(val, str) else ""
 
     key_takeaways = topic.get("key_takeaways")
     if not isinstance(key_takeaways, list) or not (2 <= len(key_takeaways) <= 4):
@@ -1441,13 +1578,176 @@ def generate_cover_image_gemini(api_key: str, prompt: str) -> Image.Image | None
     return None
 
 
+def _match_brand_entry(text: str) -> dict[str, Any] | None:
+    lowered = (text or "").casefold()
+    if not lowered.strip():
+        return None
+    for entry in BRAND_VISUAL_REGISTRY:
+        for kw in entry["keywords"]:
+            if re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", lowered):
+                return entry
+    return None
+
+
+def resolve_brand_visual_context(topic: dict, headline: str = "") -> dict[str, Any]:
+    """Resolve featured person portrait name, brand logo file/domain, and circular badge background."""
+    explicit_brand = str(topic.get("brand_name") or "").strip() if isinstance(topic, dict) else ""
+    explicit_person = str(topic.get("featured_person") or "").strip() if isinstance(topic, dict) else ""
+    explicit_domain = str(topic.get("brand_domain") or "").strip().lower() if isinstance(topic, dict) else ""
+    title = str(topic.get("title") or "").strip() if isinstance(topic, dict) else ""
+
+    matched = _match_brand_entry(explicit_brand) or _match_brand_entry(f"{title} {headline}")
+    if matched:
+        return {
+            "brand_name": explicit_brand or matched["brand_name"],
+            "person": explicit_person or matched["person"],
+            "wikimedia_logo": matched["wikimedia_logo"],
+            "domain": explicit_domain or matched["domain"],
+            "badge_bg": matched["badge_bg"],
+        }
+    return {
+        "brand_name": explicit_brand,
+        "person": explicit_person,
+        "wikimedia_logo": "",
+        "domain": explicit_domain,
+        "badge_bg": (255, 255, 255),
+    }
+
+
+def _download_logo_rgba(url: str, timeout: int = 12) -> Image.Image | None:
+    if not isinstance(url, str) or not url.startswith("https://"):
+        return None
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "image/png,image/webp,image/*,*/*"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if ctype and not ("image/" in ctype or "octet-stream" in ctype):
+                return None
+            if "svg" in ctype:
+                return None
+            data = resp.read(MAX_IMAGE_BYTES + 1)
+        if not data or len(data) > MAX_IMAGE_BYTES:
+            return None
+        with Image.open(io.BytesIO(data)) as loaded:
+            rgba = loaded.convert("RGBA")
+            if rgba.width < 48 or rgba.height < 48:
+                return None
+            return rgba
+    except Exception:
+        return None
+
+
+def fetch_person_portrait(person_name: str) -> Image.Image | None:
+    """Fetch a high-resolution real portrait of the featured person from Wikipedia / Wikimedia Commons."""
+    clean_name = (person_name or "").strip()
+    if not clean_name:
+        return None
+    try:
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "titles": clean_name,
+            "redirects": "1",
+            "prop": "pageimages",
+            "piprop": "thumbnail",
+            "pithumbsize": "1280",
+            "format": "json",
+        })
+        req = urllib.request.Request(
+            f"https://en.wikipedia.org/w/api.php?{params}",
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        pages = list(((payload.get("query") or {}).get("pages") or {}).values())
+        for page in pages:
+            thumb = page.get("thumbnail") if isinstance(page, dict) else None
+            if not isinstance(thumb, dict):
+                continue
+            img_url = thumb.get("source")
+            w = int(thumb.get("width") or 0)
+            h = int(thumb.get("height") or 0)
+            if (
+                isinstance(img_url, str)
+                and img_url.startswith("https://")
+                and w >= 600
+                and h >= 450
+                and not any(bad in img_url.lower() for bad in (".svg", "logo", "flag_of_", "map_"))
+            ):
+                img = _download_photo_url(img_url)
+                if img is not None:
+                    print(f"Fetched real portrait from Wikipedia for {clean_name!r}")
+                    return img
+    except Exception as exc:
+        print(f"Wikipedia portrait lookup skipped for {clean_name!r} ({type(exc).__name__}).")
+
+    # Fallback: Wikimedia Commons high-res bitmap search for the person's name
+    img = fetch_wikimedia_image(clean_name)
+    if img is not None:
+        print(f"Fetched real portrait from Wikimedia Commons for {clean_name!r}")
+    return img
+
+
+def fetch_brand_logo(brand_ctx: dict[str, Any]) -> Image.Image | None:
+    """Fetch a crisp RGBA brand icon/logo from Wikimedia Commons (SVG->PNG) or Google s2 favicon."""
+    wiki_file = str(brand_ctx.get("wikimedia_logo") or "").strip()
+    domain = str(brand_ctx.get("domain") or "").strip()
+    label = str(brand_ctx.get("brand_name") or domain or "brand")
+
+    if wiki_file:
+        try:
+            params = urllib.parse.urlencode({
+                "action": "query",
+                "titles": wiki_file,
+                "redirects": "1",
+                "prop": "imageinfo",
+                "iiprop": "url|mime",
+                "iiurlwidth": "512",
+                "format": "json",
+            })
+            req = urllib.request.Request(
+                f"https://commons.wikimedia.org/w/api.php?{params}",
+                headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            pages = list(((payload.get("query") or {}).get("pages") or {}).values())
+            for page in pages:
+                infos = page.get("imageinfo") if isinstance(page, dict) else None
+                if not infos or not isinstance(infos[0], dict):
+                    continue
+                thumb_url = infos[0].get("thumburl") or infos[0].get("url")
+                logo = _download_logo_rgba(str(thumb_url or ""))
+                if logo is not None:
+                    print(f"Fetched brand logo from Wikimedia Commons for {label!r}")
+                    return logo
+        except Exception as exc:
+            print(f"Wikimedia brand logo lookup skipped for {label!r} ({type(exc).__name__}).")
+
+    if domain:
+        logo = _download_logo_rgba(f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(domain)}&sz=256")
+        if logo is not None:
+            print(f"Fetched brand logo via domain icon for {domain!r}")
+            return logo
+    return None
+
+
 def fetch_cover_image(
     topic: dict,
     image_prompt: str = "",
     api_key: str = "",
     search_query: str = "",
+    person_name: str = "",
 ) -> Image.Image | None:
-    """Fetch a real high-resolution photograph matching the story."""
+    """Fetch a real high-resolution photograph matching the person or story."""
+    resolved_person = (person_name or "").strip() or resolve_brand_visual_context(topic).get("person", "")
+    if resolved_person:
+        portrait = fetch_person_portrait(resolved_person)
+        if portrait is not None:
+            return portrait
+
     queries: list[str] = []
     for raw in (
         search_query,
@@ -1629,15 +1929,76 @@ def draw_highlighted_headline(
 
 
 def _fit_cover_image(image: Image.Image, target_w: int, target_h: int) -> Image.Image:
-    """Center-crop and resize image to fill (target_w, target_h) without distortion."""
+    """Center-crop and resize image to fill (target_w, target_h) without distortion or cropping heads."""
     src_w, src_h = image.size
     scale = max(target_w / src_w, target_h / src_h)
     new_w = max(target_w, int(round(src_w * scale)))
     new_h = max(target_h, int(round(src_h * scale)))
     resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (new_w - target_w) // 2
-    top = max(0, int((new_h - target_h) * 0.28))
+    top = max(0, int((new_h - target_h) * 0.14))
     return resized.crop((left, top, left + target_w, top + target_h))
+
+
+def _paste_brand_logo_medallion(
+    canvas: Image.Image,
+    logo_img: Image.Image,
+    center: tuple[int, int],
+    diameter: int = 260,
+    badge_bg: tuple[int, int, int] = (255, 255, 255),
+) -> None:
+    """Composite a crisp circular brand logo medallion with a white ring and soft drop shadow."""
+    cx, cy = center
+    pad = 44
+    box_size = diameter + pad * 2
+    shadow_layer = Image.new("RGBA", (box_size, box_size), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(shadow_layer)
+    sdraw.ellipse((pad, pad + 10, pad + diameter, pad + diameter + 10), fill=(0, 0, 0, 140))
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=18))
+
+    # Supersampled 2x circle badge for razor-sharp anti-aliased white border
+    ss = diameter * 2
+    ring_px = 18
+    disc_ss = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
+    ddraw = ImageDraw.Draw(disc_ss)
+    ddraw.ellipse((0, 0, ss - 1, ss - 1), fill=(255, 255, 255, 255))
+    ddraw.ellipse((ring_px, ring_px, ss - 1 - ring_px, ss - 1 - ring_px), fill=badge_bg + (255,))
+    disc = disc_ss.resize((diameter, diameter), Image.Resampling.LANCZOS)
+
+    # Trim transparent margin and fit logo icon neatly inside inner disc
+    logo_rgba = logo_img.convert("RGBA")
+    bbox = logo_rgba.getbbox()
+    if bbox:
+        logo_rgba = logo_rgba.crop(bbox)
+    max_icon = int(diameter * 0.62)
+    scale = min(max_icon / max(1, logo_rgba.width), max_icon / max(1, logo_rgba.height))
+    icon_w = max(1, int(round(logo_rgba.width * scale)))
+    icon_h = max(1, int(round(logo_rgba.height * scale)))
+    resized_logo = logo_rgba.resize((icon_w, icon_h), Image.Resampling.LANCZOS)
+    disc.alpha_composite(resized_logo, ((diameter - icon_w) // 2, (diameter - icon_h) // 2))
+
+    base_rgba = canvas.convert("RGBA")
+    base_rgba.alpha_composite(shadow_layer, (cx - box_size // 2, cy - box_size // 2))
+    base_rgba.alpha_composite(disc, (cx - diameter // 2, cy - diameter // 2))
+    canvas.paste(base_rgba.convert("RGB"), (0, 0))
+
+
+def _draw_editorial_divider(canvas: Image.Image, y: int) -> None:
+    """Draw a thin horizontal editorial rule with a small centered geometric emblem."""
+    overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+    cx = WIDTH // 2
+    gap = 34
+    line_rgba = (255, 255, 255, 95)
+    odraw.line((68, y, cx - gap, y), fill=line_rgba, width=2)
+    odraw.line((cx + gap, y, WIDTH - 68, y), fill=line_rgba, width=2)
+    # Minimal centered rosette / compass ornament
+    emblem_rgba = (255, 255, 255, 190)
+    odraw.ellipse((cx - 12, y - 12, cx + 12, y + 12), outline=emblem_rgba, width=2)
+    odraw.polygon([(cx, y - 8), (cx + 8, y), (cx, y + 8), (cx - 8, y)], outline=emblem_rgba)
+    odraw.ellipse((cx - 3, y - 3, cx + 3, y + 3), fill=emblem_rgba)
+    blended = Image.alpha_composite(canvas.convert("RGBA"), overlay)
+    canvas.paste(blended.convert("RGB"), (0, 0))
 
 
 def _grade_editorial_photo(photo: Image.Image) -> Image.Image:
@@ -1880,13 +2241,22 @@ def render_slide(
     pillar: str = "",
     cover_image: Image.Image | None = None,
     theme: dict[str, Any] | None = None,
+    brand_logo: Image.Image | None = None,
+    brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
 ) -> None:
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
     if index == 1:
-        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.38, dark_peak_alpha=246)
+        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.44, dark_peak_alpha=255)
+        if brand_logo is not None:
+            medallion_center = (205, 235) if layout == "bold_split" else (WIDTH - 205, 235)
+            _paste_brand_logo_medallion(
+                image, brand_logo, center=medallion_center, diameter=265, badge_bg=brand_badge_bg
+            )
+
+        _draw_editorial_divider(image, y=804)
         draw = ImageDraw.Draw(image)
 
         # Optional designer hairline inner frame on cinematic_frame layout
@@ -1895,77 +2265,39 @@ def render_slide(
 
         headline_text = _clean_display_headline(slide["headline"])
         highlight_text = slide.get("highlight")
-        word_count = len(headline_text.split())
-        headline_size = 72 if word_count <= 8 else (64 if word_count <= 12 else 56)
-        headline_font = font(headline_size, bold=True, condensed=True)
+        headline_font = font(80, bold=True, condensed=True)
+        for size in (84, 78, 72, 66, 60, 54):
+            candidate_font = font(size, bold=True, condensed=True)
+            wrapped_lines = wrap_by_pixels(draw, headline_text.upper(), candidate_font, 944)
+            headline_font = candidate_font
+            if len(wrapped_lines) <= 4:
+                break
 
-        if layout == "magazine_hero":
-            # Centered bold magazine cover headline over full-bleed photo scrim
-            draw.line((WIDTH // 2 - 48, 760, WIDTH // 2 + 48, 760), fill=theme["accent"], width=5)
-            draw_highlighted_headline(
-                draw,
-                headline_text,
-                highlight_text,
-                y_start=796,
-                max_width=940,
-                selected_font=headline_font,
-                normal_fill=theme["title"],
-                accent_fill=theme["accent"],
-                centered=True,
-                line_gap=14,
-                max_lines=4,
-            )
-        elif layout == "bold_split":
-            # Left-aligned headline with bold vertical accent bar
-            end_y = draw_highlighted_headline(
-                draw,
-                headline_text,
-                highlight_text,
-                y_start=790,
-                max_width=900,
-                selected_font=headline_font,
-                normal_fill=theme["title"],
-                accent_fill=theme["accent"],
-                centered=False,
-                x_left=96,
-                line_gap=14,
-                max_lines=4,
-            )
-            draw.rounded_rectangle((68, 796, 78, max(end_y - 10, 860)), radius=4, fill=theme["accent"])
-        else:  # cinematic_frame
-            draw.rounded_rectangle((68, 756, 176, 763), radius=3, fill=theme["accent"])
-            draw_highlighted_headline(
-                draw,
-                headline_text,
-                highlight_text,
-                y_start=786,
-                max_width=940,
-                selected_font=headline_font,
-                normal_fill=theme["title"],
-                accent_fill=theme["accent"],
-                centered=False,
-                x_left=68,
-                line_gap=14,
-                max_lines=4,
-            )
-
-        # Bottom swipe pill
-        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
-        cue_font = font(20, True)
-        cue_text = "SWIPE FOR THE STEPS →" if is_practical else "SWIPE FOR THE FULL STORY →"
-        cb = draw.textbbox((0, 0), cue_text, font=cue_font)
-        cue_w = (cb[2] - cb[0]) + 48
-        pill_x = (WIDTH - cue_w) // 2
-        _paste_glass_card(
-            image,
-            (pill_x, 1212, pill_x + cue_w, 1264),
-            radius=26,
-            fill_rgba=(10, 12, 16, 195),
-            outline_rgba=theme["accent_rgb"] + (220,),
-            outline_width=2,
+        draw_highlighted_headline(
+            draw,
+            headline_text,
+            highlight_text,
+            y_start=840,
+            max_width=944,
+            selected_font=headline_font,
+            normal_fill=theme["title"],
+            accent_fill=theme["accent"],
+            centered=True,
+            line_gap=10,
+            max_lines=4,
         )
-        draw = ImageDraw.Draw(image)
-        draw.text((pill_x + 24, 1227), cue_text, font=cue_font, fill=theme["accent"])
+
+        # Clean, minimal bottom swipe cue without heavy pill box
+        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
+        cue_font = font(18, True)
+        cue_text = "SWIPE FOR THE STEPS →" if is_practical else "SWIPE FOR MORE →"
+        cb = draw.textbbox((0, 0), cue_text, font=cue_font)
+        draw.text(
+            ((WIDTH - (cb[2] - cb[0])) // 2, 1292),
+            cue_text,
+            font=cue_font,
+            fill=theme["muted"],
+        )
     else:
         # Slides 2-4: Real photo softly blurred in background + frosted dark glass card
         _apply_blurred_photo_backdrop(image, cover_image, theme)
@@ -2068,13 +2400,20 @@ def render_linkedin_poster(
     cover_image: Image.Image | None = None,
     highlight: str | None = None,
     theme: dict[str, Any] | None = None,
+    brand_logo: Image.Image | None = None,
+    brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
 ) -> None:
     """Render a full-bleed real-photo editorial magazine poster for LinkedIn."""
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
-    _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.30, dark_peak_alpha=245)
+    _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.34, dark_peak_alpha=250)
+    if brand_logo is not None:
+        _paste_brand_logo_medallion(
+            image, brand_logo, center=(WIDTH - 175, 195), diameter=220, badge_bg=brand_badge_bg
+        )
+    _draw_editorial_divider(image, y=566)
     draw = ImageDraw.Draw(image)
 
     if layout == "cinematic_frame":
@@ -2193,6 +2532,8 @@ def render_carousel(
     pillar: str = "",
     cover_image: Image.Image | None = None,
     theme: dict[str, Any] | None = None,
+    brand_logo: Image.Image | None = None,
+    brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
 ) -> list[str]:
     CAROUSEL_DIR.mkdir(parents=True, exist_ok=True)
     for stale in CAROUSEL_DIR.glob("slide_*.png"):
@@ -2209,6 +2550,8 @@ def render_carousel(
             pillar,
             cover_image=cover_image,
             theme=resolved_theme,
+            brand_logo=brand_logo if index == 1 else None,
+            brand_badge_bg=brand_badge_bg,
         )
         paths.append(path.relative_to(ROOT).as_posix())
     return paths
@@ -2286,6 +2629,7 @@ def main() -> int:
 
     theme = get_theme(topic.get("title", ""))
     slides = content["instagram"]["slides"]
+    brand_ctx = resolve_brand_visual_context(topic, content["linkedin"]["hook"])
     cover_image = (
         None
         if args.dry_run
@@ -2294,14 +2638,18 @@ def main() -> int:
             content["instagram"].get("cover_image_prompt", ""),
             api_key=api_key,
             search_query=content["instagram"].get("image_search_query", ""),
+            person_name=brand_ctx["person"],
         )
     )
+    brand_logo = None if args.dry_run else fetch_brand_logo(brand_ctx)
     image_paths = render_carousel(
         slides,
         topic.get("title", ""),
         topic.get("content_pillar", ""),
         cover_image=cover_image,
         theme=theme,
+        brand_logo=brand_logo,
+        brand_badge_bg=brand_ctx["badge_bg"],
     )
     poster_path = CAROUSEL_DIR / "linkedin_poster.png"
     render_linkedin_poster(
@@ -2313,6 +2661,8 @@ def main() -> int:
         cover_image=cover_image,
         highlight=content["linkedin"].get("highlight"),
         theme=theme,
+        brand_logo=brand_logo,
+        brand_badge_bg=brand_ctx["badge_bg"],
     )
     poster_relative = poster_path.relative_to(ROOT).as_posix()
     linkedin_payload = {
@@ -2329,6 +2679,8 @@ def main() -> int:
         "theme": theme["name"],
         "layout": theme["layout"],
         "has_real_photo": cover_image is not None,
+        "featured_person": brand_ctx["person"],
+        "brand_logo_loaded": brand_logo is not None,
         "linkedin": linkedin_payload,
         "instagram": {
             "caption": content["instagram"]["caption"],

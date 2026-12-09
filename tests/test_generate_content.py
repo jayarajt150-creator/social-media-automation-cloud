@@ -360,6 +360,71 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertEqual(generator.format_footer_tag("AI TOOLBOX", generator.NEWS_THEME), "AI POWER MOVE")
         self.assertEqual(generator.format_footer_tag("TECH TIPS & TRICKS", generator.NEWS_THEME), "TRY THIS TRICK")
 
+    def test_resolve_brand_visual_context_maps_major_ai_brands(self):
+        anthropic_ctx = generator.resolve_brand_visual_context(
+            {"title": "Anthropic Blocks Claude From Cybersecurity Research"}
+        )
+        self.assertEqual(anthropic_ctx["person"], "Dario Amodei")
+        self.assertEqual(anthropic_ctx["wikimedia_logo"], "File:Claude AI symbol.svg")
+
+        openai_ctx = generator.resolve_brand_visual_context({"title": "OpenAI launches ChatGPT desktop workflow"})
+        self.assertEqual(openai_ctx["person"], "Sam Altman")
+        self.assertEqual(openai_ctx["wikimedia_logo"], "File:ChatGPT-Logo.svg")
+
+        gemini_ctx = generator.resolve_brand_visual_context({"title": "Google Gemini drops major reasoning upgrade"})
+        self.assertEqual(gemini_ctx["person"], "Sundar Pichai")
+
+        nvidia_ctx = generator.resolve_brand_visual_context({"title": "NVIDIA board faces investor lawsuit"})
+        self.assertEqual(nvidia_ctx["person"], "Jensen Huang")
+
+    def test_fetch_person_portrait_and_brand_logo_render_on_cover_and_poster(self):
+        portrait = Image.new("RGB", (1000, 1200), (35, 50, 75))
+        logo = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+        for x in range(40, 160):
+            for y in range(40, 160):
+                logo.putpixel((x, y), (217, 119, 87, 255))
+
+        slide = {
+            "headline": "ANTHROPIC JUST DROPPED CLAUDE SKILLS FOR EVERY WORKFLOW",
+            "highlight": "CLAUDE SKILLS",
+            "body": "Turn repeated instructions into reusable skills.",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            cover_path = Path(directory) / "slide1.png"
+            poster_path = Path(directory) / "poster.png"
+            generator.render_slide(
+                slide,
+                1,
+                "Anthropic Claude Skills",
+                cover_path,
+                pillar="AI FRONTIER",
+                cover_image=portrait,
+                theme=generator.NEWS_THEME,
+                brand_logo=logo,
+                brand_badge_bg=(250, 246, 240),
+            )
+            generator.render_linkedin_poster(
+                headline="Anthropic just launched Claude Skills",
+                body="Reusable instruction packs make Claude far smarter at domain work.",
+                topic_title="Anthropic Claude Skills",
+                output=poster_path,
+                pillar="AI FRONTIER",
+                cover_image=portrait,
+                highlight="Claude Skills",
+                theme=generator.NEWS_THEME,
+                brand_logo=logo,
+                brand_badge_bg=(250, 246, 240),
+            )
+            with Image.open(cover_path) as cov:
+                self.assertEqual(cov.size, (1080, 1350))
+                # Medallion ring on upper-right should contain crisp white ring pixels
+                ring_crop = cov.crop((WIDTH := 1080) - 340, 100, WIDTH - 70, 370)
+                self.assertTrue(any(p[0] > 240 and p[1] > 240 and p[2] > 240 for p in _pixel_data(ring_crop)))
+            with Image.open(poster_path) as post:
+                self.assertEqual(post.size, (1080, 1350))
+                ring_crop_post = post.crop(1080 - 290, 80, 1080 - 60, 310)
+                self.assertTrue(any(p[0] > 240 and p[1] > 240 and p[2] > 240 for p in _pixel_data(ring_crop_post)))
+
     def test_live_signals_prioritizes_claude_openai_gemini_first(self):
         mixed = [
             {"source": "Google Trends", "title": "Random viral snack recipe", "url": "https://example.com/1"},
