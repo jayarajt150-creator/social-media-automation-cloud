@@ -402,6 +402,7 @@ class ContentGeneratorTests(unittest.TestCase):
                 theme=generator.NEWS_THEME,
                 brand_logo=logo,
                 brand_badge_bg=(250, 246, 240),
+                portrait_stage=True,
             )
             generator.render_linkedin_poster(
                 headline="Anthropic just launched Claude Skills",
@@ -414,15 +415,16 @@ class ContentGeneratorTests(unittest.TestCase):
                 theme=generator.NEWS_THEME,
                 brand_logo=logo,
                 brand_badge_bg=(250, 246, 240),
+                portrait_stage=True,
             )
             with Image.open(cover_path) as cov:
                 self.assertEqual(cov.size, (1080, 1350))
                 # Medallion ring on upper-right should contain crisp white ring pixels
-                ring_crop = cov.crop((WIDTH := 1080) - 340, 100, WIDTH - 70, 370)
+                ring_crop = cov.crop((1080 - 340, 100, 1080 - 70, 370))
                 self.assertTrue(any(p[0] > 240 and p[1] > 240 and p[2] > 240 for p in _pixel_data(ring_crop)))
             with Image.open(poster_path) as post:
                 self.assertEqual(post.size, (1080, 1350))
-                ring_crop_post = post.crop(1080 - 290, 80, 1080 - 60, 310)
+                ring_crop_post = post.crop((1080 - 290, 80, 1080 - 60, 310))
                 self.assertTrue(any(p[0] > 240 and p[1] > 240 and p[2] > 240 for p in _pixel_data(ring_crop_post)))
 
     def test_live_signals_prioritizes_claude_openai_gemini_first(self):

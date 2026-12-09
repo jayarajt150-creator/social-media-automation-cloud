@@ -2009,6 +2009,74 @@ def _grade_editorial_photo(photo: Image.Image) -> Image.Image:
     return graded
 
 
+def _apply_portrait_stage_backdrop(
+    canvas: Image.Image,
+    portrait_image: Image.Image,
+    theme: dict[str, Any],
+    *,
+    stage_height: int,
+    shift_x: int = -70,
+) -> None:
+    """Frame a person portrait cleanly in the upper stage above the divider with feathered dark edges."""
+    bg_rgb = theme["bg_rgb"]
+    base = Image.new("RGBA", (WIDTH, HEIGHT), bg_rgb + (255,))
+    # Subtle studio radial backlight behind subject
+    glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    gdraw.ellipse(
+        (WIDTH // 2 - 420 + shift_x, 20, WIDTH // 2 + 420 + shift_x, stage_height + 60),
+        fill=(48, 52, 62, 110),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=95))
+    base = Image.alpha_composite(base, glow)
+
+    # Scale portrait height to fit comfortably inside 0..stage_height without zoom-cropping head/shoulders
+    src_w, src_h = portrait_image.size
+    target_h = stage_height
+    scale = target_h / float(max(1, src_h))
+    scaled_w = max(1, int(round(src_w * scale)))
+    scaled = _grade_editorial_photo(portrait_image).resize((scaled_w, target_h), Image.Resampling.LANCZOS)
+    if scaled_w > WIDTH:
+        left_crop = (scaled_w - WIDTH) // 2
+        scaled = scaled.crop((left_crop, 0, left_crop + WIDTH, target_h))
+        scaled_w = WIDTH
+
+    paste_x = max(0, min(WIDTH - scaled_w, (WIDTH - scaled_w) // 2 + shift_x))
+    # Build smooth RGBA alpha mask feathering bottom, left, and right edges into studio dark
+    mask = Image.new("L", (scaled_w, target_h), 255)
+    mpx = mask.load()
+    side_fade = min(130, scaled_w // 5)
+    bottom_fade = min(190, target_h // 3)
+    for yy in range(target_h):
+        v_alpha = 255
+        if yy >= target_h - bottom_fade:
+            t = (target_h - yy) / float(max(1, bottom_fade))
+            v_alpha = int(255 * (t ** 1.3))
+        for xx in range(scaled_w):
+            h_alpha = 255
+            if xx < side_fade and paste_x > 0:
+                h_alpha = min(h_alpha, int(255 * (xx / float(side_fade))))
+            if xx >= scaled_w - side_fade and (paste_x + scaled_w) < WIDTH:
+                h_alpha = min(h_alpha, int(255 * ((scaled_w - 1 - xx) / float(side_fade))))
+            mpx[xx, yy] = (v_alpha * h_alpha) // 255
+
+    subject_rgba = scaled.convert("RGBA")
+    subject_rgba.putalpha(mask)
+    base.alpha_composite(subject_rgba, (paste_x, 0))
+    canvas.paste(base.convert("RGB"), (0, 0))
+
+
+def _is_howto_content(pillar: str, headline: str) -> bool:
+    badge = format_category_badge(pillar, fallback="")
+    if badge not in PRACTICAL_PILLARS:
+        return False
+    lower = (headline or "").casefold()
+    return any(
+        tok in lower
+        for tok in ("how ", "tip", "trick", "hack", "step", "workflow", "setup", "prompt", "shortcut", "hidden", "secret feature", "free tool")
+    )
+
+
 def _apply_fullbleed_photo_backdrop(
     canvas: Image.Image,
     cover_image: Image.Image | None,
@@ -2243,17 +2311,23 @@ def render_slide(
     theme: dict[str, Any] | None = None,
     brand_logo: Image.Image | None = None,
     brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
+    portrait_stage: bool = False,
 ) -> None:
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
     if index == 1:
-        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.44, dark_peak_alpha=255)
+        if portrait_stage and cover_image is not None:
+            shift_x = 85 if layout == "bold_split" else -85
+            _apply_portrait_stage_backdrop(image, cover_image, theme, stage_height=820, shift_x=shift_x)
+        else:
+            _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.44, dark_peak_alpha=255)
+
         if brand_logo is not None:
-            medallion_center = (205, 235) if layout == "bold_split" else (WIDTH - 205, 235)
+            medallion_center = (205, 235) if layout == "bold_split" else (WIDTH - 200, 235)
             _paste_brand_logo_medallion(
-                image, brand_logo, center=medallion_center, diameter=265, badge_bg=brand_badge_bg
+                image, brand_logo, center=medallion_center, diameter=260, badge_bg=brand_badge_bg
             )
 
         _draw_editorial_divider(image, y=804)
@@ -2288,9 +2362,9 @@ def render_slide(
         )
 
         # Clean, minimal bottom swipe cue without heavy pill box
-        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
+        is_howto = _is_howto_content(pillar, headline_text)
         cue_font = font(18, True)
-        cue_text = "SWIPE FOR THE STEPS →" if is_practical else "SWIPE FOR MORE →"
+        cue_text = "SWIPE FOR THE STEPS →" if is_howto else "SWIPE FOR MORE →"
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         draw.text(
             ((WIDTH - (cb[2] - cb[0])) // 2, 1292),
@@ -2316,8 +2390,8 @@ def render_slide(
         # Crisp accent top strip on card
         draw.rounded_rectangle((140, card_top, 310, card_top + 6), radius=3, fill=theme["accent"])
 
-        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
-        step_label = ("HOW TO TRY IT" if is_practical else "THE TAKEAWAY") if index == 4 else f"PART 0{index - 1}"
+        is_howto = _is_howto_content(pillar, slide.get("headline", ""))
+        step_label = ("HOW TO TRY IT" if is_howto else "THE TAKEAWAY") if index == 4 else f"PART 0{index - 1}"
         step_font = font(18, True)
         sb = draw.textbbox((0, 0), step_label, font=step_font)
         sw = (sb[2] - sb[0]) + 34
@@ -2402,13 +2476,18 @@ def render_linkedin_poster(
     theme: dict[str, Any] | None = None,
     brand_logo: Image.Image | None = None,
     brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
+    portrait_stage: bool = False,
 ) -> None:
     """Render a full-bleed real-photo editorial magazine poster for LinkedIn."""
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
-    _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.34, dark_peak_alpha=250)
+    if portrait_stage and cover_image is not None:
+        _apply_portrait_stage_backdrop(image, cover_image, theme, stage_height=585, shift_x=-75)
+    else:
+        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.34, dark_peak_alpha=250)
+
     if brand_logo is not None:
         _paste_brand_logo_medallion(
             image, brand_logo, center=(WIDTH - 175, 195), diameter=220, badge_bg=brand_badge_bg
@@ -2534,6 +2613,7 @@ def render_carousel(
     theme: dict[str, Any] | None = None,
     brand_logo: Image.Image | None = None,
     brand_badge_bg: tuple[int, int, int] = (255, 255, 255),
+    portrait_stage: bool = False,
 ) -> list[str]:
     CAROUSEL_DIR.mkdir(parents=True, exist_ok=True)
     for stale in CAROUSEL_DIR.glob("slide_*.png"):
@@ -2552,6 +2632,7 @@ def render_carousel(
             theme=resolved_theme,
             brand_logo=brand_logo if index == 1 else None,
             brand_badge_bg=brand_badge_bg,
+            portrait_stage=portrait_stage,
         )
         paths.append(path.relative_to(ROOT).as_posix())
     return paths
@@ -2642,6 +2723,7 @@ def main() -> int:
         )
     )
     brand_logo = None if args.dry_run else fetch_brand_logo(brand_ctx)
+    portrait_stage = cover_image is not None and bool(brand_ctx["person"])
     image_paths = render_carousel(
         slides,
         topic.get("title", ""),
@@ -2650,6 +2732,7 @@ def main() -> int:
         theme=theme,
         brand_logo=brand_logo,
         brand_badge_bg=brand_ctx["badge_bg"],
+        portrait_stage=portrait_stage,
     )
     poster_path = CAROUSEL_DIR / "linkedin_poster.png"
     render_linkedin_poster(
@@ -2663,6 +2746,7 @@ def main() -> int:
         theme=theme,
         brand_logo=brand_logo,
         brand_badge_bg=brand_ctx["badge_bg"],
+        portrait_stage=portrait_stage,
     )
     poster_relative = poster_path.relative_to(ROOT).as_posix()
     linkedin_payload = {
