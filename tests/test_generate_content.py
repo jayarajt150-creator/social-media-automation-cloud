@@ -83,7 +83,10 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
         prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertEqual(len(prompt["content_preferences"]), 10)
+        self.assertEqual(len(prompt["content_preferences"]), 11)
+        self.assertTrue(prompt["content_preferences"][0].startswith("AI FRONTIER:"))
+        for keyword in ("Claude", "Anthropic", "Claude Skills", "OpenAI", "ChatGPT", "Gemini"):
+            self.assertIn(keyword, prompt["content_preferences"][0])
         self.assertTrue(any(p.startswith("TREND RADAR:") for p in prompt["content_preferences"]))
         self.assertTrue(any(p.startswith("TECH TIPS & TRICKS:") for p in prompt["content_preferences"]))
         self.assertTrue(any(p.startswith("AI TOOLBOX:") for p in prompt["content_preferences"]))
@@ -97,6 +100,7 @@ class ContentGeneratorTests(unittest.TestCase):
         )
         self.assertIn("image_search_query", prompt)
         self.assertIn("Today's fun spotlight categories", prompt)
+        self.assertIn("[TOP PRIORITY] AI FRONTIER:", prompt)
         self.assertIn("[HIGH PRIORITY] TREND RADAR:", prompt)
         self.assertIn("- Old Fact", prompt)
 
@@ -112,6 +116,7 @@ class ContentGeneratorTests(unittest.TestCase):
 
     def test_all_ten_category_badges_format_without_clipping(self):
         expected_badges = {
+            "AI FRONTIER",
             "TREND RADAR",
             "TECH TIPS & TRICKS",
             "AI TOOLBOX",
@@ -351,8 +356,20 @@ class ContentGeneratorTests(unittest.TestCase):
             self.assertNotIn("Document", call.args[0])
 
     def test_format_footer_tag_matches_category(self):
+        self.assertEqual(generator.format_footer_tag("AI FRONTIER", generator.NEWS_THEME), "AI POWER MOVE")
         self.assertEqual(generator.format_footer_tag("AI TOOLBOX", generator.NEWS_THEME), "AI POWER MOVE")
         self.assertEqual(generator.format_footer_tag("TECH TIPS & TRICKS", generator.NEWS_THEME), "TRY THIS TRICK")
+
+    def test_live_signals_prioritizes_claude_openai_gemini_first(self):
+        mixed = [
+            {"source": "Google Trends", "title": "Random viral snack recipe", "url": "https://example.com/1"},
+            {"source": "Hacker News", "title": "New Claude Skills workflow for teams", "url": "https://example.com/2"},
+            {"source": "The Verge", "title": "Smartphone camera upgrade", "url": "https://example.com/3"},
+            {"source": "OpenAI News", "title": "OpenAI updates ChatGPT memory and Gemini comparison", "url": "https://example.com/4"},
+        ]
+        sorted_signals = generator.prioritize_ai_signals(mixed)
+        self.assertIn("Claude Skills", sorted_signals[0]["title"])
+        self.assertIn("OpenAI", sorted_signals[1]["title"])
 
     def test_parse_rss_feed_items_parses_rss_and_filters_tragedies(self):
         xml = b"""<?xml version="1.0" encoding="UTF-8"?>

@@ -36,9 +36,10 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 PHOTO_USER_AGENT = "SocialMediaAutomation/2.0 (https://github.com/jayarajt150-creator/social-media-automation-cloud)"
 
 CONTENT_PREFERENCES = [
+    "AI FRONTIER: Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, and Gemini — new releases, Claude Skills workflows, hidden ChatGPT/Gemini features, prompt engineering tricks, and real power-user setups",
     "TREND RADAR: Trending Instagram Reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends",
     "TECH TIPS & TRICKS: Hidden Android/iPhone features, Windows shortcuts, WhatsApp tricks, Google hacks, Chrome secrets, and useful tech tips",
-    "AI TOOLBOX: Amazing AI tools, free websites, AI experiments, productivity hacks, and surprising AI capabilities",
+    "AI TOOLBOX: Amazing AI tools, Claude/ChatGPT/Gemini workflows, free websites, AI experiments, productivity hacks, and surprising AI capabilities",
     "VIRAL MEMES: Trending memes, relatable humour, internet jokes, funny situations, and viral reactions",
     "BRAIN GLITCHES: Psychological tricks, human behaviour, mind-blowing brain facts, and unexpected mental biases",
     "BRAND CHAOS: Crazy marketing campaigns, brand rivalries, advertising fails, and genius marketing stunts",
@@ -48,13 +49,17 @@ CONTENT_PREFERENCES = [
     "MARKETING PSYCHOLOGY: Consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets",
 ]
 
-HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:3]
+TOP_PRIORITY_PILLARS = CONTENT_PREFERENCES[:1]
+HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:4]
 
 PILLAR_BADGE_LABELS = {
+    "ai frontier: claude, anthropic, claude skills, openai, chatgpt, and gemini — new releases, claude skills workflows, hidden chatgpt/gemini features, prompt engineering tricks, and real power-user setups": "AI FRONTIER",
+    "ai frontier": "AI FRONTIER",
     "trend radar: trending instagram reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends": "TREND RADAR",
     "trend radar": "TREND RADAR",
     "tech tips & tricks: hidden android/iphone features, windows shortcuts, whatsapp tricks, google hacks, chrome secrets, and useful tech tips": "TECH TIPS & TRICKS",
     "tech tips & tricks": "TECH TIPS & TRICKS",
+    "ai toolbox: amazing ai tools, claude/chatgpt/gemini workflows, free websites, ai experiments, productivity hacks, and surprising ai capabilities": "AI TOOLBOX",
     "ai toolbox: amazing ai tools, free websites, ai experiments, productivity hacks, and surprising ai capabilities": "AI TOOLBOX",
     "ai toolbox": "AI TOOLBOX",
     "viral memes: trending memes, relatable humour, internet jokes, funny situations, and viral reactions": "VIRAL MEMES",
@@ -74,6 +79,7 @@ PILLAR_BADGE_LABELS = {
 }
 
 PILLAR_FOOTER_TAGS = {
+    "AI FRONTIER": "AI POWER MOVE",
     "TREND RADAR": "TRENDING NOW",
     "TECH TIPS & TRICKS": "TRY THIS TRICK",
     "AI TOOLBOX": "AI POWER MOVE",
@@ -87,6 +93,7 @@ PILLAR_FOOTER_TAGS = {
 }
 
 PILLAR_FALLBACK_QUERIES = {
+    "AI FRONTIER": "futuristic ai workspace neon dark",
     "TREND RADAR": "smartphone neon social media",
     "TECH TIPS & TRICKS": "smartphone laptop desk dark",
     "AI TOOLBOX": "futuristic technology neon desk",
@@ -100,12 +107,24 @@ PILLAR_FALLBACK_QUERIES = {
 }
 
 LIVE_RSS_FEEDS = (
+    ("OpenAI News", "https://openai.com/news/rss.xml"),
+    ("Google AI Blog", "https://blog.google/technology/ai/rss/"),
+    ("TechCrunch AI", "https://techcrunch.com/category/artificial-intelligence/feed/"),
     ("Google Trends IN", "https://trends.google.com/trending/rss?geo=IN"),
     ("Google Trends US", "https://trends.google.com/trending/rss?geo=US"),
     ("Product Hunt", "https://www.producthunt.com/feed"),
     ("TechCrunch", "https://techcrunch.com/feed/"),
     ("The Verge", "https://www.theverge.com/rss/index.xml"),
     ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
+)
+
+TOP_AI_KEYWORDS = (
+    "claude",
+    "anthropic",
+    "claude skill",
+    "openai",
+    "chatgpt",
+    "gemini",
 )
 
 BANNED_OVERDONE_TOPICS = (
@@ -143,7 +162,7 @@ BANNED_SLOP_PHRASES = (
     "feel like a hacker",
 )
 
-PRACTICAL_PILLARS = {"AI TOOLBOX", "TECH TIPS & TRICKS", "DIGITAL HACKS"}
+PRACTICAL_PILLARS = {"AI FRONTIER", "AI TOOLBOX", "TECH TIPS & TRICKS", "DIGITAL HACKS"}
 
 _OFF_BRAND_FEED_TERMS = (
     "killed",
@@ -330,24 +349,26 @@ def _normalize_pillar_key(value: str) -> str:
 
 
 def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: str | None = None) -> list[str]:
-    """Rotate suggested categories daily with 2x weight for high-priority pillars while avoiding repeats."""
+    """Rotate daily categories with 3x weight for top priority and 2x for high priority."""
     recent_norm = {
         _normalize_pillar_key(p)
         for p in (recent_pillars or [])
         if isinstance(p, str) and p.strip()
     }
-    fresh_high = [p for p in HIGH_PRIORITY_PILLARS if _normalize_pillar_key(p) not in recent_norm]
+    fresh_top = [p for p in TOP_PRIORITY_PILLARS if _normalize_pillar_key(p) not in recent_norm]
+    fresh_high = [
+        p for p in HIGH_PRIORITY_PILLARS
+        if p not in TOP_PRIORITY_PILLARS and _normalize_pillar_key(p) not in recent_norm
+    ]
     fresh_standard = [
         p for p in CONTENT_PREFERENCES
         if p not in HIGH_PRIORITY_PILLARS and _normalize_pillar_key(p) not in recent_norm
     ]
-    weighted_pool = fresh_high + fresh_high + fresh_standard
+    weighted_pool = (fresh_top * 3) + (fresh_high * 2) + fresh_standard
     if len({_normalize_pillar_key(p) for p in weighted_pool}) < 3:
-        weighted_pool = (
-            list(HIGH_PRIORITY_PILLARS)
-            + list(HIGH_PRIORITY_PILLARS)
-            + [p for p in CONTENT_PREFERENCES if p not in HIGH_PRIORITY_PILLARS]
-        )
+        other_high = [p for p in HIGH_PRIORITY_PILLARS if p not in TOP_PRIORITY_PILLARS]
+        standard = [p for p in CONTENT_PREFERENCES if p not in HIGH_PRIORITY_PILLARS]
+        weighted_pool = (list(TOP_PRIORITY_PILLARS) * 3) + (other_high * 2) + standard
     seed_day = (day_seed or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
     offset = int.from_bytes(hashlib.sha256(seed_day.encode("utf-8")).digest()[:4], "big") % len(weighted_pool)
     rotated = weighted_pool[offset:] + weighted_pool[:offset]
@@ -444,10 +465,20 @@ def fetch_hacker_news_signals(limit: int = 6) -> list[dict[str, str]]:
     return signals
 
 
-def fetch_live_trend_signals(max_items: int = 16) -> list[dict[str, str]]:
-    """Fetch fresh real-world trend, launch, and tech signals without extra API keys."""
+def prioritize_ai_signals(signals: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Stable-sort live signals so Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, and Gemini come first."""
+    def _is_top_ai(entry: dict[str, str]) -> int:
+        text = f"{entry.get('title', '')} {entry.get('source', '')}".casefold()
+        return 0 if any(kw in text for kw in TOP_AI_KEYWORDS) else 1
+
+    return sorted(signals, key=_is_top_ai)
+
+
+def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
+    """Fetch fresh real-world trend, launch, and AI signals without extra API keys."""
     collected: list[dict[str, str]] = []
     seen_titles: set[str] = set()
+    pool_limit = max(max_items + 6, 24)
 
     def _add(entry: dict[str, str]) -> None:
         norm = _normalize_topic_title(entry.get("title", ""))
@@ -458,12 +489,11 @@ def fetch_live_trend_signals(max_items: int = 16) -> list[dict[str, str]]:
 
     for entry in fetch_hacker_news_signals(limit=6):
         _add(entry)
-        if len(collected) >= max_items:
-            print(f"Fetched {len(collected)} live trend/tech signals.")
-            return collected
+        if len(collected) >= pool_limit:
+            break
 
     for source_name, feed_url in LIVE_RSS_FEEDS:
-        if len(collected) >= max_items:
+        if len(collected) >= pool_limit:
             break
         try:
             req = urllib.request.Request(
@@ -474,13 +504,14 @@ def fetch_live_trend_signals(max_items: int = 16) -> list[dict[str, str]]:
                 raw = resp.read(256 * 1024)
             for entry in parse_rss_feed_items(raw, source_name, limit=3):
                 _add(entry)
-                if len(collected) >= max_items:
+                if len(collected) >= pool_limit:
                     break
         except Exception:
             continue
 
-    print(f"Fetched {len(collected)} live trend/tech signals.")
-    return collected
+    prioritized = prioritize_ai_signals(collected)[:max_items]
+    print(f"Fetched {len(prioritized)} live trend/tech signals.")
+    return prioritized
 
 
 def build_topic_prompt(
@@ -496,29 +527,34 @@ def build_topic_prompt(
         "Zero stale 2020-2023 internet clichés, zero generic productivity platitudes, and zero forced stand-up comedy.",
         "NEVER pick any overdone cliché such as: NPC streaming ('ice cream so good'), iPhone Back Tap, Google NotebookLM, Great Emu War, Pepsi navy, WoW Corrupted Blood, Cows Have Best Friends, Ctrl+Shift+T, Google Gravity, or Do a Barrel Roll.",
         "Match the chosen category strictly:",
+        "- For AI FRONTIER (TOP PRIORITY): strongly favor practical, surprising, high-save stories, new features, or workflows involving Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, or Gemini (give concrete feature names, workflows, or exact steps).",
         "- For AI TOOLBOX, TECH TIPS & TRICKS, and DIGITAL HACKS: pick a specific, real, named tool, free website, or non-obvious OS/browser/app feature that readers can actually try today (NOT iPhone Back Tap or Ctrl+Shift+T).",
         "- For BRAIN GLITCHES, MARKETING PSYCHOLOGY, BRAND CHAOS, WEIRD FACTS, GAMING LORE, VIRAL MEMES: pick a specific, lesser-known mechanism, real brand move/study, or concrete story with real names and numbers.",
-        "High-priority categories (favor these most often):",
+        "Top-priority category (strongly favor Claude, Anthropic, OpenAI, ChatGPT, Gemini, and Claude Skills):",
     ]
+    for pref in TOP_PRIORITY_PILLARS:
+        lines.append(f"- [TOP PRIORITY] {pref}")
+    lines.append("High-priority categories (favor these next most often):")
     for pref in HIGH_PRIORITY_PILLARS:
-        lines.append(f"- [HIGH PRIORITY] {pref}")
+        if pref not in TOP_PRIORITY_PILLARS:
+            lines.append(f"- [HIGH PRIORITY] {pref}")
     lines.append("Additional categories:")
     for pref in CONTENT_PREFERENCES:
         if pref not in HIGH_PRIORITY_PILLARS:
             lines.append(f"- {pref}")
     lines.append(
-        "Today's fun spotlight categories (pick one of these for variety, leaning toward any HIGH PRIORITY spotlight): "
+        "Today's fun spotlight categories (pick one of these for variety, leaning toward TOP PRIORITY / HIGH PRIORITY): "
         + "; ".join(spotlight_pillars)
     )
     if live_signals:
-        lines.append("Live trending stories & launches from right now (for TREND RADAR, AI TOOLBOX, or matching spotlight pillars, strongly prefer a fresh item from this list and put its https:// URL in source_urls):")
-        for sig in live_signals[:16]:
+        lines.append("Live trending stories & launches from right now (strongly prefer fresh Claude/Anthropic/OpenAI/ChatGPT/Gemini items or matching spotlight items and put the https:// URL in source_urls):")
+        for sig in live_signals[:18]:
             lines.append(f"- [{sig.get('source', 'Live')}] {sig.get('title', '')} ({sig.get('url', '')})")
     if recent_pillars:
         lines.append("Avoid repeating these recently used categories: " + ", ".join(recent_pillars[-4:]))
     lines.extend([
         "Do not repeat any previously used title.",
-        "Set content_pillar to the exact category name you chose (e.g. 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
+        "Set content_pillar to the exact category name you chose (e.g. 'AI FRONTIER', 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
         "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
         "key_takeaways must be a list of 2 to 4 concrete, specific steps, facts, mechanisms, or twists with real names/numbers.",
         "hook must be a sharp, scroll-stopping opening line under 13 words with no fluff.",
@@ -641,7 +677,7 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
         "requirements": [
             "WRITE WITH SUBSTANCE AND SHARP SPECIFICITY! Never use cringe AI clichés or filler like 'fever dream', 'absolute caveman', 'peak laziness', 'simulation is broken', 'final boss', 'aliens fly', 'game-changer', 'buckle up', 'mind-blowing', 'welcome to the', 'thank me later', 'like a secret agent', or 'feel like a hacker'.",
             "CONCRETE SPECIFICITY RULE: NEVER write vague teasers like 'this free tool', 'a hidden website', or 'basic psychological loops'. ALWAYS name the exact tool, website URL, setting/menu path, brand, study, or concrete numbers right on Slides 2-4 AND in the LinkedIn body.",
-            "If the topic is in AI TOOLBOX, TECH TIPS & TRICKS, or DIGITAL HACKS: Slides 2-3 MUST give the exact tool/feature name plus exact step-by-step instructions (Settings path, shortcut, or workflow) so readers can try it in 15 seconds, and Slide 4 gives the smartest use case + save CTA.",
+            "If the topic is in AI FRONTIER, AI TOOLBOX, TECH TIPS & TRICKS, or DIGITAL HACKS: Slides 2-3 MUST give the exact tool/feature name (e.g. Claude, Claude Skills, ChatGPT, Gemini, etc.) plus exact step-by-step instructions (Settings path, shortcut, or workflow) so readers can try it in 15 seconds, and Slide 4 gives the smartest use case + save CTA.",
             "For story/trend/psychology/brand topics: Slide 1 = sharp curiosity hook, Slide 2 = concrete setup (exact names/numbers/what happened), Slide 3 = the non-obvious mechanism or twist most people miss, Slide 4 = crisp takeaway + genuine discussion prompt.",
             "LinkedIn hook: 6-11 sharp, scroll-stopping words with NO trailing period.",
             "LinkedIn body: 3 tight, concrete, easy-to-scan paragraphs separated by \\n\\n (total 300 to 620 characters) packed with real specifics (exact names, steps, or numbers).",
