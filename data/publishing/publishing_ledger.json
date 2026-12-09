@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T08:51:55.323062+00:00",
+  "updated_at": "2026-12-09T08:51:56.559655+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -578,6 +578,21 @@
           "finished_at": "2026-12-09T08:51:55.323006+00:00",
           "external_id": "urn:li:share:7536351912380706816",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536351912380706816/"
+        }
+      }
+    },
+    "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449": {
+      "content_fingerprint": "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449",
+      "source_topic": "The Rise of NPC Streaming on TikTok: Why People Are Paying Real Money for 'Ice Cream So Good'",
+      "platform": "instagram",
+      "generated_at": "2026-12-09T08:51:33.737886+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-09T08:51:56.559594+00:00",
+          "updated_at": "2026-12-09T08:51:56.559607+00:00",
+          "error": null
         }
       }
     }
