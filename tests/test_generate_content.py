@@ -88,7 +88,7 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertTrue(any(p.startswith("TECH TIPS & TRICKS:") for p in prompt["content_preferences"]))
         self.assertTrue(any(p.startswith("AI TOOLBOX:") for p in prompt["content_preferences"]))
         self.assertTrue(any(p.startswith("MARKETING PSYCHOLOGY:") for p in prompt["content_preferences"]))
-        self.assertIn("hilarious", prompt["voice"])
+        self.assertIn("sharp", prompt["voice"])
         self.assertIn("image_search_query", prompt["output_schema"]["instagram"])
 
     def test_topic_prompt_requests_funny_facts_and_image_search_query(self):
@@ -268,6 +268,139 @@ class ContentGeneratorTests(unittest.TestCase):
             img = generator.fetch_wikimedia_image("emu bird")
         self.assertIsNotNone(img)
         self.assertEqual(img.size, (1280, 900))
+
+    def test_fetch_unsplash_image_returns_photo(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        api_json = json.dumps({
+            "results": [{"urls": {"regular": "https://images.unsplash.com/photo-123"}}]
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1080, 1350))
+
+        with patch.dict(os.environ, {"UNSPLASH_ACCESS_KEY": "test-unsplash-key"}), \
+             patch("generate_content.urllib.request.urlopen", side_effect=[
+                 FakeResp(api_json, "application/json"),
+                 FakeResp(jpeg, "image/jpeg"),
+             ]):
+            img = generator.fetch_unsplash_image("podcast microphone")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, (1080, 1350))
+
+    def test_fetch_pixabay_image_returns_photo(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        api_json = json.dumps({
+            "hits": [{"largeImageURL": "https://cdn.pixabay.com/photo/123.jpg", "imageWidth": 1200, "imageHeight": 900}]
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1200, 900))
+
+        with patch.dict(os.environ, {"PIXABAY_API_KEY": "test-pixabay-key"}), \
+             patch("generate_content.urllib.request.urlopen", side_effect=[
+                 FakeResp(api_json, "application/json"),
+                 FakeResp(jpeg, "image/jpeg"),
+             ]):
+            img = generator.fetch_pixabay_image("podcast microphone")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, (1200, 900))
+
+    def test_fetch_cover_image_prefers_stock_and_never_sends_raw_title_to_wikipedia(self):
+        fake_img = Image.new("RGB", (900, 700), (20, 40, 80))
+        topic = {
+            "content_pillar": "AI TOOLBOX",
+            "title": "Turn Any Boring Document Into a Podcast",
+            "image_search_query": "podcast microphone headphones neon",
+        }
+        with patch.object(generator, "fetch_unsplash_image", return_value=None), \
+             patch.object(generator, "fetch_pixabay_image", return_value=None), \
+             patch.object(generator, "fetch_pexels_image", return_value=None), \
+             patch.object(generator, "fetch_openverse_image", return_value=fake_img) as mock_ov, \
+             patch.object(generator, "fetch_wikimedia_image", return_value=None), \
+             patch.object(generator, "fetch_wikipedia_image", return_value=None) as mock_wiki:
+            chosen = generator.fetch_cover_image(topic, search_query=topic["image_search_query"])
+        self.assertIs(chosen, fake_img)
+        mock_ov.assert_called_once_with("podcast microphone headphones neon")
+        mock_wiki.assert_not_called()
+
+        with patch.object(generator, "fetch_unsplash_image", return_value=None), \
+             patch.object(generator, "fetch_pixabay_image", return_value=None), \
+             patch.object(generator, "fetch_pexels_image", return_value=None), \
+             patch.object(generator, "fetch_openverse_image", return_value=None), \
+             patch.object(generator, "fetch_wikimedia_image", return_value=None), \
+             patch.object(generator, "fetch_wikipedia_image", return_value=None) as mock_wiki_fallback:
+            generator.fetch_cover_image(topic, search_query=topic["image_search_query"])
+        for call in mock_wiki_fallback.call_args_list:
+            self.assertNotIn("Boring", call.args[0])
+            self.assertNotIn("Document", call.args[0])
+
+    def test_format_footer_tag_matches_category(self):
+        self.assertEqual(generator.format_footer_tag("AI TOOLBOX", generator.NEWS_THEME), "AI POWER MOVE")
+        self.assertEqual(generator.format_footer_tag("TECH TIPS & TRICKS", generator.NEWS_THEME), "TRY THIS TRICK")
+
+    def test_parse_rss_feed_items_parses_rss_and_filters_tragedies(self):
+        xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+        <rss><channel>
+          <item>
+            <title>OpenAI launches fast local coding tool</title>
+            <link>https://example.com/ai-tool</link>
+          </item>
+          <item>
+            <title>Company quarterly earnings lawsuit update</title>
+            <link>https://example.com/boring-lawsuit</link>
+          </item>
+        </channel></rss>"""
+        items = generator.parse_rss_feed_items(xml, "TechFeed", limit=5)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["source"], "TechFeed")
+        self.assertEqual(items[0]["title"], "OpenAI launches fast local coding tool")
+        self.assertEqual(items[0]["url"], "https://example.com/ai-tool")
+
+    def test_topic_prompt_includes_live_signals_when_supplied(self):
+        prompt = generator.build_topic_prompt(
+            [],
+            live_signals=[{
+                "source": "Product Hunt",
+                "title": "Raycast Focus 2.0",
+                "url": "https://example.com/raycast",
+            }],
+        )
+        self.assertIn("Product Hunt", prompt)
+        self.assertIn("Raycast Focus 2.0", prompt)
+        self.assertIn("https://example.com/raycast", prompt)
+
+    def test_validate_topic_rejects_overdone_cliches(self):
+        for cliché in (
+            "The Rise of NPC Streaming on TikTok",
+            "The Secret iPhone Button Hidden on the Back of Your Phone",
+        ):
+            t = valid_topic()
+            t["title"] = cliché
+            with self.assertRaisesRegex(ValueError, "overdone"):
+                generator._validate_topic(t, set())
+
+    def test_validate_content_rejects_banned_slop_phrases(self):
+        for slop in ("Welcome to TikTok's latest fever dream.", "Stop doing this like an absolute caveman."):
+            c = self.valid_content()
+            c["linkedin"]["body"] = slop
+            with self.assertRaisesRegex(ValueError, "banned AI-slop phrase"):
+                generator.validate_content(c)
 
     def test_clean_display_headline_strips_trailing_period_only(self):
         self.assertEqual(generator._clean_display_headline("Bold headline."), "Bold headline")

@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -71,6 +72,93 @@ PILLAR_BADGE_LABELS = {
     "marketing psychology: consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets": "MARKETING PSYCHOLOGY",
     "marketing psychology": "MARKETING PSYCHOLOGY",
 }
+
+PILLAR_FOOTER_TAGS = {
+    "TREND RADAR": "TRENDING NOW",
+    "TECH TIPS & TRICKS": "TRY THIS TRICK",
+    "AI TOOLBOX": "AI POWER MOVE",
+    "VIRAL MEMES": "TOO RELATABLE",
+    "BRAIN GLITCHES": "MIND GLITCH",
+    "BRAND CHAOS": "BRAND CHAOS",
+    "WEIRD FACTS": "TRUE STORY",
+    "DIGITAL HACKS": "SMART SHORTCUT",
+    "GAMING LORE": "GAMING SECRET",
+    "MARKETING PSYCHOLOGY": "PSYCHOLOGY PLAY",
+}
+
+PILLAR_FALLBACK_QUERIES = {
+    "TREND RADAR": "smartphone neon social media",
+    "TECH TIPS & TRICKS": "smartphone laptop desk dark",
+    "AI TOOLBOX": "futuristic technology neon desk",
+    "VIRAL MEMES": "neon arcade funny retro",
+    "BRAIN GLITCHES": "abstract neon light brain",
+    "BRAND CHAOS": "neon billboard city night",
+    "WEIRD FACTS": "vintage museum curiosity",
+    "DIGITAL HACKS": "laptop workspace neon dark",
+    "GAMING LORE": "gaming controller neon dark",
+    "MARKETING PSYCHOLOGY": "neon store window night",
+}
+
+LIVE_RSS_FEEDS = (
+    ("Google Trends IN", "https://trends.google.com/trending/rss?geo=IN"),
+    ("Google Trends US", "https://trends.google.com/trending/rss?geo=US"),
+    ("Product Hunt", "https://www.producthunt.com/feed"),
+    ("TechCrunch", "https://techcrunch.com/feed/"),
+    ("The Verge", "https://www.theverge.com/rss/index.xml"),
+    ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
+)
+
+BANNED_OVERDONE_TOPICS = (
+    "npc streaming",
+    "ice cream so good",
+    "back tap",
+    "secret iphone button",
+    "great emu war",
+    "pepsi briefly owned",
+    "pepsi navy",
+    "corrupted blood",
+    "cows have best friends",
+    "notebooklm",
+    "ctrl shift t",
+    "google gravity",
+    "do a barrel roll",
+)
+
+BANNED_SLOP_PHRASES = (
+    "fever dream",
+    "absolute caveman",
+    "peak laziness",
+    "simulation is broken",
+    "final boss",
+    "aliens fly",
+    "game-changer",
+    "game changer",
+    "buckle up",
+    "welcome to the",
+    "i am completely here for it",
+    "thank me later",
+    "mind-blowing",
+    "mind blown",
+    "like a secret agent",
+    "feel like a hacker",
+)
+
+PRACTICAL_PILLARS = {"AI TOOLBOX", "TECH TIPS & TRICKS", "DIGITAL HACKS"}
+
+_OFF_BRAND_FEED_TERMS = (
+    "killed",
+    "murder",
+    "dead",
+    "war",
+    "election",
+    "earnings",
+    "quarterly",
+    "layoff",
+    "lawsuit",
+    "obituary",
+    "who is hiring",
+    "stock price",
+)
 
 EDITORIAL_THEMES = [
     {
@@ -275,15 +363,141 @@ def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: st
     return picks
 
 
+def parse_rss_feed_items(xml_bytes: bytes, source_name: str, limit: int = 5) -> list[dict[str, str]]:
+    """Parse RSS or Atom XML into clean live trend items, skipping off-brand/tragedy news."""
+    if not xml_bytes or limit <= 0:
+        return []
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return []
+
+    atom_ns = "{http://www.w3.org/2005/Atom}"
+    raw_items: list[tuple[str, str]] = []
+
+    for item in root.findall(".//item"):
+        title = (item.findtext("title") or "").strip()
+        link = (item.findtext("link") or "").strip()
+        if title and link.startswith("https://"):
+            raw_items.append((title, link))
+
+    if not raw_items:
+        for entry in root.findall(f".//{atom_ns}entry"):
+            title = (entry.findtext(f"{atom_ns}title") or "").strip()
+            link = ""
+            for link_el in entry.findall(f"{atom_ns}link"):
+                href = (link_el.attrib.get("href") or "").strip()
+                rel = (link_el.attrib.get("rel") or "alternate").strip()
+                if href.startswith("https://") and rel in ("alternate", ""):
+                    link = href
+                    break
+            if title and link:
+                raw_items.append((title, link))
+
+    results: list[dict[str, str]] = []
+    for title, url in raw_items:
+        clean_title = " ".join(title.split())
+        lower_title = clean_title.casefold()
+        if any(re.search(rf"(?<![a-z0-9]){re.escape(bad)}(?![a-z0-9])", lower_title) for bad in _OFF_BRAND_FEED_TERMS):
+            continue
+        results.append({"source": source_name, "title": clean_title, "url": url})
+        if len(results) >= limit:
+            break
+    return results
+
+
+def fetch_hacker_news_signals(limit: int = 6) -> list[dict[str, str]]:
+    """Fetch top current non-hiring, non-politics Hacker News links."""
+    signals: list[dict[str, str]] = []
+    try:
+        req = urllib.request.Request(
+            "https://hacker-news.firebaseio.com/v0/topstories.json",
+            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            story_ids = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(story_ids, list):
+            return []
+        for sid in story_ids[:15]:
+            if not isinstance(sid, int):
+                continue
+            item_req = urllib.request.Request(
+                f"https://hacker-news.firebaseio.com/v0/item/{sid}.json",
+                headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(item_req, timeout=4) as item_resp:
+                item = json.loads(item_resp.read().decode("utf-8"))
+            if not isinstance(item, dict):
+                continue
+            title = " ".join(str(item.get("title") or "").split())
+            url = str(item.get("url") or "").strip()
+            if not title or not url.startswith("https://"):
+                continue
+            lower = title.casefold()
+            if any(re.search(rf"(?<![a-z0-9]){re.escape(bad)}(?![a-z0-9])", lower) for bad in _OFF_BRAND_FEED_TERMS):
+                continue
+            signals.append({"source": "Hacker News", "title": title, "url": url})
+            if len(signals) >= limit:
+                break
+    except Exception:
+        return signals
+    return signals
+
+
+def fetch_live_trend_signals(max_items: int = 16) -> list[dict[str, str]]:
+    """Fetch fresh real-world trend, launch, and tech signals without extra API keys."""
+    collected: list[dict[str, str]] = []
+    seen_titles: set[str] = set()
+
+    def _add(entry: dict[str, str]) -> None:
+        norm = _normalize_topic_title(entry.get("title", ""))
+        if not norm or norm in seen_titles:
+            return
+        seen_titles.add(norm)
+        collected.append(entry)
+
+    for entry in fetch_hacker_news_signals(limit=6):
+        _add(entry)
+        if len(collected) >= max_items:
+            print(f"Fetched {len(collected)} live trend/tech signals.")
+            return collected
+
+    for source_name, feed_url in LIVE_RSS_FEEDS:
+        if len(collected) >= max_items:
+            break
+        try:
+            req = urllib.request.Request(
+                feed_url,
+                headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                raw = resp.read(256 * 1024)
+            for entry in parse_rss_feed_items(raw, source_name, limit=3):
+                _add(entry)
+                if len(collected) >= max_items:
+                    break
+        except Exception:
+            continue
+
+    print(f"Fetched {len(collected)} live trend/tech signals.")
+    return collected
+
+
 def build_topic_prompt(
     history_titles: list[str],
     recent_pillars: list[str] | None = None,
     retry_reason: str | None = None,
+    live_signals: list[dict[str, str]] | None = None,
 ) -> str:
     spotlight_pillars = pick_preferred_pillars(recent_pillars)
+    today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     lines = [
-        "Pick ONE genuinely entertaining, viral-worthy, funny, surprising, or insanely useful topic that makes people stop scrolling, laugh, or immediately save/share.",
-        "Skip boring corporate lectures and dry textbook fluff. Match the chosen category's vibe — whether it's a viral internet trend, hidden phone/Windows/WhatsApp/Chrome trick, mind-blowing free AI tool, hilarious meme/relatable moment, psychology/marketing hack, crazy brand stunt, weird fact, or gaming secret.",
+        f"Today's date is {today_str}. Pick ONE sharp, genuinely fascinating, high-save topic that smart people actually want to read, save, and send to a friend.",
+        "Zero stale 2020-2023 internet clichés, zero generic productivity platitudes, and zero forced stand-up comedy.",
+        "NEVER pick any overdone cliché such as: NPC streaming ('ice cream so good'), iPhone Back Tap, Google NotebookLM, Great Emu War, Pepsi navy, WoW Corrupted Blood, Cows Have Best Friends, Ctrl+Shift+T, Google Gravity, or Do a Barrel Roll.",
+        "Match the chosen category strictly:",
+        "- For AI TOOLBOX, TECH TIPS & TRICKS, and DIGITAL HACKS: pick a specific, real, named tool, free website, or non-obvious OS/browser/app feature that readers can actually try today (NOT iPhone Back Tap or Ctrl+Shift+T).",
+        "- For BRAIN GLITCHES, MARKETING PSYCHOLOGY, BRAND CHAOS, WEIRD FACTS, GAMING LORE, VIRAL MEMES: pick a specific, lesser-known mechanism, real brand move/study, or concrete story with real names and numbers.",
         "High-priority categories (favor these most often):",
     ]
     for pref in HIGH_PRIORITY_PILLARS:
@@ -296,14 +510,18 @@ def build_topic_prompt(
         "Today's fun spotlight categories (pick one of these for variety, leaning toward any HIGH PRIORITY spotlight): "
         + "; ".join(spotlight_pillars)
     )
+    if live_signals:
+        lines.append("Live trending stories & launches from right now (for TREND RADAR, AI TOOLBOX, or matching spotlight pillars, strongly prefer a fresh item from this list and put its https:// URL in source_urls):")
+        for sig in live_signals[:16]:
+            lines.append(f"- [{sig.get('source', 'Live')}] {sig.get('title', '')} ({sig.get('url', '')})")
     if recent_pillars:
         lines.append("Avoid repeating these recently used categories: " + ", ".join(recent_pillars[-4:]))
     lines.extend([
         "Do not repeat any previously used title.",
         "Set content_pillar to the exact category name you chose (e.g. 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
         "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, source_urls.",
-        "key_takeaways must be a list of 2 to 4 fun, surprising details, steps, or twists.",
-        "hook must be a punchy, funny, scroll-stopping opening line under 13 words.",
+        "key_takeaways must be a list of 2 to 4 concrete, specific steps, facts, mechanisms, or twists with real names/numbers.",
+        "hook must be a sharp, scroll-stopping opening line under 13 words with no fluff.",
         "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'smartphone screen dark', 'neon gaming controller', 'robot hand keyboard', 'shopping cart neon', 'vintage arcade neon'). Avoid event names, acronyms, or abstract words.",
         "source_urls must be a list of https:// URLs (or an empty list [] if none).",
     ])
@@ -343,6 +561,8 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
     normalized_title = _normalize_topic_title(title)
     if not normalized_title or normalized_title in used_titles:
         raise ValueError("Generated topic title repeats a previously used title.")
+    if any(banned in normalized_title for banned in BANNED_OVERDONE_TOPICS):
+        raise ValueError("Generated topic is an overdone cliché; pick a fresher, less-known topic.")
 
     for key in ("hook", "suggested_angle", "why_now", "content_pillar"):
         value = topic.get(key)
@@ -382,14 +602,20 @@ def select_topic(
     model: str,
     *,
     ledger: dict[str, Any] | None = None,
-    max_attempts: int = 2,
+    max_attempts: int = 3,
+    live_signals: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     used, recent_titles, recent_pillars = collect_used_topics(history, ledger)
     last_error: Exception | None = None
     retry_reason: str | None = None
 
     for attempt in range(1, max_attempts + 1):
-        prompt = build_topic_prompt(recent_titles, recent_pillars, retry_reason=retry_reason)
+        prompt = build_topic_prompt(
+            recent_titles,
+            recent_pillars,
+            retry_reason=retry_reason,
+            live_signals=live_signals,
+        )
         try:
             topic = _post_gemini(api_key, model, prompt, use_search_grounding=True)
             return _validate_topic(topic, used)
@@ -407,23 +633,24 @@ def select_topic(
 
 def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
     payload: dict[str, Any] = {
-        "task": "Turn this topic into a viral, super engaging, witty social media post and 4-slide Instagram carousel.",
+        "task": "Turn this topic into a sharp, genuinely interesting, high-save LinkedIn post and 4-slide Instagram carousel.",
         "source_topic": topic,
-        "audience": "curious people on Instagram and LinkedIn who love viral trends, clever tech & AI hacks, internet humor, psychology tricks, marketing secrets, and wild facts",
+        "audience": "curious, tech-savvy readers on Instagram and LinkedIn who save genuinely useful tools, clever tricks, real psychology insights, and fresh stories — and scroll past clickbait fluff",
         "content_preferences": CONTENT_PREFERENCES,
-        "voice": "hilarious, witty, punchy, playful, energetic, and effortlessly entertaining — like your sharpest, funniest friend dropping a mind-blowing trick or crazy story",
+        "voice": "smart, sharp, natural, crisp, and subtly witty — like a top tech/AI/psychology creator talking to a smart friend; zero cringe jokes, zero BuzzFeed filler, zero corporate jargon",
         "requirements": [
-            "BE GENUINELY FUNNY AND ENTERTAINING! Zero boring corporate jargon, zero dry textbook tone, zero LinkedIn hustle-bro lecturing.",
-            "Keep the energy playful, punchy, and sharp on EVERY slide — drop sarcastic asides, comedic exaggeration, and vivid punchlines while telling the real wild story.",
-            "LinkedIn hook: 6-11 bold, scroll-stopping words with NO trailing period (question marks or exclamation marks are great). Make people stop mid-scroll.",
-            "LinkedIn body: 3 short, funny, easy-to-scan paragraphs separated by \\n\\n (total 300 to 620 characters so it looks clean and airy on the poster). Tell the wild story with comedic timing.",
+            "WRITE WITH SUBSTANCE AND SHARP SPECIFICITY! Never use cringe AI clichés or filler like 'fever dream', 'absolute caveman', 'peak laziness', 'simulation is broken', 'final boss', 'aliens fly', 'game-changer', 'buckle up', 'mind-blowing', 'welcome to the', 'thank me later', 'like a secret agent', or 'feel like a hacker'.",
+            "CONCRETE SPECIFICITY RULE: NEVER write vague teasers like 'this free tool', 'a hidden website', or 'basic psychological loops'. ALWAYS name the exact tool, website URL, setting/menu path, brand, study, or concrete numbers right on Slides 2-4 AND in the LinkedIn body.",
+            "If the topic is in AI TOOLBOX, TECH TIPS & TRICKS, or DIGITAL HACKS: Slides 2-3 MUST give the exact tool/feature name plus exact step-by-step instructions (Settings path, shortcut, or workflow) so readers can try it in 15 seconds, and Slide 4 gives the smartest use case + save CTA.",
+            "For story/trend/psychology/brand topics: Slide 1 = sharp curiosity hook, Slide 2 = concrete setup (exact names/numbers/what happened), Slide 3 = the non-obvious mechanism or twist most people miss, Slide 4 = crisp takeaway + genuine discussion prompt.",
+            "LinkedIn hook: 6-11 sharp, scroll-stopping words with NO trailing period.",
+            "LinkedIn body: 3 tight, concrete, easy-to-scan paragraphs separated by \\n\\n (total 300 to 620 characters) packed with real specifics (exact names, steps, or numbers).",
             "LinkedIn highlight: 2-4 exact consecutive words from linkedin.hook to highlight in the accent color.",
-            "LinkedIn cta: a fun, playful question that actually makes people want to reply in the comments. Include 3-5 fun relevant hashtags.",
-            "Instagram caption: lead with a hilarious 1-line hook, add a quick witty comment on the fact, and end with a fun tag-a-friend or comment prompt. Include 3-5 hashtags.",
-            "Instagram carousel must have exactly 4 slides telling the story with killer comedic pacing: Slide 1 = jaw-dropping cover hook, Slide 2 = how this madness actually happened, Slide 3 = the wildest/funniest twist, Slide 4 = hilarious punchline + fun comment CTA.",
+            "LinkedIn cta: a sharp, natural question readers actually reply to. Include 3-5 relevant hashtags.",
+            "Instagram caption: punchy 1-line hook + 1 concrete takeaway or tool name + natural save/comment prompt. Include 3-5 hashtags.",
             "Slide 1 headline: 6-10 punchy ALL-CAPS words with NO trailing period, plus 'highlight' (2-4 exact consecutive words from that headline) and a short 1-sentence 'body' for alt-text.",
-            "Slides 2-4: super punchy headline (3-6 words, NO trailing period), 'highlight' (1-3 exact words from headline), and a crisp, funny 20-35 word body.",
-            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject to photograph (e.g. 'emu bird australia', 'navy submarine ocean', 'ancient egypt pyramid night', 'retro arcade games'). Never use acronyms or event titles alone.",
+            "Slides 2-4: crisp headline (3-6 words, NO trailing period), 'highlight' (1-3 exact words from headline), and a concrete, clear 20-35 word body (zero vague filler).",
+            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject to photograph (e.g. 'smartphone screen dark', 'neon gaming controller', 'podcast microphone neon'). Never use acronyms or event titles alone.",
             "Include 'cover_image_prompt' under instagram: a vivid cinematic editorial photo prompt representing the story with no text or watermarks.",
             "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, image_search_query, cover_image_prompt, slides.",
         ],
@@ -604,7 +831,7 @@ def _post_gemini_once(
         + urllib.parse.quote(model, safe="")
         + ":generateContent"
     )
-    gen_config: dict[str, Any] = {"temperature": 0.9, "maxOutputTokens": 5000}
+    gen_config: dict[str, Any] = {"temperature": 0.78, "maxOutputTokens": 5000}
     body: dict[str, Any] = {
         "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
         "generationConfig": gen_config,
@@ -697,7 +924,7 @@ def request_gemini(
     model: str,
     topic: dict[str, Any],
     *,
-    max_attempts: int = 2,
+    max_attempts: int = 3,
 ) -> dict[str, Any]:
     last_error: Exception | None = None
     retry_reason: str | None = None
@@ -779,6 +1006,20 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
         val = instagram.get(optional_key)
         if isinstance(val, str) and val.strip():
             instagram_payload[optional_key] = val.strip()
+
+    combined_copy = " ".join([
+        normalized_linkedin["hook"],
+        normalized_linkedin["body"],
+        normalized_linkedin["cta"],
+        instagram_payload["caption"],
+        *(f"{s['headline']} {s['body']}" for s in normalized_slides),
+    ]).casefold()
+    for phrase in BANNED_SLOP_PHRASES:
+        if re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", combined_copy):
+            raise ValueError(
+                f"Generated copy contains banned AI-slop phrase '{phrase}'. Rewrite naturally with concrete specifics."
+            )
+
     return {"linkedin": normalized_linkedin, "instagram": instagram_payload}
 
 
@@ -820,6 +1061,75 @@ def _clean_photo_query(query: str) -> str:
     stop = {"the", "and", "for", "with", "that", "this", "from", "about", "into", "your", "how", "why", "once"}
     filtered = [w for w in words if len(w) > 2 and w.lower() not in stop]
     return " ".join((filtered or words)[:4])
+
+
+def fetch_unsplash_image(query: str) -> Image.Image | None:
+    """Fetch a studio-grade portrait photograph from Unsplash when UNSPLASH_ACCESS_KEY is configured."""
+    api_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
+    if not api_key or not query:
+        return None
+    params = urllib.parse.urlencode({
+        "query": query,
+        "per_page": 8,
+        "orientation": "portrait",
+        "content_filter": "high",
+    })
+    url = f"https://api.unsplash.com/search/photos?{params}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Client-ID {api_key}",
+                "Accept-Version": "v1",
+                "User-Agent": PHOTO_USER_AGENT,
+            },
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for photo in payload.get("results") or []:
+            urls = photo.get("urls") if isinstance(photo, dict) else None
+            src = (urls or {}).get("regular") or (urls or {}).get("full")
+            img = _download_photo_url(src)
+            if img is not None:
+                print(f"Fetched real background photo from Unsplash for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Unsplash photo search skipped ({type(exc).__name__}).")
+    return None
+
+
+def fetch_pixabay_image(query: str) -> Image.Image | None:
+    """Fetch a high-resolution photograph from Pixabay when PIXABAY_API_KEY is configured."""
+    api_key = os.getenv("PIXABAY_API_KEY", "").strip()
+    if not api_key or not query:
+        return None
+    params = urllib.parse.urlencode({
+        "key": api_key,
+        "q": query,
+        "image_type": "photo",
+        "safesearch": "true",
+        "per_page": 8,
+    })
+    url = f"https://pixabay.com/api/?{params}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": PHOTO_USER_AGENT})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for hit in payload.get("hits") or []:
+            if not isinstance(hit, dict):
+                continue
+            w = int(hit.get("imageWidth") or hit.get("webformatWidth") or 0)
+            h = int(hit.get("imageHeight") or hit.get("webformatHeight") or 0)
+            if (w and w < 650) or (h and h < 450):
+                continue
+            src = hit.get("largeImageURL") or hit.get("webformatURL")
+            img = _download_photo_url(src)
+            if img is not None:
+                print(f"Fetched real background photo from Pixabay for query: {query!r}")
+                return img
+    except Exception as exc:
+        print(f"Pixabay photo search skipped ({type(exc).__name__}).")
+    return None
 
 
 def fetch_pexels_image(query: str) -> Image.Image | None:
@@ -873,7 +1183,12 @@ def fetch_wikipedia_image(query: str) -> Image.Image | None:
         pages.sort(key=lambda item: int(item.get("index", 999)))
         query_tokens = {
             w.lower() for w in re.findall(r"[A-Za-z0-9]+", query)
-            if len(w) > 2 and w.lower() not in {"the", "and", "two", "cute", "funny", "weird", "huge", "giant", "real"}
+            if len(w) > 2
+            and w.lower() not in {
+                "the", "and", "for", "two", "cute", "funny", "weird", "huge",
+                "giant", "real", "boring", "crazy", "wild", "secret", "hidden",
+                "best", "free", "new", "top", "turn", "any", "into", "using",
+            }
         }
         for page in pages:
             page_title = str(page.get("title") or "").lower()
@@ -1101,50 +1416,54 @@ def fetch_cover_image(
     for raw in (
         search_query,
         topic.get("image_search_query", "") if isinstance(topic, dict) else "",
-        topic.get("title", "") if isinstance(topic, dict) else "",
-        topic.get("content_pillar", "") if isinstance(topic, dict) else "",
     ):
         cleaned = _clean_photo_query(str(raw or ""))
         if cleaned and cleaned not in queries:
             queries.append(cleaned)
+        words = cleaned.split()
+        if len(words) >= 3:
+            core = " ".join(words[:2])
+            if core and core not in queries:
+                queries.append(core)
+
+    pillar = topic.get("content_pillar", "") if isinstance(topic, dict) else ""
+    pillar_badge = format_category_badge(str(pillar or ""), fallback="")
+    pillar_fallback = PILLAR_FALLBACK_QUERIES.get(pillar_badge, "dramatic night city neon")
     if not queries:
-        queries.append("dramatic night city neon")
+        queries.append(pillar_fallback)
 
-    # 1. Try Pexels (if API key configured)
+    # 1-5: Try dedicated real-photo engines using image_search_query first (never raw topic title)
+    for fetcher in (
+        fetch_unsplash_image,
+        fetch_pixabay_image,
+        fetch_pexels_image,
+        fetch_openverse_image,
+        fetch_wikimedia_image,
+    ):
+        for q in queries[:2]:
+            img = fetcher(q)
+            if img is not None:
+                return img
+
+    # 6. Fallback to Wikipedia PageImages on search_query only (never raw topic title sentences)
     for q in queries[:2]:
-        img = fetch_pexels_image(q)
-        if img is not None:
-            return img
-
-    # 2. Try Wikipedia PageImages (most accurate iconic real photos for facts/history/science/pop culture)
-    for q in queries[:3]:
         img = fetch_wikipedia_image(q)
         if img is not None:
             return img
 
-    # 3. Try relevance-scored Openverse (free real CC photography, no key required)
-    for q in queries[:3]:
-        img = fetch_openverse_image(q)
-        if img is not None:
-            return img
-
-    # 4. Try Wikimedia Commons (free real editorial photography, no key required)
-    for q in queries[:3]:
-        img = fetch_wikimedia_image(q)
-        if img is not None:
-            return img
-
-    # 4. Optional Gemini image model if explicitly configured
+    # 7. Optional Gemini image model if explicitly configured
     if api_key and image_prompt:
         img = generate_cover_image_gemini(api_key, image_prompt)
         if img is not None:
             return img
 
-    # 5. Broad fallback real photo query so posters almost always have real photography
-    for fallback_query in ("cinema dramatic lighting", "neon street night", "vintage museum architecture"):
-        img = fetch_openverse_image(fallback_query)
-        if img is not None:
-            return img
+    # 8. Category-matched visual fallback query across stock/Openverse sources
+    fallback_queries = [pillar_fallback, "neon studio lighting", "dramatic night city"]
+    for fq in fallback_queries:
+        for fetcher in (fetch_unsplash_image, fetch_pixabay_image, fetch_pexels_image, fetch_openverse_image):
+            img = fetcher(fq)
+            if img is not None:
+                return img
 
     print("Cover photo unavailable; falling back to dark editorial backdrop.")
     return None
@@ -1499,6 +1818,14 @@ def format_category_badge(pillar: str, fallback: str = "FUN FACT", max_chars: in
     return " ".join(kept) if kept else upper[:max_chars]
 
 
+def format_footer_tag(pillar: str, theme: dict[str, Any]) -> str:
+    """Return a category-aware poster footer tag, falling back to the theme's tag."""
+    badge = format_category_badge(pillar, fallback="")
+    if badge and badge in PILLAR_FOOTER_TAGS:
+        return PILLAR_FOOTER_TAGS[badge]
+    return theme.get("footer_tag", "WAIT, REALLY?")
+
+
 def _brand_text() -> str:
     value = os.getenv("POSTER_BRAND_TEXT", "").strip() or "JAYARAJ T"
     return "" if value.lower() == "none" else value
@@ -1521,7 +1848,6 @@ def render_slide(
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
-    category_text = format_category_badge(pillar, fallback="WILD FACT")
 
     if index == 1:
         _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.38, dark_peak_alpha=246)
@@ -1530,28 +1856,6 @@ def render_slide(
         # Optional designer hairline inner frame on cinematic_frame layout
         if layout == "cinematic_frame":
             draw.rounded_rectangle((32, 32, WIDTH - 32, HEIGHT - 32), radius=24, outline=theme["accent"], width=2)
-
-        pill_font = font(18, True)
-        # Top-right counter badge
-        counter_text = "01 / 04"
-        cb_top = draw.textbbox((0, 0), counter_text, font=pill_font)
-        cw = (cb_top[2] - cb_top[0]) + 32
-        _paste_glass_card(
-            image,
-            (WIDTH - 64 - cw, 56, WIDTH - 64, 98),
-            radius=14,
-            fill_rgba=(10, 12, 16, 175),
-            outline_rgba=(255, 255, 255, 55),
-            outline_width=1,
-        )
-        draw = ImageDraw.Draw(image)
-        draw.text((WIDTH - 64 - cw + 16, 67), counter_text, font=pill_font, fill="#FFFFFF")
-
-        # Top-left solid accent editorial tag
-        pb = draw.textbbox((0, 0), category_text, font=pill_font)
-        pw = (pb[2] - pb[0]) + 36
-        draw.rounded_rectangle((64, 56, 64 + pw, 98), radius=10, fill=theme["accent"])
-        draw.text((82, 67), category_text, font=pill_font, fill=theme["accent_text"])
 
         headline_text = _clean_display_headline(slide["headline"])
         highlight_text = slide.get("highlight")
@@ -1610,8 +1914,9 @@ def render_slide(
             )
 
         # Bottom swipe pill
+        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
         cue_font = font(20, True)
-        cue_text = "SWIPE FOR THE FULL STORY →"
+        cue_text = "SWIPE FOR THE STEPS →" if is_practical else "SWIPE FOR THE FULL STORY →"
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = (cb[2] - cb[0]) + 48
         pill_x = (WIDTH - cue_w) // 2
@@ -1628,15 +1933,8 @@ def render_slide(
     else:
         # Slides 2-4: Real photo softly blurred in background + frosted dark glass card
         _apply_blurred_photo_backdrop(image, cover_image, theme)
-        draw = ImageDraw.Draw(image)
 
-        meta_font = font(18, True)
-        draw.text((92, 86), category_text, font=meta_font, fill=theme["muted"])
-        counter_text = f"0{index} / 04"
-        cb_top = draw.textbbox((0, 0), counter_text, font=meta_font)
-        draw.text((WIDTH - 92 - (cb_top[2] - cb_top[0]), 86), counter_text, font=meta_font, fill=theme["accent"])
-
-        card_top, card_bottom = 148, 1244
+        card_top, card_bottom = 108, 1244
         _paste_glass_card(
             image,
             (84, card_top, WIDTH - 84, card_bottom),
@@ -1650,19 +1948,45 @@ def render_slide(
         # Crisp accent top strip on card
         draw.rounded_rectangle((140, card_top, 310, card_top + 6), radius=3, fill=theme["accent"])
 
-        step_label = "THE PUNCHLINE" if index == 4 else f"PART 0{index - 1}"
+        is_practical = format_category_badge(pillar, fallback="") in PRACTICAL_PILLARS
+        step_label = ("HOW TO TRY IT" if is_practical else "THE TAKEAWAY") if index == 4 else f"PART 0{index - 1}"
         step_font = font(18, True)
         sb = draw.textbbox((0, 0), step_label, font=step_font)
         sw = (sb[2] - sb[0]) + 34
-        draw.rounded_rectangle((140, 214, 140 + sw, 256), radius=10, fill=theme["accent"])
-        draw.text((157, 225), step_label, font=step_font, fill=theme["accent_text"])
 
         headline_font = font(60, bold=True, condensed=True)
+        head_lines = wrap_by_pixels(draw, _clean_display_headline(slide["headline"]).upper(), headline_font, 800)[:4]
+        head_bbox = headline_font.getbbox("AG")
+        head_block_h = len(head_lines) * ((head_bbox[3] - head_bbox[1]) + 14)
+
+        footer_line_y = 1120
+        body_limit_y = footer_line_y - 36
+        body_font = font(42)
+        body_line_gap = 22
+        body_para_gap = 18
+        body_height = 0
+        # Reserve fixed badge (42) + gap (46) + headline + gap (24) + bar (6) + gap (42) = 160 + head_block_h
+        max_body_area = max(140, (body_limit_y - (card_top + 48)) - (160 + head_block_h))
+        for size, lg, pg in ((42, 22, 20), (38, 20, 18), (34, 18, 16), (30, 16, 14)):
+            candidate_font = font(size)
+            paragraphs = wrap_paragraphs(draw, slide["body"], candidate_font, 800)
+            height_needed = measure_paragraphs_height(paragraphs, candidate_font, lg, pg)
+            body_font, body_line_gap, body_para_gap, body_height = candidate_font, lg, pg, height_needed
+            if height_needed <= max_body_area:
+                break
+
+        total_block_h = 42 + 46 + head_block_h + 24 + 6 + 42 + body_height
+        available_block_h = max(0, (body_limit_y - (card_top + 48)))
+        start_y = card_top + 48 + max(0, (available_block_h - total_block_h) // 2)
+
+        draw.rounded_rectangle((140, start_y, 140 + sw, start_y + 42), radius=10, fill=theme["accent"])
+        draw.text((157, start_y + 11), step_label, font=step_font, fill=theme["accent_text"])
+
         y = draw_highlighted_headline(
             draw,
             slide["headline"],
             slide.get("highlight"),
-            y_start=302,
+            y_start=start_y + 88,
             max_width=800,
             selected_font=headline_font,
             normal_fill=theme["title"],
@@ -1678,19 +2002,6 @@ def render_slide(
         draw.rounded_rectangle((140, bar_y, 240, bar_y + 6), radius=3, fill=theme["accent"])
 
         body_top = bar_y + 42
-        footer_line_y = 1120
-        body_limit_y = footer_line_y - 36
-        body_font = font(42)
-        body_line_gap = 22
-        body_para_gap = 18
-        for size, lg, pg in ((42, 22, 20), (38, 20, 18), (34, 18, 16), (30, 16, 14)):
-            candidate_font = font(size)
-            paragraphs = wrap_paragraphs(draw, slide["body"], candidate_font, 800)
-            height_needed = measure_paragraphs_height(paragraphs, candidate_font, lg, pg)
-            body_font, body_line_gap, body_para_gap = candidate_font, lg, pg
-            if body_top + height_needed <= body_limit_y:
-                break
-
         draw_wrapped(
             draw,
             slide["body"],
@@ -1707,16 +2018,6 @@ def render_slide(
         footer_cue = "SAVE & SEND TO A FRIEND" if index == 4 else "SWIPE FOR MORE →"
         footer_font = font(20, True)
         draw.text((140, footer_line_y + 36), footer_cue, font=footer_font, fill=theme["accent"])
-
-        short_brand = _short_brand_text()
-        if short_brand:
-            bb = draw.textbbox((0, 0), short_brand, font=footer_font)
-            draw.text(
-                (WIDTH - 140 - (bb[2] - bb[0]), footer_line_y + 36),
-                short_brand,
-                font=footer_font,
-                fill=theme["muted"],
-            )
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
@@ -1736,7 +2037,6 @@ def render_linkedin_poster(
     theme = theme or get_theme(topic_title)
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
-    category_text = format_category_badge(pillar, fallback="WILD FACT")
 
     _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.30, dark_peak_alpha=245)
     draw = ImageDraw.Draw(image)
@@ -1745,11 +2045,6 @@ def render_linkedin_poster(
         draw.rounded_rectangle((28, 28, WIDTH - 28, HEIGHT - 28), radius=24, outline=theme["accent"], width=2)
 
     pill_font = font(18, True)
-    pb = draw.textbbox((0, 0), category_text, font=pill_font)
-    pw = (pb[2] - pb[0]) + 36
-    draw.rounded_rectangle((68, 56, 68 + pw, 98), radius=10, fill=theme["accent"])
-    draw.text((86, 67), category_text, font=pill_font, fill=theme["accent_text"])
-
     date_tag = datetime.now(timezone.utc).strftime("%b %Y").upper()
     db = draw.textbbox((0, 0), date_tag, font=pill_font)
     dw = (db[2] - db[0]) + 32
@@ -1869,7 +2164,7 @@ def render_linkedin_poster(
 
     footer_y = card_bottom + 28
     footer_font = font(20, True)
-    draw.text((68, footer_y), theme.get("footer_tag", "WAIT, REALLY?"), font=footer_font, fill=theme["accent"])
+    draw.text((68, footer_y), format_footer_tag(pillar, theme), font=footer_font, fill=theme["accent"])
 
     brand_text = _brand_text()
     if brand_text:
@@ -1972,7 +2267,8 @@ def main() -> int:
         model = os.getenv("GEMINI_MODEL", "").strip()
         if not api_key or not model:
             raise ValueError("Missing GitHub Secrets: GEMINI_API_KEY and/or GEMINI_MODEL.")
-        topic = select_topic(history, api_key, model, ledger=ledger)
+        live_signals = fetch_live_trend_signals()
+        topic = select_topic(history, api_key, model, ledger=ledger, live_signals=live_signals)
         content = request_gemini(api_key, model, topic)
         model_used = model
 
