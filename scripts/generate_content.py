@@ -2080,21 +2080,6 @@ def render_linkedin_poster(
     if layout == "cinematic_frame":
         draw.rounded_rectangle((28, 28, WIDTH - 28, HEIGHT - 28), radius=24, outline=theme["accent"], width=2)
 
-    pill_font = font(18, True)
-    date_tag = datetime.now(timezone.utc).strftime("%b %Y").upper()
-    db = draw.textbbox((0, 0), date_tag, font=pill_font)
-    dw = (db[2] - db[0]) + 32
-    _paste_glass_card(
-        image,
-        (WIDTH - 68 - dw, 56, WIDTH - 68, 98),
-        radius=12,
-        fill_rgba=(10, 12, 16, 175),
-        outline_rgba=(255, 255, 255, 55),
-        outline_width=1,
-    )
-    draw = ImageDraw.Draw(image)
-    draw.text((WIDTH - 68 - dw + 16, 67), date_tag, font=pill_font, fill="#FFFFFF")
-
     # Auto-size ALL-CAPS editorial headline
     headline_text = _clean_display_headline(headline)
     word_count = len(headline_text.split())
@@ -2135,7 +2120,7 @@ def render_linkedin_poster(
         card_top = bar_y + 24
 
     # Translucent dark glass story card over the real photo
-    card_bottom = 1220
+    card_bottom = 1260
     _paste_glass_card(
         image,
         (68, card_top, WIDTH - 68, card_bottom),
@@ -2197,15 +2182,6 @@ def render_linkedin_poster(
         end_on_sentence=True,
         max_y=inner_bottom,
     )
-
-    footer_y = card_bottom + 28
-    footer_font = font(20, True)
-    draw.text((68, footer_y), format_footer_tag(pillar, theme), font=footer_font, fill=theme["accent"])
-
-    brand_text = _brand_text()
-    if brand_text:
-        bb = draw.textbbox((0, 0), brand_text, font=footer_font)
-        draw.text((WIDTH - 68 - (bb[2] - bb[0]), footer_y), brand_text, font=footer_font, fill=theme["muted"])
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)

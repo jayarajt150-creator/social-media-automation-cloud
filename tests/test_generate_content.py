@@ -575,7 +575,7 @@ class ContentGeneratorTests(unittest.TestCase):
         def _body_pixels_below_card(img):
             body_fill = (241, 245, 249)  # NEWS_THEME["body"] #F1F5F9
             found = 0
-            for y in range(1222, 1244):
+            for y in range(1262, 1284):
                 for x in range(90, 990):
                     if img.getpixel((x, y)) == body_fill:
                         found += 1
@@ -595,8 +595,6 @@ class ContentGeneratorTests(unittest.TestCase):
             )
             with Image.open(output) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
-                footer_band = image.crop((68, 1245, 500, 1280))
-                self.assertTrue(any(p == (16, 232, 147) for p in _pixel_data(footer_band)))
 
 
 if __name__ == "__main__":
