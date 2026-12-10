@@ -674,6 +674,67 @@ class ContentGeneratorTests(unittest.TestCase):
                     self.assertLess(lower_b, 140)
                     self.assertGreater(lower_b, 45)
 
+    def test_validate_topic_rejects_duplicate_source_url_and_rephrased_title(self):
+        used_titles = {
+            generator._normalize_topic_title("OpenAI Just Deployed Real-Time Safety Interventions")
+        }
+        used_urls = generator.collect_used_urls(
+            [{"source_urls": ["https://openai.com/index/real-time-safety/"]}]
+        )
+
+        rephrased = valid_topic()
+        rephrased["title"] = "OpenAI Deploys Real-Time Safety Interventions"
+        rephrased["source_urls"] = ["https://example.com/fresh-link"]
+        with self.assertRaisesRegex(ValueError, "closely duplicates"):
+            generator._validate_topic(rephrased, used_titles, used_urls=used_urls)
+
+        same_url = valid_topic()
+        same_url["source_urls"] = ["https://openai.com/index/real-time-safety?utm_source=rss"]
+        with self.assertRaisesRegex(ValueError, "URL"):
+            generator._validate_topic(same_url, used_titles, used_urls=used_urls)
+
+    def test_filter_fresh_live_signals_drops_used_urls_and_similar_titles(self):
+        used_titles = {
+            generator._normalize_topic_title("OpenAI Just Deployed Real-Time Safety Interventions")
+        }
+        used_urls = {generator._normalize_url("https://openai.com/index/safety-post")}
+        signals = [
+            {
+                "source": "OpenAI News",
+                "title": "Brand new safety post headline",
+                "url": "https://openai.com/index/safety-post/?utm_source=feed",
+            },
+            {
+                "source": "TechFeed",
+                "title": "OpenAI Deploys Real-Time Safety Interventions",
+                "url": "https://example.com/different-url",
+            },
+            {
+                "source": "Anthropic",
+                "title": "Claude Skills adds reusable workspace templates",
+                "url": "https://anthropic.com/news/claude-skills",
+            },
+        ]
+        fresh = generator.filter_fresh_live_signals(signals, used_titles, used_urls)
+        self.assertEqual(len(fresh), 1)
+        self.assertIn("Claude Skills", fresh[0]["title"])
+
+    def test_parse_rss_feed_items_filters_violent_and_threat_policy_stories(self):
+        xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+        <rss><channel>
+          <item>
+            <title>OpenAI teaches ChatGPT to intervene during violent threats</title>
+            <link>https://openai.com/index/violent-threats</link>
+          </item>
+          <item>
+            <title>Anthropic releases new Claude Skills workflow</title>
+            <link>https://anthropic.com/news/claude-skills</link>
+          </item>
+        </channel></rss>"""
+        items = generator.parse_rss_feed_items(xml, "TechFeed", limit=5)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["title"], "Anthropic releases new Claude Skills workflow")
+
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
             body_fill = (241, 245, 249)  # NEWS_THEME["body"] #F1F5F9

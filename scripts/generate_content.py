@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -308,6 +309,18 @@ _OFF_BRAND_FEED_TERMS = (
     "obituary",
     "who is hiring",
     "stock price",
+    "violent",
+    "violence",
+    "threat",
+    "threats",
+    "self-harm",
+    "suicide",
+    "abuse",
+    "child safety",
+    "extremism",
+    "harassment",
+    "safety intervention",
+    "safety interventions",
 )
 
 EDITORIAL_THEMES = [
@@ -475,6 +488,91 @@ def collect_used_topics(
     return used, recent_titles[-50:], recent_pillars[-6:]
 
 
+_TITLE_STOP_WORDS = frozenset({
+    "the", "and", "for", "with", "that", "this", "from", "into", "your",
+    "just", "how", "why", "what", "are", "was", "were", "has", "have",
+    "about", "new", "now", "can", "all", "you", "its", "not", "out",
+})
+
+
+def _normalize_url(value: Any) -> str:
+    raw = str(value or "").strip()
+    if not raw.startswith(("http://", "https://")):
+        return ""
+    parsed = urllib.parse.urlsplit(raw)
+    netloc = parsed.netloc.lower()
+    path = parsed.path.rstrip("/")
+    return f"{netloc}{path}" if netloc else ""
+
+
+def collect_used_urls(history: list[dict], ledger: dict[str, Any] | None = None) -> set[str]:
+    """Collect normalized article URLs already covered in topic history or publishing ledger."""
+    urls: set[str] = set()
+
+    def _add_urls(container: Any) -> None:
+        if not isinstance(container, list):
+            return
+        for raw_url in container:
+            norm = _normalize_url(raw_url)
+            if norm:
+                urls.add(norm)
+
+    for item in history:
+        if isinstance(item, dict):
+            _add_urls(item.get("source_urls"))
+
+    if isinstance(ledger, dict) and isinstance(ledger.get("items"), dict):
+        for item in ledger["items"].values():
+            if isinstance(item, dict):
+                _add_urls(item.get("source_urls"))
+
+    return urls
+
+
+def _title_keywords(norm_title: str) -> set[str]:
+    return {
+        word
+        for word in norm_title.split()
+        if len(word) >= 3 and word not in _TITLE_STOP_WORDS
+    }
+
+
+def _is_near_duplicate_title(candidate_norm: str, used_titles: set[str]) -> bool:
+    if not candidate_norm:
+        return True
+    if candidate_norm in used_titles:
+        return True
+    cand_kw = _title_keywords(candidate_norm)
+    if len(cand_kw) < 3:
+        return False
+    for used_norm in used_titles:
+        used_kw = _title_keywords(used_norm)
+        if len(used_kw) < 3:
+            continue
+        overlap = len(cand_kw & used_kw) / min(len(cand_kw), len(used_kw))
+        if overlap >= 0.65:
+            return True
+    return False
+
+
+def filter_fresh_live_signals(
+    signals: list[dict[str, str]],
+    used_titles: set[str],
+    used_urls: set[str],
+) -> list[dict[str, str]]:
+    """Drop live signals whose URL or topic was already covered."""
+    fresh: list[dict[str, str]] = []
+    for sig in signals:
+        norm_url = _normalize_url(sig.get("url"))
+        norm_title = _normalize_topic_title(sig.get("title"))
+        if norm_url and norm_url in used_urls:
+            continue
+        if norm_title and _is_near_duplicate_title(norm_title, used_titles):
+            continue
+        fresh.append(sig)
+    return fresh
+
+
 def _normalize_pillar_key(value: str) -> str:
     return value.split(":", 1)[0].strip().casefold()
 
@@ -500,8 +598,12 @@ def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: st
         other_high = [p for p in HIGH_PRIORITY_PILLARS if p not in TOP_PRIORITY_PILLARS]
         standard = [p for p in CONTENT_PREFERENCES if p not in HIGH_PRIORITY_PILLARS]
         weighted_pool = (list(TOP_PRIORITY_PILLARS) * 3) + (other_high * 2) + standard
-    seed_day = (day_seed or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
-    offset = int.from_bytes(hashlib.sha256(seed_day.encode("utf-8")).digest()[:4], "big") % len(weighted_pool)
+    if day_seed is not None:
+        seed_key = day_seed.strip()
+    else:
+        run_salt = os.getenv("GITHUB_RUN_ID") or os.urandom(4).hex()
+        seed_key = f"{datetime.now(timezone.utc).strftime('%Y-%m-%d')}|{run_salt}"
+    offset = int.from_bytes(hashlib.sha256(seed_key.encode("utf-8")).digest()[:4], "big") % len(weighted_pool)
     rotated = weighted_pool[offset:] + weighted_pool[:offset]
     picks: list[str] = []
     seen: set[str] = set()
@@ -596,13 +698,23 @@ def fetch_hacker_news_signals(limit: int = 6) -> list[dict[str, str]]:
     return signals
 
 
-def prioritize_ai_signals(signals: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Stable-sort live signals so Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, and Gemini come first."""
-    def _is_top_ai(entry: dict[str, str]) -> int:
+def prioritize_ai_signals(
+    signals: list[dict[str, str]],
+    *,
+    shuffle_tiers: bool = False,
+) -> list[dict[str, str]]:
+    """Put Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, and Gemini signals first."""
+    def _is_top_ai(entry: dict[str, str]) -> bool:
         text = f"{entry.get('title', '')} {entry.get('source', '')}".casefold()
-        return 0 if any(kw in text for kw in TOP_AI_KEYWORDS) else 1
+        return any(kw in text for kw in TOP_AI_KEYWORDS)
 
-    return sorted(signals, key=_is_top_ai)
+    ai_items = [entry for entry in signals if _is_top_ai(entry)]
+    other_items = [entry for entry in signals if not _is_top_ai(entry)]
+    if shuffle_tiers:
+        rng = random.SystemRandom()
+        rng.shuffle(ai_items)
+        rng.shuffle(other_items)
+    return ai_items + other_items
 
 
 def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
@@ -640,7 +752,7 @@ def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
         except Exception:
             continue
 
-    prioritized = prioritize_ai_signals(collected)[:max_items]
+    prioritized = prioritize_ai_signals(collected, shuffle_tiers=True)[:max_items]
     print(f"Fetched {len(prioritized)} live trend/tech signals.")
     return prioritized
 
@@ -708,7 +820,11 @@ def build_topic_prompt(
     return "\n".join(lines)
 
 
-def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
+def _validate_topic(
+    topic: Any,
+    used_titles: set[str],
+    used_urls: set[str] | None = None,
+) -> dict[str, Any]:
     if not isinstance(topic, dict):
         raise ValueError("Generated topic must be a JSON object.")
 
@@ -729,8 +845,8 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
     if not isinstance(title, str) or not title.strip():
         raise ValueError("Generated topic title must be a non-empty string.")
     normalized_title = _normalize_topic_title(title)
-    if not normalized_title or normalized_title in used_titles:
-        raise ValueError("Generated topic title repeats a previously used title.")
+    if _is_near_duplicate_title(normalized_title, used_titles):
+        raise ValueError("Generated topic title repeats or closely duplicates a previously used title.")
     if any(banned in normalized_title for banned in BANNED_OVERDONE_TOPICS):
         raise ValueError("Generated topic is an overdone cliché; pick a fresher, less-known topic.")
 
@@ -756,6 +872,8 @@ def _validate_topic(topic: Any, used_titles: set[str]) -> dict[str, Any]:
         raise ValueError("Generated topic source_urls must be a list.")
     if any(not isinstance(item, str) or not item.startswith("https://") for item in source_urls):
         raise ValueError("Generated topic source_urls must contain only https:// URLs.")
+    if used_urls and any(_normalize_url(u) in used_urls for u in source_urls):
+        raise ValueError("Generated topic source_urls repeats a previously covered article URL.")
 
     return topic
 
@@ -779,6 +897,12 @@ def select_topic(
     live_signals: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     used, recent_titles, recent_pillars = collect_used_topics(history, ledger)
+    used_urls = collect_used_urls(history, ledger)
+    fresh_signals = (
+        filter_fresh_live_signals(live_signals, used, used_urls)
+        if live_signals
+        else live_signals
+    )
     last_error: Exception | None = None
     retry_reason: str | None = None
 
@@ -787,11 +911,11 @@ def select_topic(
             recent_titles,
             recent_pillars,
             retry_reason=retry_reason,
-            live_signals=live_signals,
+            live_signals=fresh_signals,
         )
         try:
             topic = _post_gemini(api_key, model, prompt, use_search_grounding=True)
-            return _validate_topic(topic, used)
+            return _validate_topic(topic, used, used_urls=used_urls)
         except ValueError as exc:
             last_error = exc
             retry_reason = str(exc)
@@ -2766,6 +2890,7 @@ def main() -> int:
             "content_pillar": topic.get("content_pillar", ""),
             "theme": theme["name"],
             "status": "generated_not_published",
+            "source_urls": topic.get("source_urls", []),
         })
         save_json(CONTENT_HISTORY_FILE, history[-300:])
 
