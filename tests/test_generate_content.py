@@ -638,6 +638,40 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertEqual(result, expected)
         self.assertEqual(mocked.call_count, 2)
 
+    def test_slide_one_cover_photo_fills_entire_slide_without_black_margins(self):
+        photo = Image.new("RGB", (900, 1200), (90, 150, 220))
+        slide = {
+            "headline": "OpenAI updates real-time controls",
+            "highlight": "real-time controls",
+            "body": "Faster moderation checks.",
+        }
+        cinematic_theme = next(
+            (t for t in generator.EDITORIAL_THEMES if t.get("layout") == "cinematic_frame"),
+            generator.NEWS_THEME,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for idx, (portrait_stage, theme) in enumerate(
+                ((True, generator.NEWS_THEME), (False, cinematic_theme))
+            ):
+                cover_path = Path(directory) / f"slide1_{idx}.png"
+                generator.render_slide(
+                    slide,
+                    1,
+                    "OpenAI Controls",
+                    cover_path,
+                    pillar="AI FRONTIER",
+                    cover_image=photo,
+                    theme=theme,
+                    portrait_stage=portrait_stage,
+                )
+                with Image.open(cover_path) as cov:
+                    self.assertEqual(cov.size, (1080, 1350))
+                    # Edges and upper half must carry the full-bleed reference photo with zero black bars or top vignette.
+                    for point in ((20, 260), (1060, 460), (540, 60), (20, 560)):
+                        self.assertGreater(cov.getpixel(point)[2], 170, f"Pixel at {point} was unexpectedly dark")
+                    # Lower headline zone stays darkened for readable contrast.
+                    self.assertLess(cov.getpixel((540, 1260))[2], 90)
+
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):
             body_fill = (241, 245, 249)  # NEWS_THEME["body"] #F1F5F9

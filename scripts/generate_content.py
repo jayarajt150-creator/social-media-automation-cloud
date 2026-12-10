@@ -1928,7 +1928,12 @@ def draw_highlighted_headline(
     return y
 
 
-def _fit_cover_image(image: Image.Image, target_w: int, target_h: int) -> Image.Image:
+def _fit_cover_image(
+    image: Image.Image,
+    target_w: int,
+    target_h: int,
+    top_bias: float = 0.14,
+) -> Image.Image:
     """Center-crop and resize image to fill (target_w, target_h) without distortion or cropping heads."""
     src_w, src_h = image.size
     scale = max(target_w / src_w, target_h / src_h)
@@ -1936,7 +1941,7 @@ def _fit_cover_image(image: Image.Image, target_w: int, target_h: int) -> Image.
     new_h = max(target_h, int(round(src_h * scale)))
     resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (new_w - target_w) // 2
-    top = max(0, int((new_h - target_h) * 0.14))
+    top = max(0, min(new_h - target_h, int((new_h - target_h) * top_bias)))
     return resized.crop((left, top, left + target_w, top + target_h))
 
 
@@ -2003,9 +2008,9 @@ def _draw_editorial_divider(canvas: Image.Image, y: int) -> None:
 
 def _grade_editorial_photo(photo: Image.Image) -> Image.Image:
     """Apply subtle studio magazine color grading (rich contrast + crisp saturation)."""
-    graded = ImageEnhance.Contrast(photo).enhance(1.12)
-    graded = ImageEnhance.Color(graded).enhance(1.08)
-    graded = ImageEnhance.Brightness(graded).enhance(0.92)
+    graded = ImageEnhance.Contrast(photo).enhance(1.08)
+    graded = ImageEnhance.Color(graded).enhance(1.06)
+    graded = ImageEnhance.Brightness(graded).enhance(0.98)
     return graded
 
 
@@ -2014,56 +2019,21 @@ def _apply_portrait_stage_backdrop(
     portrait_image: Image.Image,
     theme: dict[str, Any],
     *,
-    stage_height: int,
-    shift_x: int = -70,
+    stage_height: int = HEIGHT,
+    shift_x: int = 0,
 ) -> None:
-    """Frame a person portrait cleanly in the upper stage above the divider with feathered dark edges."""
-    bg_rgb = theme["bg_rgb"]
-    base = Image.new("RGBA", (WIDTH, HEIGHT), bg_rgb + (255,))
-    # Subtle studio radial backlight behind subject
-    glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    gdraw = ImageDraw.Draw(glow)
-    gdraw.ellipse(
-        (WIDTH // 2 - 420 + shift_x, 20, WIDTH // 2 + 420 + shift_x, stage_height + 60),
-        fill=(48, 52, 62, 110),
+    """Frame a person portrait full-bleed across the entire slide with head-safe crop and bottom scrim."""
+    _ = (stage_height, shift_x)
+    _apply_fullbleed_photo_backdrop(
+        canvas,
+        portrait_image,
+        theme,
+        dark_start_ratio=0.52,
+        scrim_solid_ratio=0.96,
+        dark_peak_alpha=225,
+        top_bias=0.08,
+        top_vignette=False,
     )
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=95))
-    base = Image.alpha_composite(base, glow)
-
-    # Scale portrait height to fit comfortably inside 0..stage_height without zoom-cropping head/shoulders
-    src_w, src_h = portrait_image.size
-    target_h = stage_height
-    scale = target_h / float(max(1, src_h))
-    scaled_w = max(1, int(round(src_w * scale)))
-    scaled = _grade_editorial_photo(portrait_image).resize((scaled_w, target_h), Image.Resampling.LANCZOS)
-    if scaled_w > WIDTH:
-        left_crop = (scaled_w - WIDTH) // 2
-        scaled = scaled.crop((left_crop, 0, left_crop + WIDTH, target_h))
-        scaled_w = WIDTH
-
-    paste_x = max(0, min(WIDTH - scaled_w, (WIDTH - scaled_w) // 2 + shift_x))
-    # Build smooth RGBA alpha mask feathering bottom, left, and right edges into studio dark
-    mask = Image.new("L", (scaled_w, target_h), 255)
-    mpx = mask.load()
-    side_fade = min(130, scaled_w // 5)
-    bottom_fade = min(190, target_h // 3)
-    for yy in range(target_h):
-        v_alpha = 255
-        if yy >= target_h - bottom_fade:
-            t = (target_h - yy) / float(max(1, bottom_fade))
-            v_alpha = int(255 * (t ** 1.3))
-        for xx in range(scaled_w):
-            h_alpha = 255
-            if xx < side_fade and paste_x > 0:
-                h_alpha = min(h_alpha, int(255 * (xx / float(side_fade))))
-            if xx >= scaled_w - side_fade and (paste_x + scaled_w) < WIDTH:
-                h_alpha = min(h_alpha, int(255 * ((scaled_w - 1 - xx) / float(side_fade))))
-            mpx[xx, yy] = (v_alpha * h_alpha) // 255
-
-    subject_rgba = scaled.convert("RGBA")
-    subject_rgba.putalpha(mask)
-    base.alpha_composite(subject_rgba, (paste_x, 0))
-    canvas.paste(base.convert("RGB"), (0, 0))
 
 
 def _is_howto_content(pillar: str, headline: str) -> bool:
@@ -2082,13 +2052,18 @@ def _apply_fullbleed_photo_backdrop(
     cover_image: Image.Image | None,
     theme: dict[str, Any],
     *,
-    dark_start_ratio: float = 0.36,
-    dark_peak_alpha: int = 248,
+    dark_start_ratio: float = 0.52,
+    scrim_solid_ratio: float = 0.96,
+    dark_peak_alpha: int = 225,
+    top_bias: float = 0.14,
+    top_vignette: bool = False,
 ) -> None:
-    """Render a full-bleed real photograph with studio color grading and cinematic gradient scrim."""
+    """Render a full-bleed real photograph with studio color grading and subtle lower headline scrim."""
     bg_rgb = theme["bg_rgb"]
     if cover_image is not None:
-        fitted = _grade_editorial_photo(_fit_cover_image(cover_image, WIDTH, HEIGHT))
+        fitted = _grade_editorial_photo(
+            _fit_cover_image(cover_image, WIDTH, HEIGHT, top_bias=top_bias)
+        )
         base = fitted.convert("RGBA")
     else:
         # Clean dark moody fallback when offline (--dry-run)
@@ -2100,24 +2075,24 @@ def _apply_fullbleed_photo_backdrop(
         glow = glow.filter(ImageFilter.GaussianBlur(radius=140))
         base = Image.alpha_composite(base, glow)
 
-    # Top subtle vignette (for legible category badges) + cinematic lower scrim (for magazine headline)
     scrim = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     sdraw = ImageDraw.Draw(scrim)
 
-    top_vignette_h = 240
-    for y in range(top_vignette_h):
-        t = 1.0 - (y / float(top_vignette_h))
-        alpha = int(175 * (t ** 1.4))
-        sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
+    if top_vignette:
+        top_vignette_h = 240
+        for y in range(top_vignette_h):
+            t = 1.0 - (y / float(top_vignette_h))
+            alpha = int(175 * (t ** 1.4))
+            sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
 
     scrim_start = int(HEIGHT * dark_start_ratio)
-    scrim_solid = int(HEIGHT * 0.80)
+    scrim_solid = max(scrim_start + 1, int(HEIGHT * scrim_solid_ratio))
     for y in range(scrim_start, HEIGHT):
         if y >= scrim_solid:
             alpha = dark_peak_alpha
         else:
             t = (y - scrim_start) / float(scrim_solid - scrim_start)
-            alpha = int(dark_peak_alpha * (t ** 1.45))
+            alpha = int(dark_peak_alpha * (t ** 1.6))
         sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
 
     blended = Image.alpha_composite(base, scrim)
@@ -2318,11 +2293,16 @@ def render_slide(
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
     if index == 1:
-        if portrait_stage and cover_image is not None:
-            shift_x = 85 if layout == "bold_split" else -85
-            _apply_portrait_stage_backdrop(image, cover_image, theme, stage_height=820, shift_x=shift_x)
-        else:
-            _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.44, dark_peak_alpha=255)
+        _apply_fullbleed_photo_backdrop(
+            image,
+            cover_image,
+            theme,
+            dark_start_ratio=0.52,
+            scrim_solid_ratio=0.96,
+            dark_peak_alpha=225,
+            top_bias=0.08 if portrait_stage else 0.14,
+            top_vignette=False,
+        )
 
         if brand_logo is not None:
             medallion_center = (205, 235) if layout == "bold_split" else (WIDTH - 200, 235)
@@ -2332,10 +2312,6 @@ def render_slide(
 
         _draw_editorial_divider(image, y=804)
         draw = ImageDraw.Draw(image)
-
-        # Optional designer hairline inner frame on cinematic_frame layout
-        if layout == "cinematic_frame":
-            draw.rounded_rectangle((32, 32, WIDTH - 32, HEIGHT - 32), radius=24, outline=theme["accent"], width=2)
 
         headline_text = _clean_display_headline(slide["headline"])
         highlight_text = slide.get("highlight")
@@ -2483,10 +2459,16 @@ def render_linkedin_poster(
     layout = theme.get("layout", "magazine_hero")
     image = Image.new("RGB", (WIDTH, HEIGHT), theme["bg"])
 
-    if portrait_stage and cover_image is not None:
-        _apply_portrait_stage_backdrop(image, cover_image, theme, stage_height=585, shift_x=-75)
-    else:
-        _apply_fullbleed_photo_backdrop(image, cover_image, theme, dark_start_ratio=0.34, dark_peak_alpha=250)
+    _apply_fullbleed_photo_backdrop(
+        image,
+        cover_image,
+        theme,
+        dark_start_ratio=0.42,
+        scrim_solid_ratio=0.92,
+        dark_peak_alpha=225,
+        top_bias=0.08 if portrait_stage else 0.14,
+        top_vignette=False,
+    )
 
     if brand_logo is not None:
         _paste_brand_logo_medallion(
@@ -2494,9 +2476,6 @@ def render_linkedin_poster(
         )
     _draw_editorial_divider(image, y=566)
     draw = ImageDraw.Draw(image)
-
-    if layout == "cinematic_frame":
-        draw.rounded_rectangle((28, 28, WIDTH - 28, HEIGHT - 28), radius=24, outline=theme["accent"], width=2)
 
     # Auto-size ALL-CAPS editorial headline
     headline_text = _clean_display_headline(headline)
