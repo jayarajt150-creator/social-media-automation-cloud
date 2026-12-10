@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T11:31:24.999537+00:00",
+  "updated_at": "2026-12-10T11:31:42.804470+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -624,11 +624,14 @@
       "generated_at": "2026-12-10T11:31:00.581599+00:00",
       "platforms": {
         "instagram": {
-          "status": "in_progress",
+          "status": "submitted",
           "attempts": 1,
           "started_at": "2026-12-10T11:31:24.999472+00:00",
-          "updated_at": "2026-12-10T11:31:24.999485+00:00",
-          "error": null
+          "updated_at": "2026-12-10T11:31:42.804427+00:00",
+          "error": null,
+          "finished_at": "2026-12-10T11:31:42.804413+00:00",
+          "external_id": "18054718085820361",
+          "permalink": null
         }
       }
     }
