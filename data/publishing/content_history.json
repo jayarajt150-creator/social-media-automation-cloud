@@ -64,5 +64,15 @@
     "content_pillar": "TREND RADAR",
     "theme": "electric_sky",
     "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-10T09:27:31.531859+00:00",
+    "topic_title": "Google Just Dropped Nano Banana 3 Into Search: Here Is How Image Generation is Changing",
+    "content_pillar": "AI FRONTIER",
+    "theme": "lime_spark",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/"
+    ]
   }
 ]
