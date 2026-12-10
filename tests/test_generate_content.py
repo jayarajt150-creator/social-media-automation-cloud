@@ -669,8 +669,10 @@ class ContentGeneratorTests(unittest.TestCase):
                     # Edges and upper half must carry the full-bleed reference photo with zero black bars or top vignette.
                     for point in ((20, 260), (1060, 460), (540, 60), (20, 560)):
                         self.assertGreater(cov.getpixel(point)[2], 170, f"Pixel at {point} was unexpectedly dark")
-                    # Lower headline zone stays darkened for readable contrast.
-                    self.assertLess(cov.getpixel((540, 1260))[2], 90)
+                    # Lower headline zone stays gently darkened yet still translucent (not solid black).
+                    lower_b = cov.getpixel((540, 1260))[2]
+                    self.assertLess(lower_b, 140)
+                    self.assertGreater(lower_b, 45)
 
     def test_poster_body_fits_card(self):
         def _body_pixels_below_card(img):

@@ -2028,9 +2028,9 @@ def _apply_portrait_stage_backdrop(
         canvas,
         portrait_image,
         theme,
-        dark_start_ratio=0.52,
-        scrim_solid_ratio=0.96,
-        dark_peak_alpha=225,
+        dark_start_ratio=0.50,
+        scrim_solid_ratio=1.0,
+        dark_peak_alpha=195,
         top_bias=0.08,
         top_vignette=False,
     )
@@ -2052,9 +2052,9 @@ def _apply_fullbleed_photo_backdrop(
     cover_image: Image.Image | None,
     theme: dict[str, Any],
     *,
-    dark_start_ratio: float = 0.52,
-    scrim_solid_ratio: float = 0.96,
-    dark_peak_alpha: int = 225,
+    dark_start_ratio: float = 0.50,
+    scrim_solid_ratio: float = 1.0,
+    dark_peak_alpha: int = 195,
     top_bias: float = 0.14,
     top_vignette: bool = False,
 ) -> None:
@@ -2092,7 +2092,7 @@ def _apply_fullbleed_photo_backdrop(
             alpha = dark_peak_alpha
         else:
             t = (y - scrim_start) / float(scrim_solid - scrim_start)
-            alpha = int(dark_peak_alpha * (t ** 1.6))
+            alpha = int(dark_peak_alpha * (t ** 1.35))
         sdraw.line((0, y, WIDTH, y), fill=bg_rgb + (alpha,))
 
     blended = Image.alpha_composite(base, scrim)
@@ -2297,9 +2297,9 @@ def render_slide(
             image,
             cover_image,
             theme,
-            dark_start_ratio=0.52,
-            scrim_solid_ratio=0.96,
-            dark_peak_alpha=225,
+            dark_start_ratio=0.50,
+            scrim_solid_ratio=1.0,
+            dark_peak_alpha=195,
             top_bias=0.08 if portrait_stage else 0.14,
             top_vignette=False,
         )
@@ -2463,9 +2463,9 @@ def render_linkedin_poster(
         image,
         cover_image,
         theme,
-        dark_start_ratio=0.42,
-        scrim_solid_ratio=0.92,
-        dark_peak_alpha=225,
+        dark_start_ratio=0.48,
+        scrim_solid_ratio=1.0,
+        dark_peak_alpha=190,
         top_bias=0.08 if portrait_stage else 0.14,
         top_vignette=False,
     )
