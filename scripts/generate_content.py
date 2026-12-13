@@ -49,6 +49,7 @@ CONTENT_PREFERENCES = [
 ]
 
 MEME_PILLAR = "AI MEMES"
+MEME_PREFERENCE = CONTENT_PREFERENCES[-1]
 
 TOP_PRIORITY_PILLARS = CONTENT_PREFERENCES[:1]
 HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:4]
@@ -476,6 +477,16 @@ def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: st
             picks.append(pillar)
         if len(picks) == 3:
             break
+    meme_key = _normalize_pillar_key(MEME_PILLAR)
+    meme_in_recent_runs = any(
+        _normalize_pillar_key(p) == meme_key for p in (recent_pillars or [])[-3:] if isinstance(p, str)
+    )
+    if not meme_in_recent_runs:
+        # Guarantee a meme slot about once every three runs, so the category is actually used.
+        picks = [p for p in picks if _normalize_pillar_key(p) != meme_key]
+        if len(picks) >= 3:
+            picks = picks[:2]
+        picks.append(MEME_PREFERENCE)
     return picks
 
 
@@ -622,6 +633,11 @@ def build_topic_prompt(
         "Today's spotlight categories (pick one of these for variety, leaning toward TOP PRIORITY / HIGH PRIORITY): "
         + "; ".join(spotlight_pillars)
     )
+    if any(_normalize_pillar_key(p) == _normalize_pillar_key(MEME_PILLAR) for p in spotlight_pillars):
+        lines.append(
+            "AI MEMES is in today's spotlight: choose AI MEMES for this run. A verified news item may seed the joke, "
+            "but the copy must be a meme, not a news summary."
+        )
     if live_signals:
         lines.append("Fresh AI and tech headlines from the last few days (prefer one of these if it is verified and on-niche, and put its https:// URL in source_urls):")
         for sig in live_signals[:18]:
@@ -771,7 +787,11 @@ def select_topic(
 
 def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
     payload: dict[str, Any] = {
-        "task": "Turn this verified AI and tech news story into a sharp, factual LinkedIn post and a 4-slide Instagram news carousel.",
+        "task": (
+            "Turn this topic into a text-based tech meme: a LinkedIn post and a 4-slide Instagram meme carousel built on the MEME RULES. Keep every factual reference accurate to the source."
+            if str(topic.get("content_pillar", "")).strip().upper() == MEME_PILLAR
+            else "Turn this verified AI and tech news story into a sharp, factual LinkedIn post and a 4-slide Instagram news carousel."
+        ),
         "source_topic": topic,
         "audience": "readers who follow AI and tech business news and want a clear, accurate account of what happened and why it matters",
         "content_preferences": CONTENT_PREFERENCES,
