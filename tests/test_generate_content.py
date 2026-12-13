@@ -33,17 +33,17 @@ def _fake_jpeg_bytes(size=(900, 700), color=(40, 120, 190)) -> bytes:
 
 def valid_topic():
     return {
-        "content_pillar": "WEIRD FACTS",
-        "title": "Australia literally lost a war against emus in 1932",
-        "why_now": "Proof that big birds with zero fear beat military machine guns.",
+        "content_pillar": "AI NEWS",
+        "title": "Nvidia shareholders ask board to revisit its CEO decision",
+        "why_now": "Major investors have written to the board about the company's leadership.",
         "key_takeaways": [
-            "Soldiers brought machine guns to stop 20,000 emus eating crops.",
-            "The emus split into tiny guerrilla squads and outran the trucks.",
+            "Two named investors sent a letter to the board asking it to reconsider.",
+            "The letter was reported by a named financial outlet.",
         ],
-        "suggested_angle": "Tell the Great Emu War like an absurd sports highlight reel.",
-        "hook": "In 1932, Australia sent soldiers with machine guns to fight birds—and lost",
-        "image_search_query": "emu bird australia outback",
-        "source_urls": [],
+        "suggested_angle": "Explain the decision, the letter, and what the board has confirmed.",
+        "hook": "Nvidia's investors want the board to revisit its CEO decision",
+        "image_search_query": "data center servers dark",
+        "source_urls": ["https://example.com/news/nvidia-shareholder-letter"],
     }
 
 
@@ -58,7 +58,7 @@ class ContentGeneratorTests(unittest.TestCase):
                 "hashtags": ["FunFacts", "#WeirdHistory"],
             },
             "instagram": {
-                "caption": "Yes, the Great Emu War actually happened.",
+                "caption": "Nvidia's investors are asking the board to reconsider. Source: Reuters",
                 "hashtags": ["FunFacts"],
                 "image_search_query": "emu bird australia",
                 "slides": [
@@ -83,62 +83,61 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
         prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertEqual(len(prompt["content_preferences"]), 11)
-        self.assertTrue(prompt["content_preferences"][0].startswith("AI FRONTIER:"))
-        for keyword in ("Claude", "Anthropic", "Claude Skills", "OpenAI", "ChatGPT", "Gemini"):
+        self.assertEqual(len(prompt["content_preferences"]), 6)
+        self.assertTrue(prompt["content_preferences"][0].startswith("AI NEWS:"))
+        for keyword in ("NVIDIA", "Anthropic", "OpenAI", "Gemini"):
             self.assertIn(keyword, prompt["content_preferences"][0])
-        self.assertTrue(any(p.startswith("TREND RADAR:") for p in prompt["content_preferences"]))
-        self.assertTrue(any(p.startswith("TECH TIPS & TRICKS:") for p in prompt["content_preferences"]))
-        self.assertTrue(any(p.startswith("AI TOOLBOX:") for p in prompt["content_preferences"]))
-        self.assertTrue(any(p.startswith("MARKETING PSYCHOLOGY:") for p in prompt["content_preferences"]))
-        self.assertIn("sharp", prompt["voice"])
+        for prefix in ("AI RELEASES:", "CHIPS & COMPUTE:", "BOARDROOM WATCH:", "AI HOW-TO:", "AI BY THE NUMBERS:"):
+            self.assertTrue(any(p.startswith(prefix) for p in prompt["content_preferences"]), prefix)
+        self.assertIn("news-desk", prompt["voice"])
+        self.assertIn("ACCURACY FIRST", " ".join(prompt["requirements"]))
         self.assertIn("image_search_query", prompt["output_schema"]["instagram"])
 
-    def test_topic_prompt_requests_funny_facts_and_image_search_query(self):
+    def test_topic_prompt_requests_verified_news_and_image_search_query(self):
         prompt = generator.build_topic_prompt(
-            ["Old Fact"], recent_pillars=["TREND RADAR"]
+            ["Old Fact"], recent_pillars=["AI RELEASES"]
         )
         self.assertIn("image_search_query", prompt)
-        self.assertIn("Today's fun spotlight categories", prompt)
-        self.assertIn("[TOP PRIORITY] AI FRONTIER:", prompt)
-        self.assertIn("[HIGH PRIORITY] TREND RADAR:", prompt)
+        self.assertIn("Today's spotlight categories", prompt)
+        self.assertIn("[TOP PRIORITY] AI NEWS:", prompt)
+        self.assertIn("[HIGH PRIORITY] AI RELEASES:", prompt)
         self.assertIn("- Old Fact", prompt)
+        self.assertIn("NEVER pick a story about a real person's private life", prompt)
 
     def test_pick_preferred_pillars_avoids_recent_and_rotates_by_day(self):
-        recent = ["TREND RADAR", "BRAIN GLITCHES"]
+        recent = ["CHIPS & COMPUTE", "AI BY THE NUMBERS"]
         picks_day1 = generator.pick_preferred_pillars(recent, day_seed="2026-12-01")
         picks_day2 = generator.pick_preferred_pillars(recent, day_seed="2026-12-02")
+        varied = {
+            tuple(generator.pick_preferred_pillars(recent, day_seed=f"2026-12-{day:02d}"))
+            for day in range(1, 15)
+        }
+        self.assertGreater(len(varied), 1)
         self.assertEqual(len(picks_day1), 3)
         self.assertEqual(len({generator._normalize_pillar_key(p) for p in picks_day1}), 3)
         for p in picks_day1:
-            self.assertNotIn(generator._normalize_pillar_key(p), {"trend radar", "brain glitches"})
-        self.assertNotEqual(picks_day1, picks_day2)
+            self.assertNotIn(generator._normalize_pillar_key(p), {"chips & compute", "ai by the numbers"})
 
-    def test_all_ten_category_badges_format_without_clipping(self):
+    def test_all_category_badges_format_without_clipping(self):
         expected_badges = {
-            "AI FRONTIER",
-            "TREND RADAR",
-            "TECH TIPS & TRICKS",
-            "AI TOOLBOX",
-            "VIRAL MEMES",
-            "BRAIN GLITCHES",
-            "BRAND CHAOS",
-            "WEIRD FACTS",
-            "DIGITAL HACKS",
-            "GAMING LORE",
-            "MARKETING PSYCHOLOGY",
+            "AI NEWS",
+            "AI RELEASES",
+            "CHIPS & COMPUTE",
+            "BOARDROOM WATCH",
+            "AI HOW-TO",
+            "AI BY THE NUMBERS",
         }
         actual = {generator.format_category_badge(pref) for pref in generator.CONTENT_PREFERENCES}
         self.assertEqual(actual, expected_badges)
         for badge in expected_badges:
             self.assertEqual(generator.format_category_badge(badge), badge)
 
-    def test_daily_theme_varies_and_all_themes_render_with_real_photo(self):
+    def test_niche_theme_is_fixed_and_renders_with_real_photo(self):
         chosen = {
             generator.get_theme("Same Topic", day_seed=f"2026-12-{day:02d}")["name"]
             for day in range(1, 20)
         }
-        self.assertGreaterEqual(len(chosen), 4)
+        self.assertEqual(chosen, {"emerald_editorial"})
 
         fake_photo = Image.new("RGB", (1200, 900), (45, 115, 175))
         with tempfile.TemporaryDirectory() as directory:
@@ -147,26 +146,26 @@ class ContentGeneratorTests(unittest.TestCase):
                 slide2_path = Path(directory) / f"slide2_{theme['name']}.png"
                 poster_path = Path(directory) / f"poster_{theme['name']}.png"
                 slide = {
-                    "headline": "Pepsi once traded soda syrup for 17 submarines.",
-                    "highlight": "17 submarines",
-                    "body": "Yes, a soda company briefly had a navy.",
+                    "headline": "Nvidia investors want the board to act.",
+                    "highlight": "the board",
+                    "body": "Two named investors sent a letter to the board.",
                 }
                 generator.render_slide(
-                    slide, 1, "Pepsi Navy", cover_path, pillar="BRAND CHAOS",
+                    slide, 1, "Nvidia CEO decision", cover_path, pillar="AI NEWS",
                     cover_image=fake_photo, theme=theme,
                 )
                 generator.render_slide(
-                    slide, 2, "Pepsi Navy", slide2_path, pillar="BRAND CHAOS",
+                    slide, 2, "Nvidia CEO decision", slide2_path, pillar="AI NEWS",
                     cover_image=fake_photo, theme=theme,
                 )
                 generator.render_linkedin_poster(
                     headline=slide["headline"],
-                    body="First funny paragraph.\n\nSecond hilarious twist.",
-                    topic_title="Pepsi Navy",
+                    body="First sourced paragraph.\n\nSecond sourced paragraph.",
+                    topic_title="Nvidia CEO decision",
                     output=poster_path,
-                    pillar="BRAND CHAOS",
+                    pillar="AI NEWS",
                     cover_image=fake_photo,
-                    highlight="17 submarines",
+                    highlight="the board",
                     theme=theme,
                 )
                 for p in (cover_path, slide2_path, poster_path):
@@ -356,9 +355,9 @@ class ContentGeneratorTests(unittest.TestCase):
             self.assertNotIn("Document", call.args[0])
 
     def test_format_footer_tag_matches_category(self):
-        self.assertEqual(generator.format_footer_tag("AI FRONTIER", generator.NEWS_THEME), "AI POWER MOVE")
-        self.assertEqual(generator.format_footer_tag("AI TOOLBOX", generator.NEWS_THEME), "AI POWER MOVE")
-        self.assertEqual(generator.format_footer_tag("TECH TIPS & TRICKS", generator.NEWS_THEME), "TRY THIS TRICK")
+        self.assertEqual(generator.format_footer_tag("AI NEWS", generator.NEWS_THEME), "BREAKING IN AI")
+        self.assertEqual(generator.format_footer_tag("AI HOW-TO", generator.NEWS_THEME), "TRY THIS")
+        self.assertEqual(generator.format_footer_tag("CHIPS & COMPUTE", generator.NEWS_THEME), "THE HARDWARE STORY")
 
     def test_resolve_brand_visual_context_maps_major_ai_brands(self):
         anthropic_ctx = generator.resolve_brand_visual_context(
@@ -446,8 +445,8 @@ class ContentGeneratorTests(unittest.TestCase):
             <link>https://example.com/ai-tool</link>
           </item>
           <item>
-            <title>Company quarterly earnings lawsuit update</title>
-            <link>https://example.com/boring-lawsuit</link>
+            <title>AI model accused of harassment in new report</title>
+            <link>https://example.com/harassment-report</link>
           </item>
         </channel></rss>"""
         items = generator.parse_rss_feed_items(xml, "TechFeed", limit=5)
@@ -469,15 +468,33 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertIn("Raycast Focus 2.0", prompt)
         self.assertIn("https://example.com/raycast", prompt)
 
-    def test_validate_topic_rejects_overdone_cliches(self):
-        for cliché in (
-            "The Rise of NPC Streaming on TikTok",
-            "The Secret iPhone Button Hidden on the Back of Your Phone",
+    def test_validate_topic_rejects_personal_or_sexual_stories_about_real_people(self):
+        for title in (
+            "Report says an Nvidia executive had an affair with a colleague",
+            "Tech CEO intimate relationship with an employee revealed",
         ):
             t = valid_topic()
-            t["title"] = cliché
-            with self.assertRaisesRegex(ValueError, "overdone"):
+            t["title"] = title
+            with self.assertRaisesRegex(ValueError, "private life or sexual content"):
                 generator._validate_topic(t, set())
+
+    def test_validate_topic_requires_a_source_url(self):
+        t = valid_topic()
+        t["source_urls"] = []
+        with self.assertRaisesRegex(ValueError, "at least one https"):
+            generator._validate_topic(t, set())
+
+    def test_instagram_caption_must_name_its_source(self):
+        c = self.valid_content()
+        c["instagram"]["caption"] = "Nvidia's investors are asking the board to reconsider."
+        with self.assertRaisesRegex(ValueError, "name its source"):
+            generator.validate_content(c)
+
+    def test_niche_signal_filter_keeps_ai_news_and_drops_off_topic_headlines(self):
+        self.assertTrue(generator._is_niche_signal({"title": "Nvidia unveils new GPU for data centers"}))
+        self.assertTrue(generator._is_niche_signal({"title": "OpenAI updates ChatGPT memory"}))
+        self.assertFalse(generator._is_niche_signal({"title": "Best snack recipes for a picnic"}))
+        self.assertFalse(generator._is_niche_signal({"title": "Chipmaking cookbook for beginners"}))
 
     def test_validate_content_rejects_banned_slop_phrases(self):
         for slop in ("Welcome to TikTok's latest fever dream.", "Stop doing this like an absolute caveman."):
@@ -493,10 +510,8 @@ class ContentGeneratorTests(unittest.TestCase):
 
     def test_format_category_badge_never_truncates_mid_word(self):
         self.assertEqual(
-            generator.format_category_badge(
-                "TECH TIPS & TRICKS: Hidden Android/iPhone features, Windows shortcuts, WhatsApp tricks, Google hacks, Chrome secrets, and useful tech tips"
-            ),
-            "TECH TIPS & TRICKS",
+            generator.format_category_badge(generator.CONTENT_PREFERENCES[2]),
+            "CHIPS & COMPUTE",
         )
         custom = generator.format_category_badge(
             "Ultra Long Custom Fun Category Name For Everyone", max_chars=24
@@ -606,10 +621,10 @@ class ContentGeneratorTests(unittest.TestCase):
         dup = valid_topic()
         dup["title"] = "same title!"
         fresh = valid_topic()
-        fresh["title"] = "A Brand New Hilarious Fact"
+        fresh["title"] = "A Brand New Verified Story"
         with patch.object(generator, "_post_gemini", side_effect=[dup, fresh]) as mocked:
             chosen = generator.select_topic(history, "k", "m", max_attempts=2)
-        self.assertEqual(chosen["title"], "A Brand New Hilarious Fact")
+        self.assertEqual(chosen["title"], "A Brand New Verified Story")
         self.assertEqual(mocked.call_count, 2)
 
     def test_select_topic_deduplicates_against_publishing_ledger(self):
