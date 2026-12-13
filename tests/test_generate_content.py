@@ -561,6 +561,17 @@ class ContentGeneratorTests(unittest.TestCase):
         news = {"content_pillar": "AI NEWS", "title": "Sam Altman says AI is moving fast", "featured_person": "Sam Altman"}
         self.assertEqual(generator.cover_person_for(news, "Sam Altman says AI is moving fast"), "Sam Altman")
 
+    def test_meme_slot_is_forced_when_no_recent_run_used_it(self):
+        picks = generator.pick_preferred_pillars(["AI NEWS", "AI NEWS", "AI NEWS"], day_seed="2026-12-20")
+        self.assertTrue(any(p.startswith("AI MEMES:") for p in picks))
+        self.assertEqual(len(picks), 3)
+
+    def test_meme_copy_task_is_used_for_meme_topics(self):
+        meme_prompt = json.loads(generator.build_prompt({"content_pillar": "AI MEMES", "title": "Two buttons"}))
+        news_prompt = json.loads(generator.build_prompt({"content_pillar": "AI NEWS", "title": "Chip news"}))
+        self.assertIn("text-based tech meme", meme_prompt["task"])
+        self.assertIn("news", news_prompt["task"])
+
     def test_niche_signal_filter_keeps_ai_news_and_drops_off_topic_headlines(self):
         self.assertTrue(generator._is_niche_signal({"title": "Nvidia unveils new GPU for data centers"}))
         self.assertTrue(generator._is_niche_signal({"title": "OpenAI updates ChatGPT memory"}))
