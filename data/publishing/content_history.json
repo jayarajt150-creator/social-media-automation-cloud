@@ -154,5 +154,15 @@
     "source_urls": [
       "https://anthropic.com"
     ]
+  },
+  {
+    "generated_at": "2026-12-13T14:46:34.924708+00:00",
+    "topic_title": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://github.com/features/copilot"
+    ]
   }
 ]
