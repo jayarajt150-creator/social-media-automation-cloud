@@ -134,5 +134,15 @@
     "source_urls": [
       "https://www.reuters.com"
     ]
+  },
+  {
+    "generated_at": "2026-12-13T14:29:43.193645+00:00",
+    "topic_title": "Stripe Reports Massive Surge in AI Agent Transactions",
+    "content_pillar": "AI BY THE NUMBERS",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://stripe.com/news"
+    ]
   }
 ]
