@@ -1,6 +1,8 @@
-"""Generate funny, interesting fact posts with real photography for LinkedIn and Instagram.
+"""Generate AI and tech news posts and 4-slide carousels for LinkedIn and Instagram.
 
-This module only generates local files. It has no social publishing or Cloudinary
+Stories come from verified, sourced AI and tech news (NVIDIA, Anthropic/Claude, OpenAI/ChatGPT,
+Google Gemini, Microsoft, Meta). Personal, relationship, and sexual rumours about real people are
+excluded. This module only generates local files. It has no social publishing or Cloudinary
 integration. Use --dry-run for deterministic local rendering without API access.
 """
 from __future__ import annotations
@@ -37,83 +39,46 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 PHOTO_USER_AGENT = "SocialMediaAutomation/2.0 (https://github.com/jayarajt150-creator/social-media-automation-cloud)"
 
 CONTENT_PREFERENCES = [
-    "AI FRONTIER: Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, and Gemini — new releases, Claude Skills workflows, hidden ChatGPT/Gemini features, prompt engineering tricks, and real power-user setups",
-    "TREND RADAR: Trending Instagram Reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends",
-    "TECH TIPS & TRICKS: Hidden Android/iPhone features, Windows shortcuts, WhatsApp tricks, Google hacks, Chrome secrets, and useful tech tips",
-    "AI TOOLBOX: Amazing AI tools, Claude/ChatGPT/Gemini workflows, free websites, AI experiments, productivity hacks, and surprising AI capabilities",
-    "VIRAL MEMES: Trending memes, relatable humour, internet jokes, funny situations, and viral reactions",
-    "BRAIN GLITCHES: Psychological tricks, human behaviour, mind-blowing brain facts, and unexpected mental biases",
-    "BRAND CHAOS: Crazy marketing campaigns, brand rivalries, advertising fails, and genius marketing stunts",
-    "WEIRD FACTS: Strange laws, accidental inventions, unbelievable discoveries, and real-world oddities",
-    "DIGITAL HACKS: Useful websites, free online tools, productivity shortcuts, privacy tricks, and hidden digital features",
-    "GAMING LORE: Gaming secrets, Easter eggs, hidden features, gaming controversies, and behind-the-scenes stories",
-    "MARKETING PSYCHOLOGY: Consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets",
+    "AI NEWS: Verified, sourced news about NVIDIA, Anthropic/Claude, OpenAI/ChatGPT, Google Gemini, Microsoft, and Meta: launches, partnerships, policy moves, and public business decisions",
+    "AI RELEASES: New AI models, features, and tools with exact product names, release dates, and what actually changed",
+    "CHIPS & COMPUTE: GPUs, data centres, chip supply, and infrastructure deals in the AI industry, with real figures and named sources",
+    "BOARDROOM WATCH: Publicly confirmed leadership changes, board decisions, and shareholder actions at AI and tech companies, reported by named outlets",
+    "AI HOW-TO: Practical, step-by-step AI features and workflows readers can try today, with exact menu paths or prompts",
+    "AI BY THE NUMBERS: One striking, sourced statistic from the AI industry and what it means",
 ]
 
 TOP_PRIORITY_PILLARS = CONTENT_PREFERENCES[:1]
 HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:4]
 
-PILLAR_BADGE_LABELS = {
-    "ai frontier: claude, anthropic, claude skills, openai, chatgpt, and gemini — new releases, claude skills workflows, hidden chatgpt/gemini features, prompt engineering tricks, and real power-user setups": "AI FRONTIER",
-    "ai frontier": "AI FRONTIER",
-    "trend radar: trending instagram reels, viral challenges, trending audio, breaking internet stories, and emerging social media trends": "TREND RADAR",
-    "trend radar": "TREND RADAR",
-    "tech tips & tricks: hidden android/iphone features, windows shortcuts, whatsapp tricks, google hacks, chrome secrets, and useful tech tips": "TECH TIPS & TRICKS",
-    "tech tips & tricks": "TECH TIPS & TRICKS",
-    "ai toolbox: amazing ai tools, claude/chatgpt/gemini workflows, free websites, ai experiments, productivity hacks, and surprising ai capabilities": "AI TOOLBOX",
-    "ai toolbox: amazing ai tools, free websites, ai experiments, productivity hacks, and surprising ai capabilities": "AI TOOLBOX",
-    "ai toolbox": "AI TOOLBOX",
-    "viral memes: trending memes, relatable humour, internet jokes, funny situations, and viral reactions": "VIRAL MEMES",
-    "viral memes": "VIRAL MEMES",
-    "brain glitches: psychological tricks, human behaviour, mind-blowing brain facts, and unexpected mental biases": "BRAIN GLITCHES",
-    "brain glitches": "BRAIN GLITCHES",
-    "brand chaos: crazy marketing campaigns, brand rivalries, advertising fails, and genius marketing stunts": "BRAND CHAOS",
-    "brand chaos": "BRAND CHAOS",
-    "weird facts: strange laws, accidental inventions, unbelievable discoveries, and real-world oddities": "WEIRD FACTS",
-    "weird facts": "WEIRD FACTS",
-    "digital hacks: useful websites, free online tools, productivity shortcuts, privacy tricks, and hidden digital features": "DIGITAL HACKS",
-    "digital hacks": "DIGITAL HACKS",
-    "gaming lore: gaming secrets, easter eggs, hidden features, gaming controversies, and behind-the-scenes stories": "GAMING LORE",
-    "gaming lore": "GAMING LORE",
-    "marketing psychology: consumer behaviour, persuasion techniques, pricing tricks, advertising psychology, and sales secrets": "MARKETING PSYCHOLOGY",
-    "marketing psychology": "MARKETING PSYCHOLOGY",
-}
+# Badge labels are derived from each pillar's name, so they always match CONTENT_PREFERENCES.
+PILLAR_BADGE_LABELS: dict[str, str] = {}
+for _pref in CONTENT_PREFERENCES:
+    _name = _pref.split(":", 1)[0].strip()
+    PILLAR_BADGE_LABELS[_pref.casefold()] = _name
+    PILLAR_BADGE_LABELS[_name.casefold()] = _name
 
 PILLAR_FOOTER_TAGS = {
-    "AI FRONTIER": "AI POWER MOVE",
-    "TREND RADAR": "TRENDING NOW",
-    "TECH TIPS & TRICKS": "TRY THIS TRICK",
-    "AI TOOLBOX": "AI POWER MOVE",
-    "VIRAL MEMES": "TOO RELATABLE",
-    "BRAIN GLITCHES": "MIND GLITCH",
-    "BRAND CHAOS": "BRAND CHAOS",
-    "WEIRD FACTS": "TRUE STORY",
-    "DIGITAL HACKS": "SMART SHORTCUT",
-    "GAMING LORE": "GAMING SECRET",
-    "MARKETING PSYCHOLOGY": "PSYCHOLOGY PLAY",
+    "AI NEWS": "BREAKING IN AI",
+    "AI RELEASES": "NEW THIS WEEK",
+    "CHIPS & COMPUTE": "THE HARDWARE STORY",
+    "BOARDROOM WATCH": "BOARDROOM WATCH",
+    "AI HOW-TO": "TRY THIS",
+    "AI BY THE NUMBERS": "THE NUMBERS",
 }
 
 PILLAR_FALLBACK_QUERIES = {
-    "AI FRONTIER": "futuristic ai workspace neon dark",
-    "TREND RADAR": "smartphone neon social media",
-    "TECH TIPS & TRICKS": "smartphone laptop desk dark",
-    "AI TOOLBOX": "futuristic technology neon desk",
-    "VIRAL MEMES": "neon arcade funny retro",
-    "BRAIN GLITCHES": "abstract neon light brain",
-    "BRAND CHAOS": "neon billboard city night",
-    "WEIRD FACTS": "vintage museum curiosity",
-    "DIGITAL HACKS": "laptop workspace neon dark",
-    "GAMING LORE": "gaming controller neon dark",
-    "MARKETING PSYCHOLOGY": "neon store window night",
+    "AI NEWS": "modern data center server racks dark",
+    "AI RELEASES": "futuristic ai workspace neon dark",
+    "CHIPS & COMPUTE": "gpu circuit board macro dark",
+    "BOARDROOM WATCH": "corporate conference room dark moody",
+    "AI HOW-TO": "laptop workspace neon dark",
+    "AI BY THE NUMBERS": "abstract data visualization dark green",
 }
 
 LIVE_RSS_FEEDS = (
     ("OpenAI News", "https://openai.com/news/rss.xml"),
     ("Google AI Blog", "https://blog.google/technology/ai/rss/"),
     ("TechCrunch AI", "https://techcrunch.com/category/artificial-intelligence/feed/"),
-    ("Google Trends IN", "https://trends.google.com/trending/rss?geo=IN"),
-    ("Google Trends US", "https://trends.google.com/trending/rss?geo=US"),
-    ("Product Hunt", "https://www.producthunt.com/feed"),
     ("TechCrunch", "https://techcrunch.com/feed/"),
     ("The Verge", "https://www.theverge.com/rss/index.xml"),
     ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
@@ -122,26 +87,52 @@ LIVE_RSS_FEEDS = (
 TOP_AI_KEYWORDS = (
     "claude",
     "anthropic",
-    "claude skill",
     "openai",
     "chatgpt",
     "gemini",
+    "nvidia",
+    "jensen huang",
 )
 
-BANNED_OVERDONE_TOPICS = (
-    "npc streaming",
-    "ice cream so good",
-    "back tap",
-    "secret iphone button",
-    "great emu war",
-    "pepsi briefly owned",
-    "pepsi navy",
-    "corrupted blood",
-    "cows have best friends",
-    "notebooklm",
-    "ctrl shift t",
-    "google gravity",
-    "do a barrel roll",
+# A story must mention at least one of these (as whole words) to be considered on-niche.
+NICHE_KEYWORDS = TOP_AI_KEYWORDS + (
+    "ai",
+    "artificial intelligence",
+    "llm",
+    "gpu",
+    "gpus",
+    "chip",
+    "chips",
+    "chipmaker",
+    "data center",
+    "data centers",
+    "microsoft",
+    "copilot",
+    "meta",
+    "llama",
+    "xai",
+    "grok",
+)
+
+# Stories built on a real person's private life, relationships, or sexuality are never generated.
+BANNED_TOPIC_TERMS = (
+    "affair",
+    "affairs",
+    "mistress",
+    "mistresses",
+    "cheating",
+    "cheated",
+    "intimate",
+    "relationship with",
+    "sex",
+    "sexual",
+    "nude",
+    "nudity",
+    "dating",
+    "girlfriend",
+    "boyfriend",
+    "sleeping with",
+    "hookup",
 )
 
 BANNED_SLOP_PHRASES = (
@@ -161,9 +152,14 @@ BANNED_SLOP_PHRASES = (
     "mind blown",
     "like a secret agent",
     "feel like a hacker",
+    "you won't believe",
+    "insane",
+    "bombshell",
+    "unbelievable",
+    "shocking",
 )
 
-PRACTICAL_PILLARS = {"AI FRONTIER", "AI TOOLBOX", "TECH TIPS & TRICKS", "DIGITAL HACKS"}
+PRACTICAL_PILLARS = {"AI HOW-TO"}
 
 BRAND_VISUAL_REGISTRY = (
     {
@@ -199,11 +195,11 @@ BRAND_VISUAL_REGISTRY = (
         "badge_bg": (118, 185, 0),
     },
     {
-        "keywords": ("apple", "iphone", "ios"),
-        "brand_name": "Apple",
-        "person": "Tim Cook",
-        "wikimedia_logo": "File:Apple logo black.svg",
-        "domain": "apple.com",
+        "keywords": ("microsoft", "copilot"),
+        "brand_name": "Microsoft",
+        "person": "Satya Nadella",
+        "wikimedia_logo": "File:Microsoft_logo.svg",
+        "domain": "microsoft.com",
         "badge_bg": (255, 255, 255),
     },
     {
@@ -215,83 +211,11 @@ BRAND_VISUAL_REGISTRY = (
         "badge_bg": (255, 255, 255),
     },
     {
-        "keywords": ("microsoft", "copilot", "windows"),
-        "brand_name": "Microsoft",
-        "person": "Satya Nadella",
-        "wikimedia_logo": "File:Microsoft_logo.svg",
-        "domain": "microsoft.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
         "keywords": ("xai", "grok"),
         "brand_name": "xAI",
         "person": "Elon Musk",
         "wikimedia_logo": "File:XAI_Logo.svg",
         "domain": "x.ai",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("tesla",),
-        "brand_name": "Tesla",
-        "person": "Elon Musk",
-        "wikimedia_logo": "File:Tesla_logo.png",
-        "domain": "tesla.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("whatsapp",),
-        "brand_name": "WhatsApp",
-        "person": "",
-        "wikimedia_logo": "File:WhatsApp.svg",
-        "domain": "whatsapp.com",
-        "badge_bg": (37, 211, 102),
-    },
-    {
-        "keywords": ("instagram",),
-        "brand_name": "Instagram",
-        "person": "",
-        "wikimedia_logo": "File:Instagram_logo_2022.svg",
-        "domain": "instagram.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("youtube",),
-        "brand_name": "YouTube",
-        "person": "",
-        "wikimedia_logo": "File:YouTube_full-color_icon_(2017).svg",
-        "domain": "youtube.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("chrome",),
-        "brand_name": "Chrome",
-        "person": "Sundar Pichai",
-        "wikimedia_logo": "File:Google_Chrome_icon_(February_2022).svg",
-        "domain": "google.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("android",),
-        "brand_name": "Android",
-        "person": "",
-        "wikimedia_logo": "File:Android_robot.svg",
-        "domain": "android.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("tiktok",),
-        "brand_name": "TikTok",
-        "person": "",
-        "wikimedia_logo": "File:TikTok_logo.svg",
-        "domain": "tiktok.com",
-        "badge_bg": (255, 255, 255),
-    },
-    {
-        "keywords": ("spotify",),
-        "brand_name": "Spotify",
-        "person": "",
-        "wikimedia_logo": "File:Spotify_icon.svg",
-        "domain": "spotify.com",
         "badge_bg": (255, 255, 255),
     },
 )
@@ -300,15 +224,6 @@ _OFF_BRAND_FEED_TERMS = (
     "killed",
     "murder",
     "dead",
-    "war",
-    "election",
-    "earnings",
-    "quarterly",
-    "layoff",
-    "lawsuit",
-    "obituary",
-    "who is hiring",
-    "stock price",
     "violent",
     "violence",
     "threat",
@@ -321,8 +236,18 @@ _OFF_BRAND_FEED_TERMS = (
     "harassment",
     "safety intervention",
     "safety interventions",
+    "obituary",
+    "who is hiring",
+    "affair",
+    "affairs",
+    "mistress",
+    "mistresses",
+    "cheating",
+    "sexual",
+    "nude",
 )
 
+# One visual system for the whole niche: near-black background, mint accent, bold white headline.
 EDITORIAL_THEMES = [
     {
         "name": "emerald_editorial",
@@ -339,92 +264,7 @@ EDITORIAL_THEMES = [
         "title": "#FFFFFF",
         "body": "#F1F5F9",
         "muted": "#CBD5E1",
-        "footer_tag": "WAIT, REALLY?",
-    },
-    {
-        "name": "solar_gold",
-        "layout": "cinematic_frame",
-        "bg": "#090806",
-        "bg_rgb": (9, 8, 6),
-        "card_rgba": (16, 13, 9, 214),
-        "card_body": "#14100C",
-        "outline": "#382E22",
-        "accent": "#FBBF24",
-        "accent_rgb": (251, 191, 36),
-        "secondary_rgb": (249, 115, 22),
-        "accent_text": "#1A1002",
-        "title": "#FFFFFF",
-        "body": "#F5F5F4",
-        "muted": "#D6D3D1",
-        "footer_tag": "DAILY RABBIT HOLE",
-    },
-    {
-        "name": "coral_pop",
-        "layout": "bold_split",
-        "bg": "#0A0608",
-        "bg_rgb": (10, 6, 8),
-        "card_rgba": (19, 11, 15, 214),
-        "card_body": "#160E12",
-        "outline": "#3D2530",
-        "accent": "#FB7185",
-        "accent_rgb": (251, 113, 133),
-        "secondary_rgb": (244, 63, 94),
-        "accent_text": "#1E050A",
-        "title": "#FFFFFF",
-        "body": "#FAF5F7",
-        "muted": "#D8C2CB",
-        "footer_tag": "TRUE STORY",
-    },
-    {
-        "name": "electric_sky",
-        "layout": "magazine_hero",
-        "bg": "#050811",
-        "bg_rgb": (5, 8, 17),
-        "card_rgba": (10, 16, 30, 212),
-        "card_body": "#0C1324",
-        "outline": "#23324D",
-        "accent": "#38BDF8",
-        "accent_rgb": (56, 189, 248),
-        "secondary_rgb": (99, 102, 241),
-        "accent_text": "#03121E",
-        "title": "#FFFFFF",
-        "body": "#F1F5F9",
-        "muted": "#CBD5E1",
-        "footer_tag": "MIND BLOWN",
-    },
-    {
-        "name": "violet_hype",
-        "layout": "cinematic_frame",
-        "bg": "#07060F",
-        "bg_rgb": (7, 6, 15),
-        "card_rgba": (15, 13, 28, 214),
-        "card_body": "#110F21",
-        "outline": "#322D52",
-        "accent": "#C084FC",
-        "accent_rgb": (192, 132, 252),
-        "secondary_rgb": (56, 189, 248),
-        "accent_text": "#130721",
-        "title": "#FFFFFF",
-        "body": "#F3F0FA",
-        "muted": "#C9C2DF",
-        "footer_tag": "FUN FACT FILE",
-    },
-    {
-        "name": "lime_spark",
-        "layout": "bold_split",
-        "bg": "#060905",
-        "bg_rgb": (6, 9, 5),
-        "card_rgba": (12, 18, 10, 214),
-        "card_body": "#0F150D",
-        "outline": "#2A3A24",
-        "accent": "#A3E635",
-        "accent_rgb": (163, 230, 53),
-        "secondary_rgb": (16, 185, 129),
-        "accent_text": "#0B1402",
-        "title": "#FFFFFF",
-        "body": "#F2F7F0",
-        "muted": "#C6D3C1",
-        "footer_tag": "NO WAY THAT'S REAL",
+        "footer_tag": "AI NEWS",
     },
 ]
 
@@ -432,11 +272,8 @@ NEWS_THEME = EDITORIAL_THEMES[0]
 
 
 def get_theme(topic_title: str = "", day_seed: str | None = None) -> dict[str, Any]:
-    """Select a unique theme + layout deterministically for each day/topic."""
-    seed_day = (day_seed or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
-    digest = hashlib.sha256(f"{seed_day}|{topic_title.strip().lower()}".encode("utf-8")).digest()
-    index = int.from_bytes(digest[:4], "big") % len(EDITORIAL_THEMES)
-    return EDITORIAL_THEMES[index]
+    """Return the single AI-news visual theme (kept as a function so callers are unchanged)."""
+    return NEWS_THEME
 
 
 def load_json(path: Path, default: Any) -> Any:
@@ -452,6 +289,12 @@ def save_json(path: Path, payload: Any) -> None:
 
 def _normalize_topic_title(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
+
+
+def _contains_banned_topic_term(normalized: str) -> bool:
+    """True if a normalized title or hook mentions a personal, relationship, or sexual term."""
+    padded = f" {normalized} "
+    return any(f" {term} " in padded for term in BANNED_TOPIC_TERMS)
 
 
 def collect_used_topics(
@@ -660,44 +503,6 @@ def parse_rss_feed_items(xml_bytes: bytes, source_name: str, limit: int = 5) -> 
     return results
 
 
-def fetch_hacker_news_signals(limit: int = 6) -> list[dict[str, str]]:
-    """Fetch top current non-hiring, non-politics Hacker News links."""
-    signals: list[dict[str, str]] = []
-    try:
-        req = urllib.request.Request(
-            "https://hacker-news.firebaseio.com/v0/topstories.json",
-            headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            story_ids = json.loads(resp.read().decode("utf-8"))
-        if not isinstance(story_ids, list):
-            return []
-        for sid in story_ids[:15]:
-            if not isinstance(sid, int):
-                continue
-            item_req = urllib.request.Request(
-                f"https://hacker-news.firebaseio.com/v0/item/{sid}.json",
-                headers={"User-Agent": PHOTO_USER_AGENT, "Accept": "application/json"},
-            )
-            with urllib.request.urlopen(item_req, timeout=4) as item_resp:
-                item = json.loads(item_resp.read().decode("utf-8"))
-            if not isinstance(item, dict):
-                continue
-            title = " ".join(str(item.get("title") or "").split())
-            url = str(item.get("url") or "").strip()
-            if not title or not url.startswith("https://"):
-                continue
-            lower = title.casefold()
-            if any(re.search(rf"(?<![a-z0-9]){re.escape(bad)}(?![a-z0-9])", lower) for bad in _OFF_BRAND_FEED_TERMS):
-                continue
-            signals.append({"source": "Hacker News", "title": title, "url": url})
-            if len(signals) >= limit:
-                break
-    except Exception:
-        return signals
-    return signals
-
-
 def prioritize_ai_signals(
     signals: list[dict[str, str]],
     *,
@@ -717,23 +522,28 @@ def prioritize_ai_signals(
     return ai_items + other_items
 
 
+def _is_niche_signal(entry: dict[str, str]) -> bool:
+    """True when a headline mentions an on-niche AI or tech company, product, or term (whole words)."""
+    text = str(entry.get("title", "")).casefold()
+    return any(
+        re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text) for kw in NICHE_KEYWORDS
+    )
+
+
 def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
-    """Fetch fresh real-world trend, launch, and AI signals without extra API keys."""
+    """Fetch fresh AI and tech news from the configured feeds, keeping only on-niche headlines."""
     collected: list[dict[str, str]] = []
     seen_titles: set[str] = set()
     pool_limit = max(max_items + 6, 24)
 
     def _add(entry: dict[str, str]) -> None:
+        if not _is_niche_signal(entry):
+            return
         norm = _normalize_topic_title(entry.get("title", ""))
         if not norm or norm in seen_titles:
             return
         seen_titles.add(norm)
         collected.append(entry)
-
-    for entry in fetch_hacker_news_signals(limit=6):
-        _add(entry)
-        if len(collected) >= pool_limit:
-            break
 
     for source_name, feed_url in LIVE_RSS_FEEDS:
         if len(collected) >= pool_limit:
@@ -753,7 +563,7 @@ def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
             continue
 
     prioritized = prioritize_ai_signals(collected, shuffle_tiers=True)[:max_items]
-    print(f"Fetched {len(prioritized)} live trend/tech signals.")
+    print(f"Fetched {len(prioritized)} live AI/tech news signals.")
     return prioritized
 
 
@@ -766,18 +576,22 @@ def build_topic_prompt(
     spotlight_pillars = pick_preferred_pillars(recent_pillars)
     today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     lines = [
-        f"Today's date is {today_str}. Pick ONE sharp, genuinely fascinating, high-save topic that smart people actually want to read, save, and send to a friend.",
-        "Zero stale 2020-2023 internet clichés, zero generic productivity platitudes, and zero forced stand-up comedy.",
-        "NEVER pick any overdone cliché such as: NPC streaming ('ice cream so good'), iPhone Back Tap, Google NotebookLM, Great Emu War, Pepsi navy, WoW Corrupted Blood, Cows Have Best Friends, Ctrl+Shift+T, Google Gravity, or Do a Barrel Roll.",
+        f"Today's date is {today_str}. Pick ONE verified, newsworthy AI or tech story from the last 7 days that a smart reader would want to understand and share.",
+        "Use only facts confirmed by named, reputable sources: major news outlets, company blogs, official announcements, or filings. Do not pick rumours, anonymous posts, or claims you cannot source.",
+        "NEVER pick a story about a real person's private life, relationships, romance, affairs, sexuality, or health, and nothing sexual, defamatory, or demeaning about anyone. Stick to public business, product, policy, leadership, and technology decisions.",
+        "If a viral post or meme is the hook, pick the verified news underneath it and make clear what is confirmed and what is still unconfirmed.",
         "Match the chosen category strictly:",
-        "- For AI FRONTIER (TOP PRIORITY): strongly favor practical, surprising, high-save stories, new features, or workflows involving Claude, Anthropic, Claude Skills, OpenAI, ChatGPT, or Gemini (give concrete feature names, workflows, or exact steps).",
-        "- For AI TOOLBOX, TECH TIPS & TRICKS, and DIGITAL HACKS: pick a specific, real, named tool, free website, or non-obvious OS/browser/app feature that readers can actually try today (NOT iPhone Back Tap or Ctrl+Shift+T).",
-        "- For BRAIN GLITCHES, MARKETING PSYCHOLOGY, BRAND CHAOS, WEIRD FACTS, GAMING LORE, VIRAL MEMES: pick a specific, lesser-known mechanism, real brand move/study, or concrete story with real names and numbers.",
-        "Top-priority category (strongly favor Claude, Anthropic, OpenAI, ChatGPT, Gemini, and Claude Skills):",
+        "- For AI NEWS (TOP PRIORITY): verified developments at NVIDIA, Anthropic/Claude, OpenAI/ChatGPT, Google Gemini, Microsoft, or Meta.",
+        "- For AI RELEASES: a specific model, feature, or tool with its exact name, release date, and what changed.",
+        "- For CHIPS & COMPUTE: GPUs, data centres, chip supply, or AI infrastructure deals, with real figures.",
+        "- For BOARDROOM WATCH: publicly confirmed leadership changes, board decisions, or shareholder actions at AI and tech companies.",
+        "- For AI HOW-TO: a practical AI feature or workflow readers can try today, with exact menu paths or prompts.",
+        "- For AI BY THE NUMBERS: one striking, sourced statistic from the AI industry and what it means.",
+        "Top-priority category (strongly favour AI NEWS stories):",
     ]
     for pref in TOP_PRIORITY_PILLARS:
         lines.append(f"- [TOP PRIORITY] {pref}")
-    lines.append("High-priority categories (favor these next most often):")
+    lines.append("High-priority categories (favour these next most often):")
     for pref in HIGH_PRIORITY_PILLARS:
         if pref not in TOP_PRIORITY_PILLARS:
             lines.append(f"- [HIGH PRIORITY] {pref}")
@@ -786,26 +600,26 @@ def build_topic_prompt(
         if pref not in HIGH_PRIORITY_PILLARS:
             lines.append(f"- {pref}")
     lines.append(
-        "Today's fun spotlight categories (pick one of these for variety, leaning toward TOP PRIORITY / HIGH PRIORITY): "
+        "Today's spotlight categories (pick one of these for variety, leaning toward TOP PRIORITY / HIGH PRIORITY): "
         + "; ".join(spotlight_pillars)
     )
     if live_signals:
-        lines.append("Live trending stories & launches from right now (strongly prefer fresh Claude/Anthropic/OpenAI/ChatGPT/Gemini items or matching spotlight items and put the https:// URL in source_urls):")
+        lines.append("Fresh AI and tech headlines from the last few days (prefer one of these if it is verified and on-niche, and put its https:// URL in source_urls):")
         for sig in live_signals[:18]:
             lines.append(f"- [{sig.get('source', 'Live')}] {sig.get('title', '')} ({sig.get('url', '')})")
     if recent_pillars:
         lines.append("Avoid repeating these recently used categories: " + ", ".join(recent_pillars[-4:]))
     lines.extend([
         "Do not repeat any previously used title.",
-        "Set content_pillar to the exact category name you chose (e.g. 'AI FRONTIER', 'TREND RADAR', 'TECH TIPS & TRICKS', 'AI TOOLBOX', 'VIRAL MEMES', 'BRAIN GLITCHES', 'BRAND CHAOS', 'WEIRD FACTS', 'DIGITAL HACKS', 'GAMING LORE', or 'MARKETING PSYCHOLOGY').",
+        "Set content_pillar to the exact category name you chose (e.g. 'AI NEWS', 'AI RELEASES', 'CHIPS & COMPUTE', 'BOARDROOM WATCH', 'AI HOW-TO', or 'AI BY THE NUMBERS').",
         "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, featured_person, brand_name, brand_domain, source_urls.",
-        "featured_person: full name of the relevant CEO, founder, or public figure featured in the story (e.g. 'Dario Amodei', 'Sam Altman', 'Sundar Pichai', 'Jensen Huang'), or '' if no specific person applies.",
-        "brand_name: primary company, model, or product featured (e.g. 'Claude', 'Anthropic', 'OpenAI', 'ChatGPT', 'Gemini', 'NVIDIA'), or '' if none.",
-        "brand_domain: official website domain of that brand/tool (e.g. 'claude.ai', 'openai.com', 'gemini.google.com'), or '' if none.",
-        "key_takeaways must be a list of 2 to 4 concrete, specific steps, facts, mechanisms, or twists with real names/numbers.",
-        "hook must be a sharp, scroll-stopping opening line under 13 words with no fluff.",
-        "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'smartphone screen dark', 'neon gaming controller', 'robot hand keyboard', 'shopping cart neon', 'vintage arcade neon'). Avoid event names, acronyms, or abstract words.",
-        "source_urls must be a list of https:// URLs (or an empty list [] if none).",
+        "featured_person: full name of the public executive or official central to the verified story (e.g. 'Jensen Huang', 'Dario Amodei', 'Sam Altman', 'Sundar Pichai'), or '' if none applies. Never a private individual.",
+        "brand_name: primary company, model, or product in the story (e.g. 'Claude', 'Anthropic', 'OpenAI', 'ChatGPT', 'Gemini', 'NVIDIA'), or '' if none.",
+        "brand_domain: official website domain of that brand/tool (e.g. 'claude.ai', 'openai.com', 'gemini.google.com', 'nvidia.com'), or '' if none.",
+        "key_takeaways must be a list of 2 to 4 concrete, sourced facts with real names, dates, and numbers. Mark anything unconfirmed as reported.",
+        "hook must be a sharp, factual opening line under 13 words with no fluff and no sensational wording.",
+        "image_search_query must be 2 to 4 concrete visual keywords describing the physical subject to photograph (examples: 'data center servers dark', 'gpu circuit board macro', 'conference stage blue light'). Avoid company names, event names, acronyms, or abstract words.",
+        "source_urls must be a list of at least one https:// URL to the reporting or official source.",
     ])
     if history_titles:
         lines.append("Previously used titles (do not repeat):")
@@ -847,8 +661,11 @@ def _validate_topic(
     normalized_title = _normalize_topic_title(title)
     if _is_near_duplicate_title(normalized_title, used_titles):
         raise ValueError("Generated topic title repeats or closely duplicates a previously used title.")
-    if any(banned in normalized_title for banned in BANNED_OVERDONE_TOPICS):
-        raise ValueError("Generated topic is an overdone cliché; pick a fresher, less-known topic.")
+    if _contains_banned_topic_term(normalized_title):
+        raise ValueError(
+            "Generated topic is about a real person's private life or sexual content; "
+            "pick a verified business, product, or technology story instead."
+        )
 
     for key in ("hook", "suggested_angle", "why_now", "content_pillar"):
         value = topic.get(key)
@@ -867,9 +684,14 @@ def _validate_topic(
     if any(not isinstance(item, str) or not item.strip() for item in key_takeaways):
         raise ValueError("Generated topic key_takeaways must contain only non-empty strings.")
 
+    if _contains_banned_topic_term(_normalize_topic_title(topic.get("hook", ""))):
+        raise ValueError("Generated topic hook is about a real person's private life or sexual content.")
+
     source_urls = topic.get("source_urls")
     if not isinstance(source_urls, list):
         raise ValueError("Generated topic source_urls must be a list.")
+    if not source_urls:
+        raise ValueError("Generated topic must cite at least one https:// source URL.")
     if any(not isinstance(item, str) or not item.startswith("https://") for item in source_urls):
         raise ValueError("Generated topic source_urls must contain only https:// URLs.")
     if used_urls and any(_normalize_url(u) in used_urls for u in source_urls):
@@ -930,25 +752,28 @@ def select_topic(
 
 def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
     payload: dict[str, Any] = {
-        "task": "Turn this topic into a sharp, genuinely interesting, high-save LinkedIn post and 4-slide Instagram carousel.",
+        "task": "Turn this verified AI and tech news story into a sharp, factual LinkedIn post and a 4-slide Instagram news carousel.",
         "source_topic": topic,
-        "audience": "curious, tech-savvy readers on Instagram and LinkedIn who save genuinely useful tools, clever tricks, real psychology insights, and fresh stories — and scroll past clickbait fluff",
+        "audience": "readers who follow AI and tech business news and want a clear, accurate account of what happened and why it matters",
         "content_preferences": CONTENT_PREFERENCES,
-        "voice": "smart, sharp, natural, crisp, and subtly witty — like a top tech/AI/psychology creator talking to a smart friend; zero cringe jokes, zero BuzzFeed filler, zero corporate jargon",
+        "voice": "calm, precise news-desk voice with crisp, insightful commentary; no sensationalism, no clickbait, no insults, and no sexual or personal innuendo about anyone",
         "requirements": [
-            "WRITE WITH SUBSTANCE AND SHARP SPECIFICITY! Never use cringe AI clichés or filler like 'fever dream', 'absolute caveman', 'peak laziness', 'simulation is broken', 'final boss', 'aliens fly', 'game-changer', 'buckle up', 'mind-blowing', 'welcome to the', 'thank me later', 'like a secret agent', or 'feel like a hacker'.",
-            "CONCRETE SPECIFICITY RULE: NEVER write vague teasers like 'this free tool', 'a hidden website', or 'basic psychological loops'. ALWAYS name the exact tool, website URL, setting/menu path, brand, study, or concrete numbers right on Slides 2-4 AND in the LinkedIn body.",
-            "If the topic is in AI FRONTIER, AI TOOLBOX, TECH TIPS & TRICKS, or DIGITAL HACKS: Slides 2-3 MUST give the exact tool/feature name (e.g. Claude, Claude Skills, ChatGPT, Gemini, etc.) plus exact step-by-step instructions (Settings path, shortcut, or workflow) so readers can try it in 15 seconds, and Slide 4 gives the smartest use case + save CTA.",
-            "For story/trend/psychology/brand topics: Slide 1 = sharp curiosity hook, Slide 2 = concrete setup (exact names/numbers/what happened), Slide 3 = the non-obvious mechanism or twist most people miss, Slide 4 = crisp takeaway + genuine discussion prompt.",
-            "LinkedIn hook: 6-11 sharp, scroll-stopping words with NO trailing period.",
-            "LinkedIn body: 3 tight, concrete, easy-to-scan paragraphs separated by \\n\\n (total 300 to 620 characters) packed with real specifics (exact names, steps, or numbers).",
-            "LinkedIn highlight: 2-4 exact consecutive words from linkedin.hook to highlight in the accent color.",
-            "LinkedIn cta: a sharp, natural question readers actually reply to. Include 3-5 relevant hashtags.",
-            "Instagram caption: punchy 1-line hook + 1 concrete takeaway or tool name + natural save/comment prompt. Include 3-5 hashtags.",
-            "Slide 1 headline: 6-10 punchy ALL-CAPS words with NO trailing period, plus 'highlight' (2-4 exact consecutive words from that headline) and a short 1-sentence 'body' for alt-text.",
-            "Slides 2-4: crisp headline (3-6 words, NO trailing period), 'highlight' (1-3 exact words from headline), and a concrete, clear 20-35 word body (zero vague filler).",
-            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject to photograph (e.g. 'smartphone screen dark', 'neon gaming controller', 'podcast microphone neon'). Never use acronyms or event titles alone.",
-            "Include 'cover_image_prompt' under instagram: a vivid cinematic editorial photo prompt representing the story with no text or watermarks.",
+            "ACCURACY FIRST: state only facts supported by source_topic and its source_urls. Mark reported or unconfirmed claims as reported (e.g. 'according to Reuters'). Never invent quotes, numbers, dates, or names.",
+            "Never write about a real person's private life, relationships, romance, sexuality, or health. Keep to public business, product, policy, and technology decisions.",
+            "No meme framing, mocking tone, or rumours presented as fact.",
+            "WRITE WITH SUBSTANCE: never use cringe or hype filler such as 'game-changer', 'buckle up', 'mind-blowing', 'you won't believe', 'insane', 'bombshell', 'unbelievable', 'shocking', 'welcome to the', or 'final boss'.",
+            "CONCRETE SPECIFICITY: name the company, product, person's role, date, and figure on Slides 1-2 and in the LinkedIn body.",
+            "Slide 1 = the hook: a 6-10 word ALL-CAPS headline stating the news, with no trailing period, plus 'highlight' (2-4 exact consecutive words from that headline) and a one-sentence 'body'.",
+            "Slide 2 = what happened: crisp headline (3-6 words, no trailing period), 'highlight' (1-3 exact words from the headline), and a 20-35 word body with names, dates, and figures.",
+            "Slide 3 = why it matters: the mechanism, context, or the detail most people miss. Same format as slide 2.",
+            "Slide 4 = takeaway: crisp headline, 'highlight', and a 20-35 word body ending with a question that invites a reasoned discussion.",
+            "LinkedIn hook: 6-11 sharp words with NO trailing period.",
+            "LinkedIn body: 3 tight paragraphs separated by \\n\\n (300 to 620 characters) with specific facts and figures. No speculation presented as fact.",
+            "LinkedIn highlight: 2-4 exact consecutive words from linkedin.hook.",
+            "LinkedIn cta: one question a reader would answer thoughtfully. Include 3-5 relevant hashtags.",
+            "Instagram caption: a one-line hook, one sentence with the key fact, then 'Source: <outlet or company name>' naming every source used, then 3-5 hashtags. The caption must name its source(s).",
+            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject (e.g. 'data center servers dark', 'gpu circuit board macro', 'conference stage blue light'). Never use company names, acronyms, or event titles.",
+            "Include 'cover_image_prompt' under instagram: a cinematic, photorealistic editorial image prompt for the story with no text, no logos, no watermarks, and no identifiable real people.",
             "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, image_search_query, cover_image_prompt, slides.",
         ],
         "output_schema": {
@@ -1299,6 +1124,8 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
         "hashtags": normalize_hashtags(instagram.get("hashtags")),
         "slides": normalized_slides,
     }
+    if not re.search(r"\bsources?\b", instagram_payload["caption"], flags=re.IGNORECASE):
+        raise ValueError("Instagram caption must name its source(s), for example 'Source: Reuters'.")
     for optional_key in ("cover_image_prompt", "image_search_query"):
         val = instagram.get(optional_key)
         if isinstance(val, str) and val.strip():
@@ -2742,32 +2569,33 @@ def render_carousel(
 
 
 def demo_content(topic: dict) -> dict[str, Any]:
-    title = topic.get("title", "Pepsi briefly owned one of the largest navies on Earth")
-    angle = topic.get("suggested_angle", "In 1989, soda literally got traded for submarines.")
-    hook = topic.get("hook", "Pepsi once traded soda syrup for 17 submarines")
+    """Deterministic placeholder copy for layout checks. It is labelled as sample data, not news."""
+    title = topic.get("title", "SAMPLE: layout test story")
+    angle = topic.get("suggested_angle", "Placeholder copy used only to test poster and slide layout.")
+    hook = topic.get("hook", "Sample hook for layout testing")
     takeaways = topic.get("key_takeaways", [])
-    point1 = takeaways[0] if len(takeaways) > 0 else "The Soviet Union wanted Pepsi, but rubles were worthless abroad."
-    point2 = takeaways[1] if len(takeaways) > 1 else "So they paid in warships, submarines, and a cruiser."
+    point1 = takeaways[0] if len(takeaways) > 0 else "Sample fact one: replace with a verified, sourced point."
+    point2 = takeaways[1] if len(takeaways) > 1 else "Sample fact two: replace with a verified, sourced point."
     return {
         "linkedin": {
             "hook": hook,
-            "highlight": "17 submarines",
+            "highlight": "layout testing",
             "body": f"{angle}\n\n{point1}\n\n{point2}",
-            "cta": "What's the weirdest corporate deal you've ever heard of?",
-            "hashtags": ["FunFacts", "WeirdHistory", "MarketingTrivia"],
+            "cta": "Which part of this story would you check first?",
+            "hashtags": ["AINews", "TechNews"],
         },
         "instagram": {
-            "caption": f"{title}\n\n{angle}\n\nDrop the wildest fact you know in the comments!",
-            "hashtags": ["FunFacts", "WeirdHistory", "DidYouKnow"],
-            "image_search_query": "navy submarine ocean",
+            "caption": f"{title}\n\n{angle}\n\nSource: sample data for layout testing only.",
+            "hashtags": ["AINews", "TechNews"],
+            "image_search_query": "data center servers dark",
             "slides": [
-                {"headline": title, "highlight": "largest navies", "body": hook},
-                {"headline": "The weirdest payment plan", "highlight": "weirdest payment", "body": point1},
-                {"headline": "Yes, actual submarines", "highlight": "actual submarines", "body": point2},
+                {"headline": "SAMPLE: story setup", "highlight": "story setup", "body": hook},
+                {"headline": "SAMPLE: what happened", "highlight": "what happened", "body": point1},
+                {"headline": "SAMPLE: why it matters", "highlight": "why it matters", "body": point2},
                 {
-                    "headline": "Peak corporate chaos",
-                    "highlight": "corporate chaos",
-                    "body": "Pepsi's CEO joked they were disarming the Soviets faster than the US government. Send this to a friend who loves weird history.",
+                    "headline": "SAMPLE: takeaway",
+                    "highlight": "takeaway",
+                    "body": "Replace this placeholder with a sourced takeaway and a question for readers.",
                 },
             ],
         },
@@ -2786,17 +2614,17 @@ def main() -> int:
 
     if args.dry_run:
         topic = {
-            "content_pillar": "BRAND CHAOS",
-            "title": "Pepsi briefly owned one of the largest navies on Earth",
-            "why_now": "One of the funniest corporate trades in modern history.",
+            "content_pillar": "AI NEWS",
+            "title": "SAMPLE: layout test story",
+            "why_now": "Dry-run placeholder; no live sources are fetched.",
             "key_takeaways": [
-                "The Soviet Union wanted Pepsi, but their currency couldn't be traded internationally.",
-                "So they struck a barter deal involving 17 submarines, a cruiser, a frigate, and a destroyer.",
+                "Sample fact one: replace with a verified, sourced point.",
+                "Sample fact two: replace with a verified, sourced point.",
             ],
-            "suggested_angle": "In 1989, soda syrup was literally traded for a naval fleet.",
-            "hook": "Pepsi once traded soda syrup for 17 submarines",
-            "image_search_query": "navy submarine ocean",
-            "source_urls": [],
+            "suggested_angle": "Placeholder copy used only to test poster and slide layout.",
+            "hook": "Sample hook for layout testing",
+            "image_search_query": "data center servers dark",
+            "source_urls": ["https://example.com/sample-source"],
         }
         content = validate_content(demo_content(topic))
         model_used = "deterministic-dry-run"
