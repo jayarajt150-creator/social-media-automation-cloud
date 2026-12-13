@@ -51,6 +51,9 @@ CONTENT_PREFERENCES = [
 MEME_PILLAR = "AI MEMES"
 MEME_PREFERENCE = CONTENT_PREFERENCES[-1]
 
+# When True, every post is an AI MEME. The news categories stay in the file so this can be reversed.
+MEME_ONLY = True
+
 TOP_PRIORITY_PILLARS = CONTENT_PREFERENCES[:1]
 HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:4]
 
@@ -442,6 +445,8 @@ def _normalize_pillar_key(value: str) -> str:
 
 def pick_preferred_pillars(recent_pillars: list[str] | None = None, day_seed: str | None = None) -> list[str]:
     """Rotate daily categories with 3x weight for top priority and 2x for high priority."""
+    if MEME_ONLY:
+        return [MEME_PREFERENCE]
     recent_norm = {
         _normalize_pillar_key(p)
         for p in (recent_pillars or [])
@@ -597,12 +602,54 @@ def fetch_live_trend_signals(max_items: int = 18) -> list[dict[str, str]]:
     return prioritized
 
 
+def _build_meme_topic_prompt(
+    history_titles: list[str],
+    retry_reason: str | None = None,
+    live_signals: list[dict[str, str]] | None = None,
+) -> str:
+    today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
+    lines = [
+        f"Today's date is {today_str}. Every post is a text-based AI and tech meme. Pick ONE relatable dilemma, contrast, or joke from the AI and tech industry that a smart reader will recognise.",
+        "You may seed the joke from a recent news item, but confirm its facts from named, reputable sources. Do not use rumours or anonymous posts.",
+        "Jokes must target ideas, products, company decisions, and industry trends. Never a real person's appearance, private life, relationships, sexuality, or health. Use generic or unnamed people only.",
+        "Set content_pillar to exactly 'AI MEMES'.",
+    ]
+    if live_signals:
+        lines.append("Recent AI and tech headlines you may use as a seed (prefer these when they fit the meme rules, and put the https:// URL in source_urls):")
+        for sig in live_signals[:18]:
+            lines.append(f"- [{sig.get('source', 'Live')}] {sig.get('title', '')} ({sig.get('url', '')})")
+    lines.extend([
+        "Do not repeat any previously used title.",
+        "Return ONLY a JSON object with keys: content_pillar, title, why_now, key_takeaways, suggested_angle, hook, image_search_query, featured_person, brand_name, brand_domain, source_urls.",
+        "featured_person: leave '' for memes. Never name a real person in a meme.",
+        "brand_name: the company or product the joke is about (e.g. 'NVIDIA', 'OpenAI', 'Claude'), or '' if none.",
+        "brand_domain: official website domain of that brand, or ''.",
+        "key_takeaways must be 2 to 4 concrete facts the joke is based on, with real names, dates, and numbers where known.",
+        "hook must be a short setup line under 13 words with no fluff and no sensational wording.",
+        "image_search_query must describe a non-person object (e.g. 'red button closeup', 'server rack dark', 'laptop screen dark'). Never a person.",
+        "source_urls must be a list of at least one https:// URL to the source the joke is based on.",
+    ])
+    if history_titles:
+        lines.append("Previously used titles (do not repeat):")
+        for title in history_titles:
+            if isinstance(title, str) and title.strip():
+                lines.append(f"- {title.strip()}")
+    else:
+        lines.append("Previously used titles (do not repeat): none")
+    if retry_reason:
+        lines.append(f"Previous attempt failed validation: {retry_reason}. Fix this and return valid JSON.")
+    lines.append("Return valid JSON only.")
+    return "\n".join(lines)
+
+
 def build_topic_prompt(
     history_titles: list[str],
     recent_pillars: list[str] | None = None,
     retry_reason: str | None = None,
     live_signals: list[dict[str, str]] | None = None,
 ) -> str:
+    if MEME_ONLY:
+        return _build_meme_topic_prompt(history_titles, retry_reason=retry_reason, live_signals=live_signals)
     spotlight_pillars = pick_preferred_pillars(recent_pillars)
     today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     lines = [
@@ -707,6 +754,8 @@ def _validate_topic(
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Generated topic field '{key}' must be a non-empty string.")
 
+    if MEME_ONLY:
+        topic["content_pillar"] = MEME_PILLAR
     if not isinstance(topic.get("image_search_query"), str) or not topic["image_search_query"].strip():
         topic["image_search_query"] = " ".join(re.findall(r"[A-Za-z0-9]+", title)[:4])
     for opt_str_key in ("featured_person", "brand_name", "brand_domain"):
@@ -794,7 +843,7 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
         ),
         "source_topic": topic,
         "audience": "readers who follow AI and tech business news and want a clear, accurate account of what happened and why it matters",
-        "content_preferences": CONTENT_PREFERENCES,
+        "content_preferences": [MEME_PREFERENCE] if MEME_ONLY else CONTENT_PREFERENCES,
         "voice": "calm, precise news-desk voice with crisp, insightful commentary; no sensationalism, no clickbait, no insults, and no sexual or personal innuendo about anyone",
         "requirements": [
             "ACCURACY FIRST: state only facts supported by source_topic and its source_urls. Mark reported or unconfirmed claims as reported (e.g. 'according to Reuters'). Never invent quotes, numbers, dates, or names.",
