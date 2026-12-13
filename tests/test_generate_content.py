@@ -490,6 +490,35 @@ class ContentGeneratorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "name its source"):
             generator.validate_content(c)
 
+    def test_hashtags_are_removed_from_cta_and_caption_text(self):
+        c = self.valid_content()
+        c["linkedin"]["cta"] = "Which defence would you trust most? #CyberSecurity #AI"
+        c["instagram"]["caption"] = "Investors want a review. Source: Reuters #AI #Tech"
+        normalized = generator.validate_content(c)
+        self.assertEqual(normalized["linkedin"]["cta"], "Which defence would you trust most?")
+        self.assertNotIn("#", normalized["instagram"]["caption"])
+        self.assertIn("Source: Reuters", normalized["instagram"]["caption"])
+
+    def test_blunt_overclaims_are_rejected(self):
+        c = self.valid_content()
+        c["linkedin"]["body"] = "The method completely stopped every automated attack."
+        with self.assertRaisesRegex(ValueError, "overclaims"):
+            generator.validate_content(c)
+
+    def test_unmatched_publisher_domain_never_fetches_a_favicon(self):
+        topic = {"brand_name": "The Verge", "brand_domain": "theverge.com", "title": "Researchers test a new defence"}
+        ctx = generator.resolve_brand_visual_context(topic, "Researchers test a new defence")
+        self.assertEqual(ctx["domain"], "")
+        self.assertEqual(ctx["wikimedia_logo"], "")
+        with patch.object(generator, "_download_logo_rgba", return_value=None) as mock_dl:
+            self.assertIsNone(generator.fetch_brand_logo(ctx))
+        mock_dl.assert_not_called()
+
+    def test_registry_brand_uses_registry_domain_not_model_domain(self):
+        topic = {"brand_name": "NVIDIA", "brand_domain": "example.org", "title": "NVIDIA news"}
+        ctx = generator.resolve_brand_visual_context(topic, "NVIDIA news")
+        self.assertEqual(ctx["domain"], "nvidia.com")
+
     def test_niche_signal_filter_keeps_ai_news_and_drops_off_topic_headlines(self):
         self.assertTrue(generator._is_niche_signal({"title": "Nvidia unveils new GPU for data centers"}))
         self.assertTrue(generator._is_niche_signal({"title": "OpenAI updates ChatGPT memory"}))
