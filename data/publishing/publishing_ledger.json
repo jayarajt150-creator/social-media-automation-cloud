@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T14:46:44.128159+00:00",
+  "updated_at": "2026-12-13T14:46:55.323324+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -678,11 +678,14 @@
       "generated_at": "2026-12-13T14:46:34.924708+00:00",
       "platforms": {
         "linkedin": {
-          "status": "in_progress",
+          "status": "submitted",
           "attempts": 1,
           "started_at": "2026-12-13T14:46:44.128098+00:00",
-          "updated_at": "2026-12-13T14:46:44.128113+00:00",
-          "error": null
+          "updated_at": "2026-12-13T14:46:55.323278+00:00",
+          "error": null,
+          "finished_at": "2026-12-13T14:46:55.323267+00:00",
+          "external_id": "urn:li:share:7537890802924994561",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537890802924994561/"
         }
       }
     }
