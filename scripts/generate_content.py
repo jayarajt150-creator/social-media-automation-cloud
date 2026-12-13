@@ -135,6 +135,20 @@ BANNED_TOPIC_TERMS = (
     "hookup",
 )
 
+# Blunt absolute claims that a news summary cannot support. Hedged verbs ("could slow") are required by the prompt.
+BANNED_OVERCLAIM_PHRASES = (
+    "completely stopped",
+    "completely stops",
+    "stopped all",
+    "stops all",
+    "wipes out",
+    "eliminates all",
+    "ends all",
+    "guaranteed to",
+    "100% effective",
+    "fully stops",
+)
+
 BANNED_SLOP_PHRASES = (
     "fever dream",
     "absolute caveman",
@@ -759,6 +773,10 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
         "voice": "calm, precise news-desk voice with crisp, insightful commentary; no sensationalism, no clickbait, no insults, and no sexual or personal innuendo about anyone",
         "requirements": [
             "ACCURACY FIRST: state only facts supported by source_topic and its source_urls. Mark reported or unconfirmed claims as reported (e.g. 'according to Reuters'). Never invent quotes, numbers, dates, or names.",
+            "MATCH THE SOURCE'S STRENGTH: copy the verb and scope the source uses. If the source says a method 'could slow' or 'may disrupt' attacks, write that, not 'stopped' or 'ended'. Never use 'all', 'completely', or 'guaranteed' unless the source says so.",
+            "NO REPEATED POINTS: each slide and the LinkedIn body must add new information. Slide 3 must not restate slide 2, and the LinkedIn body must not repeat the slide text word for word.",
+            "CLEAR WRITING: use plain, direct sentences that a reader understands on first reading. Avoid awkward stacked modifiers such as 'tricked automated AI-driven cyberattacks'.",
+            "CATEGORY FIT: pick the content_pillar that fits the story best. AI RELEASES is only for a named launch or feature. Security, safety, and research stories belong in AI NEWS.",
             "Never write about a real person's private life, relationships, romance, sexuality, or health. Keep to public business, product, policy, and technology decisions.",
             "No meme framing, mocking tone, or rumours presented as fact.",
             "WRITE WITH SUBSTANCE: never use cringe or hype filler such as 'game-changer', 'buckle up', 'mind-blowing', 'you won't believe', 'insane', 'bombshell', 'unbelievable', 'shocking', 'welcome to the', or 'final boss'.",
@@ -770,9 +788,9 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
             "LinkedIn hook: 6-11 sharp words with NO trailing period.",
             "LinkedIn body: 3 tight paragraphs separated by \\n\\n (300 to 620 characters) with specific facts and figures. No speculation presented as fact.",
             "LinkedIn highlight: 2-4 exact consecutive words from linkedin.hook.",
-            "LinkedIn cta: one question a reader would answer thoughtfully. Include 3-5 relevant hashtags.",
-            "Instagram caption: a one-line hook, one sentence with the key fact, then 'Source: <outlet or company name>' naming every source used, then 3-5 hashtags. The caption must name its source(s).",
-            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject (e.g. 'data center servers dark', 'gpu circuit board macro', 'conference stage blue light'). Never use company names, acronyms, or event titles.",
+            "LinkedIn cta: one question a reader would answer thoughtfully. Do NOT put hashtags in the cta text; hashtags go only in the hashtags list (3-5 items).",
+            "Instagram caption: a one-line hook, one sentence with the key fact, then 'Source: <outlet or company name>' naming every source used. Do NOT put hashtags in the caption text; hashtags go only in the hashtags list. The caption must name its source(s).",
+            "Include 'image_search_query' under instagram: 2-4 concrete visual nouns for the physical subject of the story itself (security stories: 'server racks dark', 'network cables dark'; chips: 'gpu circuit board macro'; boardroom: 'conference table dark'; launches: 'laptop screen dark'). Never use company names, acronyms, unrelated scenes such as games or arcades unless the story is about them, or event titles.",
             "Include 'cover_image_prompt' under instagram: a cinematic, photorealistic editorial image prompt for the story with no text, no logos, no watermarks, and no identifiable real people.",
             "Return valid JSON only with keys linkedin and instagram. linkedin keys: hook, highlight, body, cta, hashtags. instagram keys: caption, hashtags, image_search_query, cover_image_prompt, slides.",
         ],
@@ -1083,6 +1101,14 @@ def normalize_hashtags(value: Any) -> list[str]:
     return tags
 
 
+def _strip_inline_hashtags(value: str, field: str) -> str:
+    """Remove hashtags written inside body text; they are published from the hashtags list instead."""
+    cleaned = re.sub(r"\s*#\w+", "", value).strip()
+    if not cleaned:
+        raise ValueError(f"Generated field '{field}' is empty after removing hashtags.")
+    return cleaned
+
+
 def validate_content(content: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(content, dict):
         raise ValueError("Generated content must be a JSON object.")
@@ -1093,7 +1119,7 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
     normalized_linkedin: dict[str, Any] = {
         "hook": clean_text(linkedin.get("hook"), "linkedin.hook"),
         "body": clean_text(linkedin.get("body"), "linkedin.body"),
-        "cta": clean_text(linkedin.get("cta"), "linkedin.cta"),
+        "cta": _strip_inline_hashtags(clean_text(linkedin.get("cta"), "linkedin.cta"), "linkedin.cta"),
         "hashtags": normalize_hashtags(linkedin.get("hashtags")),
     }
     linkedin_highlight = linkedin.get("highlight")
@@ -1120,7 +1146,7 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
         normalized_slides.append(entry)
 
     instagram_payload: dict[str, Any] = {
-        "caption": clean_text(instagram.get("caption"), "instagram.caption"),
+        "caption": _strip_inline_hashtags(clean_text(instagram.get("caption"), "instagram.caption"), "instagram.caption"),
         "hashtags": normalize_hashtags(instagram.get("hashtags")),
         "slides": normalized_slides,
     }
@@ -1138,6 +1164,11 @@ def validate_content(content: dict[str, Any]) -> dict[str, Any]:
         instagram_payload["caption"],
         *(f"{s['headline']} {s['body']}" for s in normalized_slides),
     ]).casefold()
+    for phrase in BANNED_OVERCLAIM_PHRASES:
+        if re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", combined_copy):
+            raise ValueError(
+                f"Generated copy overclaims with '{phrase}'. Match the strength of the source (for example 'could slow')."
+            )
     for phrase in BANNED_SLOP_PHRASES:
         if re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", combined_copy):
             raise ValueError(
@@ -1549,18 +1580,20 @@ def resolve_brand_visual_context(topic: dict, headline: str = "") -> dict[str, A
 
     matched = _match_brand_entry(explicit_brand) or _match_brand_entry(f"{title} {headline}")
     if matched:
+        # Logo and domain come only from the curated registry. A domain chosen by the model
+        # (for example a news outlet's site) is never used, so we do not show third-party logos.
         return {
             "brand_name": explicit_brand or matched["brand_name"],
             "person": explicit_person or matched["person"],
             "wikimedia_logo": matched["wikimedia_logo"],
-            "domain": explicit_domain or matched["domain"],
+            "domain": matched["domain"],
             "badge_bg": matched["badge_bg"],
         }
     return {
         "brand_name": explicit_brand,
         "person": explicit_person,
         "wikimedia_logo": "",
-        "domain": explicit_domain,
+        "domain": "",
         "badge_bg": (255, 255, 255),
     }
 
@@ -1677,7 +1710,8 @@ def fetch_brand_logo(brand_ctx: dict[str, Any]) -> Image.Image | None:
         except Exception as exc:
             print(f"Wikimedia brand logo lookup skipped for {label!r} ({type(exc).__name__}).")
 
-    if domain:
+    # Favicon fallback only for curated registry brands (wiki_file set), never for unmatched publishers.
+    if domain and wiki_file:
         logo = _download_logo_rgba(f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(domain)}&sz=256")
         if logo is not None:
             print(f"Fetched brand logo via domain icon for {domain!r}")
