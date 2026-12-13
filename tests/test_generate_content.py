@@ -83,11 +83,11 @@ class ContentGeneratorTests(unittest.TestCase):
     def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
         prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
         self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertEqual(len(prompt["content_preferences"]), 6)
+        self.assertEqual(len(prompt["content_preferences"]), 7)
         self.assertTrue(prompt["content_preferences"][0].startswith("AI NEWS:"))
         for keyword in ("NVIDIA", "Anthropic", "OpenAI", "Gemini"):
             self.assertIn(keyword, prompt["content_preferences"][0])
-        for prefix in ("AI RELEASES:", "CHIPS & COMPUTE:", "BOARDROOM WATCH:", "AI HOW-TO:", "AI BY THE NUMBERS:"):
+        for prefix in ("AI RELEASES:", "CHIPS & COMPUTE:", "BOARDROOM WATCH:", "AI HOW-TO:", "AI BY THE NUMBERS:", "AI MEMES:"):
             self.assertTrue(any(p.startswith(prefix) for p in prompt["content_preferences"]), prefix)
         self.assertIn("news-desk", prompt["voice"])
         self.assertIn("ACCURACY FIRST", " ".join(prompt["requirements"]))
@@ -126,6 +126,7 @@ class ContentGeneratorTests(unittest.TestCase):
             "BOARDROOM WATCH",
             "AI HOW-TO",
             "AI BY THE NUMBERS",
+            "AI MEMES",
         }
         actual = {generator.format_category_badge(pref) for pref in generator.CONTENT_PREFERENCES}
         self.assertEqual(actual, expected_badges)
@@ -518,6 +519,47 @@ class ContentGeneratorTests(unittest.TestCase):
         topic = {"brand_name": "NVIDIA", "brand_domain": "example.org", "title": "NVIDIA news"}
         ctx = generator.resolve_brand_visual_context(topic, "NVIDIA news")
         self.assertEqual(ctx["domain"], "nvidia.com")
+
+    def test_brand_default_person_never_drives_the_cover(self):
+        topic = {
+            "title": "NVIDIA expands AI data center footprint",
+            "hook": "NVIDIA adds new data center capacity",
+            "featured_person": "Jensen Huang",
+        }
+        self.assertEqual(generator.story_featured_person(topic, topic["hook"]), "")
+        topic["title"] = "Jensen Huang says the company will expand data centers"
+        self.assertEqual(generator.story_featured_person(topic, topic["hook"]), "Jensen Huang")
+
+        registry_only = {"title": "NVIDIA expands AI data center footprint", "brand_name": "NVIDIA"}
+        with patch.object(generator, "fetch_person_portrait") as mock_portrait, \
+             patch.object(generator, "fetch_unsplash_image", return_value=None), \
+             patch.object(generator, "fetch_pixabay_image", return_value=None), \
+             patch.object(generator, "fetch_pexels_image", return_value=None), \
+             patch.object(generator, "fetch_openverse_image", return_value=Image.new("RGB", (900, 700))), \
+             patch.object(generator, "fetch_wikimedia_image", return_value=None):
+            generator.fetch_cover_image(registry_only, search_query="data center servers dark", person_name="")
+        mock_portrait.assert_not_called()
+
+    def test_meme_copy_cannot_name_a_real_public_figure(self):
+        topic = {"content_pillar": "AI MEMES", "title": "Two buttons for AI speed", "featured_person": ""}
+        content = self.valid_content()
+        content["instagram"]["slides"][1]["body"] = "Sam Altman presses the fast button again."
+        with self.assertRaisesRegex(ValueError, "real public figure"):
+            generator.check_meme_copy(topic, content)
+
+    def test_generic_meme_copy_passes_and_other_pillars_are_not_checked(self):
+        meme_topic = {"content_pillar": "AI MEMES", "title": "Two buttons for AI speed", "featured_person": ""}
+        generator.check_meme_copy(meme_topic, self.valid_content())
+        news_topic = {"content_pillar": "AI NEWS", "title": "Sam Altman news", "featured_person": "Sam Altman"}
+        content = self.valid_content()
+        content["instagram"]["slides"][1]["body"] = "Sam Altman spoke about the release."
+        generator.check_meme_copy(news_topic, content)
+
+    def test_memes_never_use_a_person_photo_for_the_cover(self):
+        meme = {"content_pillar": "AI MEMES", "title": "Sam Altman says AI is moving fast", "featured_person": "Sam Altman"}
+        self.assertEqual(generator.cover_person_for(meme, "Sam Altman says AI is moving fast"), "")
+        news = {"content_pillar": "AI NEWS", "title": "Sam Altman says AI is moving fast", "featured_person": "Sam Altman"}
+        self.assertEqual(generator.cover_person_for(news, "Sam Altman says AI is moving fast"), "Sam Altman")
 
     def test_niche_signal_filter_keeps_ai_news_and_drops_off_topic_headlines(self):
         self.assertTrue(generator._is_niche_signal({"title": "Nvidia unveils new GPU for data centers"}))
