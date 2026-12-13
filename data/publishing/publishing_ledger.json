@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T14:46:55.323324+00:00",
+  "updated_at": "2026-12-13T14:46:56.481478+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -686,6 +686,21 @@
           "finished_at": "2026-12-13T14:46:55.323267+00:00",
           "external_id": "urn:li:share:7537890802924994561",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537890802924994561/"
+        }
+      }
+    },
+    "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63": {
+      "content_fingerprint": "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63",
+      "source_topic": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+      "platform": "instagram",
+      "generated_at": "2026-12-13T14:46:34.924708+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-13T14:46:56.481414+00:00",
+          "updated_at": "2026-12-13T14:46:56.481425+00:00",
+          "error": null
         }
       }
     }
