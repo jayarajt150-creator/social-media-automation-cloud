@@ -144,5 +144,15 @@
     "source_urls": [
       "https://stripe.com/news"
     ]
+  },
+  {
+    "generated_at": "2026-12-13T14:37:31.490669+00:00",
+    "topic_title": "When the Prompt Engineer Refuses to Accept the Code Actually Works on the First Try",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://anthropic.com"
+    ]
   }
 ]
