@@ -45,7 +45,10 @@ CONTENT_PREFERENCES = [
     "BOARDROOM WATCH: Publicly confirmed leadership changes, board decisions, and shareholder actions at AI and tech companies, reported by named outlets",
     "AI HOW-TO: Practical, step-by-step AI features and workflows readers can try today, with exact menu paths or prompts",
     "AI BY THE NUMBERS: One striking, sourced statistic from the AI industry and what it means",
+    "AI MEMES: Text-based tech memes built on a relatable industry dilemma. Generic or unnamed people only; never a real person's name, face, or quote in the punchline",
 ]
+
+MEME_PILLAR = "AI MEMES"
 
 TOP_PRIORITY_PILLARS = CONTENT_PREFERENCES[:1]
 HIGH_PRIORITY_PILLARS = CONTENT_PREFERENCES[:4]
@@ -64,6 +67,7 @@ PILLAR_FOOTER_TAGS = {
     "BOARDROOM WATCH": "BOARDROOM WATCH",
     "AI HOW-TO": "TRY THIS",
     "AI BY THE NUMBERS": "THE NUMBERS",
+    "AI MEMES": "TOO RELATABLE",
 }
 
 PILLAR_FALLBACK_QUERIES = {
@@ -73,6 +77,7 @@ PILLAR_FALLBACK_QUERIES = {
     "BOARDROOM WATCH": "corporate conference room dark moody",
     "AI HOW-TO": "laptop workspace neon dark",
     "AI BY THE NUMBERS": "abstract data visualization dark green",
+    "AI MEMES": "abstract tech desk dark neon",
 }
 
 LIVE_RSS_FEEDS = (
@@ -776,6 +781,7 @@ def build_prompt(topic: dict, retry_reason: str | None = None) -> str:
             "MATCH THE SOURCE'S STRENGTH: copy the verb and scope the source uses. If the source says a method 'could slow' or 'may disrupt' attacks, write that, not 'stopped' or 'ended'. Never use 'all', 'completely', or 'guaranteed' unless the source says so.",
             "NO REPEATED POINTS: each slide and the LinkedIn body must add new information. Slide 3 must not restate slide 2, and the LinkedIn body must not repeat the slide text word for word.",
             "CLEAR WRITING: use plain, direct sentences that a reader understands on first reading. Avoid awkward stacked modifiers such as 'tricked automated AI-driven cyberattacks'.",
+            "MEME RULES (only when content_pillar is AI MEMES): slide 1 is the setup line, slide 2 the two options or contrast, slide 3 the punchline, slide 4 a short sign-off. Use unnamed or generic people only. Never write a real person's name, quote, or likeness in the joke, and never mock anyone's character, relationships, or health. Image query must be a non-person object (e.g. 'red button closeup', 'server rack dark').",
             "CATEGORY FIT: pick the content_pillar that fits the story best. AI RELEASES is only for a named launch or feature. Security, safety, and research stories belong in AI NEWS.",
             "Never write about a real person's private life, relationships, romance, sexuality, or health. Keep to public business, product, policy, and technology decisions.",
             "No meme framing, mocking tone, or rumours presented as fact.",
@@ -1071,7 +1077,9 @@ def request_gemini(
     for attempt in range(1, max_attempts + 1):
         try:
             raw = _post_gemini(api_key, model, build_prompt(topic, retry_reason=retry_reason))
-            return validate_content(raw)
+            normalized = validate_content(raw)
+            check_meme_copy(topic, normalized)
+            return normalized
         except ValueError as exc:
             last_error = exc
             retry_reason = str(exc)
@@ -1719,6 +1727,57 @@ def fetch_brand_logo(brand_ctx: dict[str, Any]) -> Image.Image | None:
     return None
 
 
+def _registry_person_names() -> list[str]:
+    names = {str(entry.get("person") or "").strip() for entry in BRAND_VISUAL_REGISTRY}
+    return sorted(name for name in names if name)
+
+
+def check_meme_copy(topic: dict, content: dict[str, Any]) -> None:
+    """Reject meme copy that names a real public figure from the registry (joke-based likeness rule)."""
+    if not isinstance(topic, dict) or topic.get("content_pillar", "").strip().upper() != MEME_PILLAR:
+        return
+    slides = content.get("instagram", {}).get("slides", []) if isinstance(content, dict) else []
+    copy = " ".join([
+        content.get("linkedin", {}).get("hook", ""),
+        content.get("linkedin", {}).get("body", ""),
+        content.get("instagram", {}).get("caption", ""),
+        *(f"{s.get('headline', '')} {s.get('body', '')}" for s in slides),
+    ]).casefold()
+    names = _registry_person_names()
+    featured = str(topic.get("featured_person") or "").strip()
+    if featured:
+        names.append(featured)
+    for name in names:
+        if re.search(rf"(?<![a-z0-9]){re.escape(name.casefold())}(?![a-z0-9])", copy):
+            raise ValueError(
+                f"AI MEMES copy names a real public figure ('{name}'). Use generic or unnamed people instead."
+            )
+
+
+def cover_person_for(topic: dict, headline: str = "") -> str:
+    """Person used for the cover photo. Memes never use a real person's photo."""
+    if isinstance(topic, dict) and topic.get("content_pillar", "").strip().upper() == MEME_PILLAR:
+        return ""
+    return story_featured_person(topic, headline)
+
+
+def story_featured_person(topic: dict, headline: str = "") -> str:
+    """Return the featured person only when the story itself names them.
+
+    Brand-registry defaults (for example NVIDIA -> Jensen Huang) are not used here, so an unrelated
+    story is never illustrated with a real person's photo.
+    """
+    name = str(topic.get("featured_person") or "").strip() if isinstance(topic, dict) else ""
+    if not name:
+        return ""
+    text = " ".join([
+        str(topic.get("title") or ""),
+        str(topic.get("hook") or ""),
+        headline or "",
+    ]).casefold()
+    return name if name.casefold() in text else ""
+
+
 def fetch_cover_image(
     topic: dict,
     image_prompt: str = "",
@@ -1727,7 +1786,7 @@ def fetch_cover_image(
     person_name: str = "",
 ) -> Image.Image | None:
     """Fetch a real high-resolution photograph matching the person or story."""
-    resolved_person = (person_name or "").strip() or resolve_brand_visual_context(topic).get("person", "")
+    resolved_person = (person_name or "").strip()
     if resolved_person:
         portrait = fetch_person_portrait(resolved_person)
         if portrait is not None:
@@ -2676,6 +2735,7 @@ def main() -> int:
     theme = get_theme(topic.get("title", ""))
     slides = content["instagram"]["slides"]
     brand_ctx = resolve_brand_visual_context(topic, content["linkedin"]["hook"])
+    cover_person = cover_person_for(topic, content["linkedin"]["hook"])
     cover_image = (
         None
         if args.dry_run
@@ -2684,11 +2744,11 @@ def main() -> int:
             content["instagram"].get("cover_image_prompt", ""),
             api_key=api_key,
             search_query=content["instagram"].get("image_search_query", ""),
-            person_name=brand_ctx["person"],
+            person_name=cover_person,
         )
     )
     brand_logo = None if args.dry_run else fetch_brand_logo(brand_ctx)
-    portrait_stage = cover_image is not None and bool(brand_ctx["person"])
+    portrait_stage = cover_image is not None and bool(cover_person)
     image_paths = render_carousel(
         slides,
         topic.get("title", ""),
