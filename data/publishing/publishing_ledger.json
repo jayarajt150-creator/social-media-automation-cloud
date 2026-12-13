@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T11:31:11.339273+00:00",
+  "updated_at": "2026-12-13T11:31:12.547562+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -650,6 +650,21 @@
           "finished_at": "2026-12-13T11:31:11.339211+00:00",
           "external_id": "urn:li:share:7537841543617990656",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537841543617990656/"
+        }
+      }
+    },
+    "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b": {
+      "content_fingerprint": "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b",
+      "source_topic": "Why OpenAI's Revenue Slowdown Exposes the Ultimate Trap of Software Subscriptions",
+      "platform": "instagram",
+      "generated_at": "2026-12-13T11:30:50.626238+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-13T11:31:12.547482+00:00",
+          "updated_at": "2026-12-13T11:31:12.547495+00:00",
+          "error": null
         }
       }
     }
