@@ -80,43 +80,26 @@ class ContentGeneratorTests(unittest.TestCase):
         self.assertEqual(normalized["linkedin"]["highlight"], "giant flightless birds")
         self.assertEqual(normalized["instagram"]["image_search_query"], "emu bird australia")
 
-    def test_generation_prompt_uses_funny_facts_voice_and_categories(self):
-        prompt = json.loads(generator.build_prompt({"title": "Test fact"}))
-        self.assertEqual(prompt["content_preferences"], generator.CONTENT_PREFERENCES)
-        self.assertEqual(len(prompt["content_preferences"]), 7)
-        self.assertTrue(prompt["content_preferences"][0].startswith("AI NEWS:"))
-        for keyword in ("NVIDIA", "Anthropic", "OpenAI", "Gemini"):
-            self.assertIn(keyword, prompt["content_preferences"][0])
-        for prefix in ("AI RELEASES:", "CHIPS & COMPUTE:", "BOARDROOM WATCH:", "AI HOW-TO:", "AI BY THE NUMBERS:", "AI MEMES:"):
-            self.assertTrue(any(p.startswith(prefix) for p in prompt["content_preferences"]), prefix)
-        self.assertIn("news-desk", prompt["voice"])
-        self.assertIn("ACCURACY FIRST", " ".join(prompt["requirements"]))
+    def test_generation_prompt_is_meme_only_with_safety_rules(self):
+        prompt = json.loads(generator.build_prompt({"content_pillar": "AI MEMES", "title": "Test meme"}))
+        self.assertEqual(prompt["content_preferences"], [generator.MEME_PREFERENCE])
+        self.assertIn("text-based tech meme", prompt["task"])
+        self.assertIn("news", json.loads(generator.build_prompt({"content_pillar": "AI NEWS"}))["task"])
+        self.assertIn("MEME RULES", " ".join(prompt["requirements"]))
         self.assertIn("image_search_query", prompt["output_schema"]["instagram"])
 
-    def test_topic_prompt_requests_verified_news_and_image_search_query(self):
-        prompt = generator.build_topic_prompt(
-            ["Old Fact"], recent_pillars=["AI RELEASES"]
-        )
-        self.assertIn("image_search_query", prompt)
-        self.assertIn("Today's spotlight categories", prompt)
-        self.assertIn("[TOP PRIORITY] AI NEWS:", prompt)
-        self.assertIn("[HIGH PRIORITY] AI RELEASES:", prompt)
+    def test_topic_prompt_is_meme_only(self):
+        prompt = generator.build_topic_prompt(["Old Fact"], recent_pillars=["AI MEMES"])
+        self.assertIn("Every post is a text-based AI and tech meme", prompt)
+        self.assertIn("Set content_pillar to exactly 'AI MEMES'", prompt)
         self.assertIn("- Old Fact", prompt)
-        self.assertIn("NEVER pick a story about a real person's private life", prompt)
+        self.assertIn("Never a real person's appearance", prompt)
+        self.assertNotIn("[TOP PRIORITY] AI NEWS:", prompt)
 
-    def test_pick_preferred_pillars_avoids_recent_and_rotates_by_day(self):
-        recent = ["CHIPS & COMPUTE", "AI BY THE NUMBERS"]
-        picks_day1 = generator.pick_preferred_pillars(recent, day_seed="2026-12-01")
-        picks_day2 = generator.pick_preferred_pillars(recent, day_seed="2026-12-02")
-        varied = {
-            tuple(generator.pick_preferred_pillars(recent, day_seed=f"2026-12-{day:02d}"))
-            for day in range(1, 15)
-        }
-        self.assertGreater(len(varied), 1)
-        self.assertEqual(len(picks_day1), 3)
-        self.assertEqual(len({generator._normalize_pillar_key(p) for p in picks_day1}), 3)
-        for p in picks_day1:
-            self.assertNotIn(generator._normalize_pillar_key(p), {"chips & compute", "ai by the numbers"})
+    def test_every_post_is_a_meme_pillar(self):
+        for day in range(1, 10):
+            picks = generator.pick_preferred_pillars(["AI MEMES", "AI NEWS"], day_seed=f"2026-12-{day:02d}")
+            self.assertEqual(picks, [generator.MEME_PREFERENCE])
 
     def test_all_category_badges_format_without_clipping(self):
         expected_badges = {
@@ -561,10 +544,11 @@ class ContentGeneratorTests(unittest.TestCase):
         news = {"content_pillar": "AI NEWS", "title": "Sam Altman says AI is moving fast", "featured_person": "Sam Altman"}
         self.assertEqual(generator.cover_person_for(news, "Sam Altman says AI is moving fast"), "Sam Altman")
 
-    def test_meme_slot_is_forced_when_no_recent_run_used_it(self):
-        picks = generator.pick_preferred_pillars(["AI NEWS", "AI NEWS", "AI NEWS"], day_seed="2026-12-20")
-        self.assertTrue(any(p.startswith("AI MEMES:") for p in picks))
-        self.assertEqual(len(picks), 3)
+    def test_topic_pillar_is_forced_to_meme(self):
+        topic = valid_topic()
+        topic["content_pillar"] = "AI NEWS"
+        validated = generator._validate_topic(topic, set())
+        self.assertEqual(validated["content_pillar"], "AI MEMES")
 
     def test_meme_copy_task_is_used_for_meme_topics(self):
         meme_prompt = json.loads(generator.build_prompt({"content_pillar": "AI MEMES", "title": "Two buttons"}))
