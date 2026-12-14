@@ -571,7 +571,6 @@ def render_slide(
                 image, brand_logo, center=medallion_center, diameter=260, badge_bg=brand_badge_bg
             )
 
-        _draw_category_pill(image, pillar, theme, xy=(68, 68))
         _draw_editorial_divider(image, y=792)
         draw = ImageDraw.Draw(image)
 
@@ -622,12 +621,7 @@ def render_slide(
         cue_text = "SWIPE FOR THE STEPS →" if is_howto else "SWIPE FOR MORE →"
         cb = draw.textbbox((0, 0), cue_text, font=cue_font)
         cue_w = cb[2] - cb[0]
-        short_brand = _short_brand_text()
-        if short_brand:
-            draw.text((68, 1292), short_brand, font=cue_font, fill=theme["muted"])
-            draw.text((WIDTH - 68 - cue_w, 1292), cue_text, font=cue_font, fill=theme["accent"])
-        else:
-            draw.text(((WIDTH - cue_w) // 2, 1292), cue_text, font=cue_font, fill=theme["muted"])
+        draw.text(((WIDTH - cue_w) // 2, 1292), cue_text, font=cue_font, fill=theme["muted"])
     else:
         _apply_blurred_photo_backdrop(image, cover_image, theme)
 
@@ -714,12 +708,6 @@ def render_slide(
         footer_font = font(20, bold=True)
         draw.text((140, footer_line_y + 36), footer_cue, font=footer_font, fill=theme["accent"])
 
-        short_brand = _short_brand_text()
-        if short_brand:
-            brand_font = font(18, bold=True)
-            bb = draw.textbbox((0, 0), short_brand, font=brand_font)
-            draw.text((WIDTH - 140 - (bb[2] - bb[0]), footer_line_y + 38), short_brand, font=brand_font, fill=theme["muted"])
-
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
 
@@ -757,7 +745,6 @@ def render_linkedin_poster(
         _paste_brand_logo_medallion(
             image, brand_logo, center=(WIDTH - 175, 195), diameter=220, badge_bg=brand_badge_bg
         )
-    _draw_category_pill(image, pillar, theme, xy=(68, 68))
     _draw_editorial_divider(image, y=566)
     draw = ImageDraw.Draw(image)
 
@@ -861,16 +848,6 @@ def render_linkedin_poster(
         end_on_sentence=True,
         max_y=inner_bottom,
     )
-
-    # Editorial footer strip strictly below y=1284 so card overflow checks stay exact.
-    footer_font = font(20, bold=True)
-    footer_tag = format_footer_tag(pillar, theme)
-    if footer_tag:
-        draw.text((68, 1294), footer_tag, font=footer_font, fill=theme["accent"])
-    brand_label = _brand_text()
-    if brand_label:
-        bb = draw.textbbox((0, 0), brand_label, font=footer_font)
-        draw.text((WIDTH - 68 - (bb[2] - bb[0]), 1294), brand_label, font=footer_font, fill=theme["muted"])
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)

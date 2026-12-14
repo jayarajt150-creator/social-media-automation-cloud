@@ -21,7 +21,7 @@ Cloud-based AI content generation, visual rendering, Cloudinary hosting, schedul
 2. **Copy, licensing-safe imagery & deterministic typography (`scripts/social_ops/media.py` + `renderer.py`):**
    - Generates LinkedIn post copy (with a poster `highlight`) and a 4-slide Instagram carousel.
    - Sources cover visuals from curated stock APIs (`UNSPLASH_ACCESS_KEY`, `PIXABAY_API_KEY`, `PEXELS_API_KEY`), explicit `GEMINI_IMAGE_MODEL` generation (prioritized ahead of keyless stock), or commercial- and modification-safe Openverse / Wikimedia Commons photos.
-   - Renders `1080x1350` PNGs using bundled open-source `.ttf` fonts (`assets/fonts/BarlowCondensed-Bold.ttf`, `IBMPlexSans-Regular.ttf`, `IBMPlexSans-Bold.ttf`) with category pill badges, Slide 1 lead text, footer tags, and `POSTER_BRAND_TEXT` branding.
+   - Renders clean, unwatermarked `1080x1350` PNGs using bundled open-source `.ttf` fonts (`assets/fonts/BarlowCondensed-Bold.ttf`, `IBMPlexSans-Regular.ttf`, `IBMPlexSans-Bold.ttf`) with Slide 1 lead text and centered swipe cues (no top-left category pill or personal name watermark).
 3. **Image hosting & retention (`scripts/upload_to_cloudinary.py`):**
    - Validates PNG dimensions (`1080x1350`), uploads carousel slides (and LinkedIn poster unless `LINKEDIN_POST_MODE=text_only`) with `social-media-automation` tags, rolls back partial uploads automatically, and prunes assets older than `CLOUDINARY_RETENTION_DAYS` (default `90`).
 4. **Optional human approval gate (`approval_mode`):**
@@ -74,7 +74,6 @@ Configure under **Settings → Secrets and variables → Actions → Repository 
 - Secret `PUBLISHING_ALERT_WEBHOOK_URL`: HTTPS webhook URL for Slack, Discord, or Zapier Catch Hook alerts and approval previews.
 - Variable `CONTENT_MODE`: Default content pillar mode (`meme`, `news`, or `auto`).
 - Variable `GEMINI_FALLBACK_MODELS`: Comma-separated fallback Gemini text models.
-- Variable `POSTER_BRAND_TEXT`: Bottom-right branding text on the LinkedIn poster (defaults to `JAYARAJ T | PERSPECTIVE`; set to `none` to hide).
 - Variable `LINKEDIN_POST_MODE`: `native_image` (default), `text_only`, or `image_card`.
 - Variable `CLOUDINARY_RETENTION_DAYS`: Days to retain tagged Cloudinary assets before auto-pruning (defaults to `90`; set `0` to disable).
 

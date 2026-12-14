@@ -991,6 +991,55 @@ class ContentGeneratorTests(unittest.TestCase):
             self.assertTrue(hasattr(loaded, "path"))
             self.assertIn("assets", str(loaded.path).replace("\\", "/"))
 
+    def test_slides_and_poster_omit_top_left_tag_and_bottom_brand_watermark(self):
+        bright_photo = Image.new("RGB", (900, 1200), (90, 150, 220))
+        slide = {
+            "headline": "AI MEME SETUP HEADLINE",
+            "highlight": "SETUP HEADLINE",
+            "body": "Short relatable setup line.",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            slide1_photo = Path(directory) / "slide1_photo.png"
+            poster_photo = Path(directory) / "poster_photo.png"
+            slide1_dark = Path(directory) / "slide1_dark.png"
+            poster_dark = Path(directory) / "poster_dark.png"
+
+            generator.render_slide(slide, 1, "Meme test", slide1_photo, pillar="AI MEMES", cover_image=bright_photo)
+            generator.render_linkedin_poster(
+                headline="AI MEME SETUP HEADLINE",
+                body="Short body paragraph.",
+                topic_title="Meme test",
+                output=poster_photo,
+                pillar="AI MEMES",
+                cover_image=bright_photo,
+            )
+            generator.render_slide(slide, 1, "Meme test", slide1_dark, pillar="AI MEMES", cover_image=None)
+            generator.render_linkedin_poster(
+                headline="AI MEME SETUP HEADLINE",
+                body="Short body paragraph.",
+                topic_title="Meme test",
+                output=poster_dark,
+                pillar="AI MEMES",
+                cover_image=None,
+            )
+
+            # Top-left area (where the category pill used to sit) must remain untouched bright photo.
+            for path in (slide1_photo, poster_photo):
+                with Image.open(path) as img:
+                    for pt in ((90, 88), (150, 88), (210, 88)):
+                        self.assertGreater(img.getpixel(pt)[2], 170, f"Unexpected top-left overlay at {pt} in {path.name}")
+
+            # Bottom-left area (where JAYARAJ T / footer tags used to sit) must remain clean dark background.
+            for path in (slide1_dark, poster_dark):
+                with Image.open(path) as img:
+                    bright_pixels = sum(
+                        1
+                        for y in range(1286, 1324)
+                        for x in range(68, 280)
+                        if max(img.getpixel((x, y))) > 80
+                    )
+                    self.assertEqual(bright_pixels, 0, f"Unexpected bottom-left watermark pixels in {path.name}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -173,7 +173,6 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GEMINI_FALLBACK_MODELS: ${{ vars.GEMINI_FALLBACK_MODELS }}
-          POSTER_BRAND_TEXT: ${{ vars.POSTER_BRAND_TEXT }}
           CONTENT_MODE: ${{ inputs.content_mode || vars.CONTENT_MODE || 'meme' }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
         run: |
