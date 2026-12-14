@@ -1,0 +1,160 @@
+[
+  {
+    "generated_at": "2026-11-29T05:46:53.483600+00:00",
+    "topic_title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+    "status": "generated_not_published",
+    "content_pillar": "CLOUD & SEO"
+  },
+  {
+    "generated_at": "2026-11-29T13:40:36.334023+00:00",
+    "topic_title": "AI search volatility: What it means for your traffic",
+    "status": "generated_not_published",
+    "content_pillar": "AI SEARCH"
+  },
+  {
+    "generated_at": "2026-12-01T09:47:47.007610+00:00",
+    "topic_title": "The Great Emu War: When the Australian Army Lost to Birds",
+    "content_pillar": "Absurd and hilarious true history facts",
+    "theme": "violet_hype",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-01T09:54:28.114999+00:00",
+    "topic_title": "Cows Have Best Friends and Get Stressed When Separated",
+    "content_pillar": "Bizarre science, space, and animal facts",
+    "theme": "violet_hype",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-01T10:01:45.947695+00:00",
+    "topic_title": "The Time Wikipedia’s Co-Founder Accidentally Invented the World's Most Annoying Web Trend",
+    "content_pillar": "Pop culture rabbit holes and viral moments",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-01T10:08:36.680640+00:00",
+    "topic_title": "The Accidental Invention of the World's First Microwave Dinner",
+    "content_pillar": "Strange laws, accidental inventions, and real-world oddities",
+    "theme": "coral_pop",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-03T11:31:00.167825+00:00",
+    "topic_title": "The World of Warcraft Corrupted Blood Incident",
+    "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories",
+    "theme": "lime_spark",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-06T11:30:49.009340+00:00",
+    "topic_title": "The Secret iPhone Button Hidden Entirely on the Back of Your Phone",
+    "content_pillar": "TECH TIPS & TRICKS",
+    "theme": "coral_pop",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-08T11:30:53.646876+00:00",
+    "topic_title": "Turn Any Boring Document Into a Fully Flawed, Entertaining Podcast Using Free AI",
+    "content_pillar": "AI TOOLBOX",
+    "theme": "coral_pop",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-09T08:51:33.737886+00:00",
+    "topic_title": "The Rise of NPC Streaming on TikTok: Why People Are Paying Real Money for 'Ice Cream So Good'",
+    "content_pillar": "TREND RADAR",
+    "theme": "electric_sky",
+    "status": "generated_not_published"
+  },
+  {
+    "generated_at": "2026-12-10T09:27:31.531859+00:00",
+    "topic_title": "Google Just Dropped Nano Banana 3 Into Search: Here Is How Image Generation is Changing",
+    "content_pillar": "AI FRONTIER",
+    "theme": "lime_spark",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/"
+    ]
+  },
+  {
+    "generated_at": "2026-12-10T11:31:00.581599+00:00",
+    "topic_title": "NVIDIA Just Released Reflex 2 to Eliminate Latency on All GeForce RTX GPUs",
+    "content_pillar": "GAMING LORE",
+    "theme": "violet_hype",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+    ]
+  },
+  {
+    "generated_at": "2026-12-13T11:30:50.626238+00:00",
+    "topic_title": "Why OpenAI's Revenue Slowdown Exposes the Ultimate Trap of Software Subscriptions",
+    "content_pillar": "MARKETING PSYCHOLOGY",
+    "theme": "violet_hype",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+    ]
+  },
+  {
+    "generated_at": "2026-12-13T13:15:36.847239+00:00",
+    "topic_title": "Former OpenAI and Anthropic Safety Insiders Lobby Lawmakers",
+    "content_pillar": "AI NEWS",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://techcrunch.com/2026/12/12/ex-openai-and-anthropic-safety-insiders-turn-to-lawmakers-to-rein-in-former-employers/"
+    ]
+  },
+  {
+    "generated_at": "2026-12-13T13:27:51.547889+00:00",
+    "topic_title": "Researchers Derailed AI Cyberattacks Using Video Games",
+    "content_pillar": "AI RELEASES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://www.theverge.com/ai-artificial-intelligence/1055420/researchers-derailed-ai-cyberattacks-with-video-games"
+    ]
+  },
+  {
+    "generated_at": "2026-12-13T13:43:33.139960+00:00",
+    "topic_title": "NVIDIA Expands AI Data Center Footprint with Multi-Billion Infrastructure Investment",
+    "content_pillar": "CHIPS & COMPUTE",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": []
+  },
+  {
+    "generated_at": "2026-12-13T14:26:27.385903+00:00",
+    "topic_title": "OpenAI Boardroom Shifts Focus Amid Ongoing Corporate Restructuring",
+    "content_pillar": "BOARDROOM WATCH",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": []
+  },
+  {
+    "generated_at": "2026-12-13T14:29:43.193645+00:00",
+    "topic_title": "Stripe Reports Massive Surge in AI Agent Transactions",
+    "content_pillar": "AI BY THE NUMBERS",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": []
+  },
+  {
+    "generated_at": "2026-12-13T14:37:31.490669+00:00",
+    "topic_title": "When the Prompt Engineer Refuses to Accept the Code Actually Works on the First Try",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": []
+  },
+  {
+    "generated_at": "2026-12-13T14:46:34.924708+00:00",
+    "topic_title": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": []
+  }
+]

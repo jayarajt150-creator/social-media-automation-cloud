@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-13T14:47:17.458894+00:00",
+  "items": {
+    "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
+      "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
+      "source_topic": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "platform": "linkedin",
+      "generated_at": "2026-11-26T17:38:05.141541+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "succeeded",
+          "attempts": 1,
+          "updated_at": "2026-11-26T18:32:51.265015+00:00",
+          "external_id": "urn:li:share:7531773315422806016",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7531773315422806016/",
+          "error": null,
+          "verification": "user_confirmed_live_in_first_test_run"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "AI MARKETING"
+    },
+    "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e": {
+      "content_fingerprint": "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e",
+      "source_topic": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "platform": "instagram",
+      "generated_at": "2026-11-26T17:38:05.141541+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "succeeded",
+          "attempts": 1,
+          "updated_at": "2026-11-26T18:32:51.265015+00:00",
+          "external_id": "18065989619557253",
+          "error": null,
+          "verification": "user_confirmed_live_in_first_test_run"
+        }
+      },
+      "content_pillar": "AI MARKETING"
+    },
+    "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022": {
+      "content_fingerprint": "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022",
+      "source_topic": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
+      "platform": "linkedin",
+      "generated_at": "2026-11-27T16:56:43.405389+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-27T16:56:49.238474+00:00",
+          "updated_at": "2026-11-27T16:56:52.865539+00:00",
+          "error": null,
+          "finished_at": "2026-11-27T16:56:52.865526+00:00",
+          "external_id": "urn:li:share:7532125299464134656",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532125299464134656/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "376620ab432f549676949d04549b2e57edcac0aae16e79fd3f464be2497fa0d8": {
+      "content_fingerprint": "376620ab432f549676949d04549b2e57edcac0aae16e79fd3f464be2497fa0d8",
+      "source_topic": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
+      "platform": "instagram",
+      "generated_at": "2026-11-27T16:56:43.405389+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-27T16:56:53.889331+00:00",
+          "updated_at": "2026-11-27T16:57:10.569134+00:00",
+          "error": null,
+          "finished_at": "2026-11-27T16:57:10.569121+00:00",
+          "external_id": "18000869367020523",
+          "permalink": null
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "c9173ded8b102151b557c7f505905662acb478f9ac0c2cfeec649c7748c612ac": {
+      "content_fingerprint": "c9173ded8b102151b557c7f505905662acb478f9ac0c2cfeec649c7748c612ac",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "linkedin",
+      "generated_at": "2026-11-28T16:54:32.148300+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-28T16:54:37.904795+00:00",
+          "updated_at": "2026-11-28T16:54:42.432912+00:00",
+          "error": null,
+          "finished_at": "2026-11-28T16:54:42.432899+00:00",
+          "external_id": "urn:li:share:7532487139620569088",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532487139620569088/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "CLOUD & SEO"
+    },
+    "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262": {
+      "content_fingerprint": "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "instagram",
+      "generated_at": "2026-11-28T16:54:32.148300+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-28T16:54:43.400333+00:00",
+          "updated_at": "2026-11-28T16:55:06.948007+00:00",
+          "error": null,
+          "finished_at": "2026-11-28T16:55:06.947990+00:00",
+          "external_id": "18345475114278196",
+          "permalink": null
+        }
+      },
+      "content_pillar": "CLOUD & SEO"
+    },
+    "b3aa298fac38229d26b8f2897af5b762d241a3b27761bf5d0ebc2481b4debeb8": {
+      "content_fingerprint": "b3aa298fac38229d26b8f2897af5b762d241a3b27761bf5d0ebc2481b4debeb8",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "linkedin",
+      "generated_at": "2026-11-29T04:42:52.822610+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-11-29T04:42:58.637029+00:00",
+          "updated_at": "2026-11-29T04:43:01.438163+00:00",
+          "error": "{\"isError\":true,\"error\":\"The \\\"Content - URL\\\" field cannot be blank if the Content - Image URL, Content - Title, or Content - Description fields have a value. Please enter a value for the \\\"Content - URL\\\" field.\"}",
+          "finished_at": "2026-11-29T04:43:01.438152+00:00",
+          "external_id": null,
+          "permalink": null
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "CLOUD & SEO"
+    },
+    "f066724e562bb08811814fdd9980cbf8a015caf1a1686e38f870fdac24b3418b": {
+      "content_fingerprint": "f066724e562bb08811814fdd9980cbf8a015caf1a1686e38f870fdac24b3418b",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "linkedin",
+      "generated_at": "2026-11-29T04:45:31.339562+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T04:45:36.882560+00:00",
+          "updated_at": "2026-11-29T04:45:40.712486+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T04:45:40.712472+00:00",
+          "external_id": "urn:li:share:7532666062656544768",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532666062656544768/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "CLOUD & SEO"
+    },
+    "5633f927aa49daaf99b895a2618247be3b56c4e615f3f5d9e6169c2c45a92753": {
+      "content_fingerprint": "5633f927aa49daaf99b895a2618247be3b56c4e615f3f5d9e6169c2c45a92753",
+      "source_topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "platform": "instagram",
+      "generated_at": "2026-11-29T04:45:31.339562+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T04:45:41.639649+00:00",
+          "updated_at": "2026-11-29T04:46:11.733010+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T04:46:11.732998+00:00",
+          "external_id": "18129052603684615",
+          "permalink": null
+        }
+      },
+      "content_pillar": "CLOUD & SEO"
+    },
+    "9937c6accc70d7fb1e232d9e1f5f838007832432de3d0a92a9ff96d7df21e67a": {
+      "content_fingerprint": "9937c6accc70d7fb1e232d9e1f5f838007832432de3d0a92a9ff96d7df21e67a",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "linkedin",
+      "generated_at": "2026-11-29T06:58:11.336994+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T06:58:16.945483+00:00",
+          "updated_at": "2026-11-29T06:58:21.441130+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T06:58:21.441119+00:00",
+          "external_id": "urn:li:share:7532699452080312320",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532699452080312320/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8": {
+      "content_fingerprint": "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "instagram",
+      "generated_at": "2026-11-29T06:58:11.336994+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T06:58:22.550003+00:00",
+          "updated_at": "2026-11-29T06:58:48.773880+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T06:58:48.773865+00:00",
+          "external_id": "18084696806429440",
+          "permalink": null
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "86c6833c3b91729fd1a5bad64658f6538a21762017a14cf832caa511ceeca458": {
+      "content_fingerprint": "86c6833c3b91729fd1a5bad64658f6538a21762017a14cf832caa511ceeca458",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "linkedin",
+      "generated_at": "2026-11-29T13:17:29.140421+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T13:17:36.040771+00:00",
+          "updated_at": "2026-11-29T13:17:42.868159+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T13:17:42.868148+00:00",
+          "external_id": "urn:li:share:7532794911964962816",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532794911964962816/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "a56238a500f9b77ebe922fbcfd04f0a2387e89c43fddf5381def272b988138bb": {
+      "content_fingerprint": "a56238a500f9b77ebe922fbcfd04f0a2387e89c43fddf5381def272b988138bb",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "instagram",
+      "generated_at": "2026-11-29T13:17:29.140421+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-11-29T13:17:44.288047+00:00",
+          "updated_at": "2026-11-29T13:17:47.990517+00:00",
+          "error": "{\"isError\":true,\"error\":\"Could not upload media file. Unsupported post request. Object with ID '02cb3f55-3d8f-800b-b50d-256c33e8367e' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api\"}",
+          "finished_at": "2026-11-29T13:17:47.990506+00:00",
+          "external_id": null,
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "49465c767eaaa0f06857021670419ec22822111a90e48d6091caf2b0d5bc035b": {
+      "content_fingerprint": "49465c767eaaa0f06857021670419ec22822111a90e48d6091caf2b0d5bc035b",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "linkedin",
+      "generated_at": "2026-11-29T19:28:58.528679+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-11-29T19:29:05.605039+00:00",
+          "updated_at": "2026-11-29T19:29:10.965390+00:00",
+          "error": null,
+          "finished_at": "2026-11-29T19:29:10.965379+00:00",
+          "external_id": "urn:li:share:7532888403101712384",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7532888403101712384/"
+        },
+        "instagram": {
+          "status": "pending",
+          "attempts": 0
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "5a1447f071bb17da4ef4e0e33c65498bb1640088d52ce2004b7a29ce63708d17": {
+      "content_fingerprint": "5a1447f071bb17da4ef4e0e33c65498bb1640088d52ce2004b7a29ce63708d17",
+      "source_topic": "AI search volatility: What it means for your traffic",
+      "platform": "instagram",
+      "generated_at": "2026-11-29T19:28:58.528679+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "pending",
+          "attempts": 0
+        },
+        "instagram": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-11-29T19:29:12.448741+00:00",
+          "updated_at": "2026-11-29T19:29:17.851243+00:00",
+          "error": "{\"isError\":true,\"error\":\"Could not upload media file. Unsupported post request. Object with ID '02cb3f55-3d8f-800b-b50d-256c33e8367e' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api\"}",
+          "finished_at": "2026-11-29T19:29:17.851233+00:00",
+          "external_id": null,
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
+        }
+      },
+      "content_pillar": "AI SEARCH"
+    },
+    "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71": {
+      "content_fingerprint": "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71",
+      "source_topic": "The Great Emu War: When the Australian Army Lost to Birds",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T09:47:47.007610+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-12-01T09:47:59.411200+00:00",
+          "updated_at": "2026-12-01T09:48:07.922068+00:00",
+          "error": "{\"isError\":true,\"error\":\"Code execution hit an error (error_id: 898e0b06-7eb0-4d55-a30e-3195ed35dbff).\",\"error_id\":\"898e0b06-7eb0-4d55-a30e-3195ed35dbff\"}",
+          "finished_at": "2026-12-01T09:48:07.922056+00:00",
+          "external_id": null,
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
+        }
+      },
+      "content_pillar": "Absurd and hilarious true history facts"
+    },
+    "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0": {
+      "content_fingerprint": "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0",
+      "source_topic": "Cows Have Best Friends and Get Stressed When Separated",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T09:54:28.114999+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-12-01T09:54:42.817862+00:00",
+          "updated_at": "2026-12-01T09:54:48.008505+00:00",
+          "error": "{\"isError\":false,\"results\":{\"data\":{\"isError\":true,\"step\":\"upload_binary\",\"status\":415,\"error\":\"{\\\"errors\\\":[{\\\"status\\\":\\\"415\\\",\\\"code\\\":\\\"FST_ERR_CTP_INVALID_MEDIA_TYPE\\\",\\\"title\\\":\\\"FastifyError\\\",\\\"detail\\\":\\\"Unsupported Media Type\\\"}]}\"},\"logs\":[\"Step 1: get_me\\nme id: mnvSlPtHTz\\nStep 2: register_upload\\nasset: urn:li:digitalmediaAsset:D5622AQGLNOklGieStA uploadUrl: https://www.linkedin.com/dms-uploads/sp/v2/D5622AQGLNOklGieStA/uploaded-image/B56aIxBzzmKMAA-/0?ca=vector_feedshare&cn=uploads&iri=B01-86&sync=0&v=beta&ut=1gKqL71b7iNIw1\\nStep 3: upload_binary\"]},\"timing\":{\"totalMs\":3155,\"sandboxMs\":3036,\"executionMs\":2240}}\nAction run ID: run_4d30b559.",
+          "finished_at": "2026-12-01T09:54:48.008487+00:00",
+          "external_id": null,
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
+        }
+      },
+      "content_pillar": "Bizarre science, space, and animal facts"
+    },
+    "40e9dae98fa7f290ac2c091c129db12254228b1a5a6acd947eb392a11b57b54c": {
+      "content_fingerprint": "40e9dae98fa7f290ac2c091c129db12254228b1a5a6acd947eb392a11b57b54c",
+      "source_topic": "Cows Have Best Friends and Get Stressed When Separated",
+      "platform": "instagram",
+      "generated_at": "2026-12-01T09:54:28.114999+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-01T09:54:49.288517+00:00",
+          "updated_at": "2026-12-01T09:55:08.314157+00:00",
+          "error": null,
+          "finished_at": "2026-12-01T09:55:08.314144+00:00",
+          "external_id": "18205796545376072",
+          "permalink": null
+        }
+      },
+      "content_pillar": "Bizarre science, space, and animal facts"
+    },
+    "a8bb37772c50f1cb9badb8670d88c8d0ef64d510c17427083e520de8b4b72246": {
+      "content_fingerprint": "a8bb37772c50f1cb9badb8670d88c8d0ef64d510c17427083e520de8b4b72246",
+      "source_topic": "The Time Wikipedia’s Co-Founder Accidentally Invented the World's Most Annoying Web Trend",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T10:01:45.947695+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "failed",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:02:00.815699+00:00",
+          "updated_at": "2026-12-01T10:02:09.046779+00:00",
+          "error": "RuntimeError: LinkedIn image upload registration did not return author, asset, and uploadUrl.",
+          "finished_at": "2026-12-01T10:02:09.046768+00:00",
+          "external_id": null,
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
+        }
+      },
+      "content_pillar": "Pop culture rabbit holes and viral moments"
+    },
+    "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3": {
+      "content_fingerprint": "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3",
+      "source_topic": "The Time Wikipedia’s Co-Founder Accidentally Invented the World's Most Annoying Web Trend",
+      "platform": "instagram",
+      "generated_at": "2026-12-01T10:01:45.947695+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:02:10.763445+00:00",
+          "updated_at": "2026-12-01T10:02:31.624271+00:00",
+          "error": null,
+          "finished_at": "2026-12-01T10:02:31.624258+00:00",
+          "external_id": "18013159461007688",
+          "permalink": null
+        }
+      },
+      "content_pillar": "Pop culture rabbit holes and viral moments"
+    },
+    "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1": {
+      "content_fingerprint": "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1",
+      "source_topic": "The Accidental Invention of the World's First Microwave Dinner",
+      "platform": "linkedin",
+      "generated_at": "2026-12-01T10:08:36.680640+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:08:49.155689+00:00",
+          "updated_at": "2026-12-01T10:08:57.303400+00:00",
+          "error": null,
+          "finished_at": "2026-12-01T10:08:57.303388+00:00",
+          "external_id": "urn:li:share:7533472195092824064",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7533472195092824064/"
+        }
+      },
+      "content_pillar": "Strange laws, accidental inventions, and real-world oddities"
+    },
+    "132246e282e0919ff6bf71ea231b77e6cdad5252de75c7207353db55eaa47bd8": {
+      "content_fingerprint": "132246e282e0919ff6bf71ea231b77e6cdad5252de75c7207353db55eaa47bd8",
+      "source_topic": "The Accidental Invention of the World's First Microwave Dinner",
+      "platform": "instagram",
+      "generated_at": "2026-12-01T10:08:36.680640+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-01T10:08:58.905035+00:00",
+          "updated_at": "2026-12-01T10:09:17.508580+00:00",
+          "error": null,
+          "finished_at": "2026-12-01T10:09:17.508564+00:00",
+          "external_id": "18150210157594148",
+          "permalink": null
+        }
+      },
+      "content_pillar": "Strange laws, accidental inventions, and real-world oddities"
+    },
+    "afeca88a7f7c11fdcefcab46092717a8ecae87e6ca1f248eb3721bcdcca33872": {
+      "content_fingerprint": "afeca88a7f7c11fdcefcab46092717a8ecae87e6ca1f248eb3721bcdcca33872",
+      "source_topic": "The World of Warcraft Corrupted Blood Incident",
+      "platform": "linkedin",
+      "generated_at": "2026-12-03T11:31:00.167825+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-03T11:31:10.999676+00:00",
+          "updated_at": "2026-12-03T11:31:21.513238+00:00",
+          "error": null,
+          "finished_at": "2026-12-03T11:31:21.513226+00:00",
+          "external_id": "urn:li:share:7534217708582658049",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7534217708582658049/"
+        }
+      },
+      "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories"
+    },
+    "c3f3f520266a134dbdf9c67b64e704da6a6fc3fad52c946605da6403f8c42c26": {
+      "content_fingerprint": "c3f3f520266a134dbdf9c67b64e704da6a6fc3fad52c946605da6403f8c42c26",
+      "source_topic": "The World of Warcraft Corrupted Blood Incident",
+      "platform": "instagram",
+      "generated_at": "2026-12-03T11:31:00.167825+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-03T11:31:22.610485+00:00",
+          "updated_at": "2026-12-03T11:31:44.364840+00:00",
+          "error": null,
+          "finished_at": "2026-12-03T11:31:44.364826+00:00",
+          "external_id": "17914950018598949",
+          "permalink": null
+        }
+      },
+      "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories"
+    },
+    "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41": {
+      "content_fingerprint": "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41",
+      "source_topic": "The Secret iPhone Button Hidden Entirely on the Back of Your Phone",
+      "platform": "linkedin",
+      "generated_at": "2026-12-06T11:30:49.009340+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-06T11:30:59.246055+00:00",
+          "updated_at": "2026-12-06T11:31:12.415612+00:00",
+          "error": null,
+          "finished_at": "2026-12-06T11:31:12.415600+00:00",
+          "external_id": "urn:li:share:7535304833134796800",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7535304833134796800/"
+        }
+      },
+      "content_pillar": "TECH TIPS & TRICKS"
+    },
+    "a785daf14a5280d9c5ce61f950d7cc81f0d026f8c13f5c2f3d4ecb4e9938e80a": {
+      "content_fingerprint": "a785daf14a5280d9c5ce61f950d7cc81f0d026f8c13f5c2f3d4ecb4e9938e80a",
+      "source_topic": "The Secret iPhone Button Hidden Entirely on the Back of Your Phone",
+      "platform": "instagram",
+      "generated_at": "2026-12-06T11:30:49.009340+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-06T11:31:13.901337+00:00",
+          "updated_at": "2026-12-06T11:31:31.901707+00:00",
+          "error": null,
+          "finished_at": "2026-12-06T11:31:31.901691+00:00",
+          "external_id": "18361851820175230",
+          "permalink": null
+        }
+      },
+      "content_pillar": "TECH TIPS & TRICKS"
+    },
+    "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b": {
+      "content_fingerprint": "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b",
+      "source_topic": "Turn Any Boring Document Into a Fully Flawed, Entertaining Podcast Using Free AI",
+      "platform": "linkedin",
+      "generated_at": "2026-12-08T11:30:53.646876+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-08T11:31:04.105383+00:00",
+          "updated_at": "2026-12-08T11:31:14.772066+00:00",
+          "error": null,
+          "finished_at": "2026-12-08T11:31:14.772054+00:00",
+          "external_id": "urn:li:share:7536029619460882433",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536029619460882433/"
+        }
+      },
+      "content_pillar": "AI TOOLBOX"
+    },
+    "13fab803262df77dc8bc041b57e88e02bfba2896d3c98acad078641eb0cf30e3": {
+      "content_fingerprint": "13fab803262df77dc8bc041b57e88e02bfba2896d3c98acad078641eb0cf30e3",
+      "source_topic": "Turn Any Boring Document Into a Fully Flawed, Entertaining Podcast Using Free AI",
+      "platform": "instagram",
+      "generated_at": "2026-12-08T11:30:53.646876+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-08T11:31:15.928441+00:00",
+          "updated_at": "2026-12-08T11:31:39.573965+00:00",
+          "error": null,
+          "finished_at": "2026-12-08T11:31:39.573950+00:00",
+          "external_id": "18151246540576107",
+          "permalink": null
+        }
+      },
+      "content_pillar": "AI TOOLBOX"
+    },
+    "659cd5a7a8f925e36384d5e9e79737d1365aa92297c1cfabebd427c8030b574a": {
+      "content_fingerprint": "659cd5a7a8f925e36384d5e9e79737d1365aa92297c1cfabebd427c8030b574a",
+      "source_topic": "The Rise of NPC Streaming on TikTok: Why People Are Paying Real Money for 'Ice Cream So Good'",
+      "platform": "linkedin",
+      "generated_at": "2026-12-09T08:51:33.737886+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-09T08:51:44.824592+00:00",
+          "updated_at": "2026-12-09T08:51:55.323017+00:00",
+          "error": null,
+          "finished_at": "2026-12-09T08:51:55.323006+00:00",
+          "external_id": "urn:li:share:7536351912380706816",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536351912380706816/"
+        }
+      },
+      "content_pillar": "TREND RADAR"
+    },
+    "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449": {
+      "content_fingerprint": "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449",
+      "source_topic": "The Rise of NPC Streaming on TikTok: Why People Are Paying Real Money for 'Ice Cream So Good'",
+      "platform": "instagram",
+      "generated_at": "2026-12-09T08:51:33.737886+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-09T08:51:56.559594+00:00",
+          "updated_at": "2026-12-09T08:52:18.158940+00:00",
+          "error": null,
+          "finished_at": "2026-12-09T08:52:18.158926+00:00",
+          "external_id": "18103276514676124",
+          "permalink": null
+        }
+      },
+      "content_pillar": "TREND RADAR"
+    },
+    "469f2d7193738b0d7cf9743fb213b9a084fd7469ea805ff2352ec367f04c54da": {
+      "content_fingerprint": "469f2d7193738b0d7cf9743fb213b9a084fd7469ea805ff2352ec367f04c54da",
+      "source_topic": "NVIDIA Just Released Reflex 2 to Eliminate Latency on All GeForce RTX GPUs",
+      "platform": "linkedin",
+      "generated_at": "2026-12-10T11:31:00.581599+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-10T11:31:10.714889+00:00",
+          "updated_at": "2026-12-10T11:31:23.534436+00:00",
+          "error": null,
+          "finished_at": "2026-12-10T11:31:23.534426+00:00",
+          "external_id": "urn:li:share:7536754432852807680",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536754432852807680/"
+        }
+      },
+      "content_pillar": "GAMING LORE",
+      "source_urls": [
+        "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+      ]
+    },
+    "02b516cebf416adab75c6edf0b061b2901319e5f142525086b983915a7ed8e75": {
+      "content_fingerprint": "02b516cebf416adab75c6edf0b061b2901319e5f142525086b983915a7ed8e75",
+      "source_topic": "NVIDIA Just Released Reflex 2 to Eliminate Latency on All GeForce RTX GPUs",
+      "platform": "instagram",
+      "generated_at": "2026-12-10T11:31:00.581599+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-10T11:31:24.999472+00:00",
+          "updated_at": "2026-12-10T11:31:42.804427+00:00",
+          "error": null,
+          "finished_at": "2026-12-10T11:31:42.804413+00:00",
+          "external_id": "18054718085820361",
+          "permalink": null
+        }
+      },
+      "content_pillar": "GAMING LORE",
+      "source_urls": [
+        "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+      ]
+    },
+    "3e66ea0452411e27f75599f5143358ce073850e4c04a938f3e5042f81e2d9191": {
+      "content_fingerprint": "3e66ea0452411e27f75599f5143358ce073850e4c04a938f3e5042f81e2d9191",
+      "source_topic": "Why OpenAI's Revenue Slowdown Exposes the Ultimate Trap of Software Subscriptions",
+      "platform": "linkedin",
+      "generated_at": "2026-12-13T11:30:50.626238+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-13T11:31:00.354912+00:00",
+          "updated_at": "2026-12-13T11:31:11.339223+00:00",
+          "error": null,
+          "finished_at": "2026-12-13T11:31:11.339211+00:00",
+          "external_id": "urn:li:share:7537841543617990656",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537841543617990656/"
+        }
+      },
+      "content_pillar": "MARKETING PSYCHOLOGY",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+      ]
+    },
+    "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b": {
+      "content_fingerprint": "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b",
+      "source_topic": "Why OpenAI's Revenue Slowdown Exposes the Ultimate Trap of Software Subscriptions",
+      "platform": "instagram",
+      "generated_at": "2026-12-13T11:30:50.626238+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-13T11:31:12.547482+00:00",
+          "updated_at": "2026-12-13T11:31:33.074267+00:00",
+          "error": null,
+          "finished_at": "2026-12-13T11:31:33.074252+00:00",
+          "external_id": "17995677428863065",
+          "permalink": null
+        }
+      },
+      "content_pillar": "MARKETING PSYCHOLOGY",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+      ]
+    },
+    "7eda83eeda2797b2a0e0454d19bb01b4a336ec0d44f7f1021d990405e36ea5fa": {
+      "content_fingerprint": "7eda83eeda2797b2a0e0454d19bb01b4a336ec0d44f7f1021d990405e36ea5fa",
+      "source_topic": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+      "platform": "linkedin",
+      "generated_at": "2026-12-13T14:46:34.924708+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-13T14:46:44.128098+00:00",
+          "updated_at": "2026-12-13T14:46:55.323278+00:00",
+          "error": null,
+          "finished_at": "2026-12-13T14:46:55.323267+00:00",
+          "external_id": "urn:li:share:7537890802924994561",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537890802924994561/"
+        }
+      },
+      "content_pillar": "AI MEMES"
+    },
+    "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63": {
+      "content_fingerprint": "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63",
+      "source_topic": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+      "platform": "instagram",
+      "generated_at": "2026-12-13T14:46:34.924708+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "submitted",
+          "attempts": 1,
+          "started_at": "2026-12-13T14:46:56.481414+00:00",
+          "updated_at": "2026-12-13T14:47:17.458847+00:00",
+          "error": null,
+          "finished_at": "2026-12-13T14:47:17.458832+00:00",
+          "external_id": "18142605569495234",
+          "permalink": null
+        }
+      },
+      "content_pillar": "AI MEMES"
+    }
+  }
+}

@@ -1,0 +1,576 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-13T14:47:17.458894+00:00",
+  "items": [
+    {
+      "topic": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
+      "generated_at": "2026-12-13T14:46:34.924708+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "When the Prompt Engineer Refuses to Accept the Code Actually Works on the First Try",
+      "generated_at": "2026-12-13T14:37:31.490669+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Stripe Reports Massive Surge in AI Agent Transactions",
+      "generated_at": "2026-12-13T14:29:43.193645+00:00",
+      "content_pillar": "AI BY THE NUMBERS",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "OpenAI Boardroom Shifts Focus Amid Ongoing Corporate Restructuring",
+      "generated_at": "2026-12-13T14:26:27.385903+00:00",
+      "content_pillar": "BOARDROOM WATCH",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "NVIDIA Expands AI Data Center Footprint with Multi-Billion Infrastructure Investment",
+      "generated_at": "2026-12-13T13:43:33.139960+00:00",
+      "content_pillar": "CHIPS & COMPUTE",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Researchers Derailed AI Cyberattacks Using Video Games",
+      "generated_at": "2026-12-13T13:27:51.547889+00:00",
+      "content_pillar": "AI RELEASES",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://www.theverge.com/ai-artificial-intelligence/1055420/researchers-derailed-ai-cyberattacks-with-video-games"
+      ],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Former OpenAI and Anthropic Safety Insiders Lobby Lawmakers",
+      "generated_at": "2026-12-13T13:15:36.847239+00:00",
+      "content_pillar": "AI NEWS",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/ex-openai-and-anthropic-safety-insiders-turn-to-lawmakers-to-rein-in-former-employers/"
+      ],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Why OpenAI's Revenue Slowdown Exposes the Ultimate Trap of Software Subscriptions",
+      "generated_at": "2026-12-13T11:30:50.626238+00:00",
+      "content_pillar": "MARKETING PSYCHOLOGY",
+      "theme": "violet_hype",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+      ],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "NVIDIA Just Released Reflex 2 to Eliminate Latency on All GeForce RTX GPUs",
+      "generated_at": "2026-12-10T11:31:00.581599+00:00",
+      "content_pillar": "GAMING LORE",
+      "theme": "violet_hype",
+      "source_urls": [
+        "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+      ],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Google Just Dropped Nano Banana 3 Into Search: Here Is How Image Generation is Changing",
+      "generated_at": "2026-12-10T09:27:31.531859+00:00",
+      "content_pillar": "AI FRONTIER",
+      "theme": "lime_spark",
+      "source_urls": [
+        "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/"
+      ],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The Rise of NPC Streaming on TikTok: Why People Are Paying Real Money for 'Ice Cream So Good'",
+      "generated_at": "2026-12-09T08:51:33.737886+00:00",
+      "content_pillar": "TREND RADAR",
+      "theme": "electric_sky",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Turn Any Boring Document Into a Fully Flawed, Entertaining Podcast Using Free AI",
+      "generated_at": "2026-12-08T11:30:53.646876+00:00",
+      "content_pillar": "AI TOOLBOX",
+      "theme": "coral_pop",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The Secret iPhone Button Hidden Entirely on the Back of Your Phone",
+      "generated_at": "2026-12-06T11:30:49.009340+00:00",
+      "content_pillar": "TECH TIPS & TRICKS",
+      "theme": "coral_pop",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The World of Warcraft Corrupted Blood Incident",
+      "generated_at": "2026-12-03T11:31:00.167825+00:00",
+      "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories",
+      "theme": "lime_spark",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The Accidental Invention of the World's First Microwave Dinner",
+      "generated_at": "2026-12-01T10:08:36.680640+00:00",
+      "content_pillar": "Strange laws, accidental inventions, and real-world oddities",
+      "theme": "coral_pop",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The Time Wikipedia’s Co-Founder Accidentally Invented the World's Most Annoying Web Trend",
+      "generated_at": "2026-12-01T10:01:45.947695+00:00",
+      "content_pillar": "Pop culture rabbit holes and viral moments",
+      "theme": "emerald_editorial",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Cows Have Best Friends and Get Stressed When Separated",
+      "generated_at": "2026-12-01T09:54:28.114999+00:00",
+      "content_pillar": "Bizarre science, space, and animal facts",
+      "theme": "violet_hype",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The Great Emu War: When the Australian Army Lost to Birds",
+      "generated_at": "2026-12-01T09:47:47.007610+00:00",
+      "content_pillar": "Absurd and hilarious true history facts",
+      "theme": "violet_hype",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "AI search volatility: What it means for your traffic",
+      "generated_at": "2026-11-29T19:28:58.528679+00:00",
+      "content_pillar": "AI SEARCH",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "AI search volatility: What it means for your traffic",
+      "generated_at": "2026-11-29T13:40:36.334023+00:00",
+      "content_pillar": "AI SEARCH",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "AI search volatility: What it means for your traffic",
+      "generated_at": "2026-11-29T13:17:29.140421+00:00",
+      "content_pillar": "AI SEARCH",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "AI search volatility: What it means for your traffic",
+      "generated_at": "2026-11-29T06:58:11.336994+00:00",
+      "content_pillar": "AI SEARCH",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "generated_at": "2026-11-29T05:46:53.483600+00:00",
+      "content_pillar": "CLOUD & SEO",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "generated_at": "2026-11-29T04:45:31.339562+00:00",
+      "content_pillar": "CLOUD & SEO",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "generated_at": "2026-11-29T04:42:52.822610+00:00",
+      "content_pillar": "CLOUD & SEO",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "generated_at": "2026-11-28T16:54:32.148300+00:00",
+      "content_pillar": "CLOUD & SEO",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "Are Google AI Mode and AI Overviews ad clicks more valuable? - Search Engine Land",
+      "generated_at": "2026-11-27T16:56:43.405389+00:00",
+      "content_pillar": "AI SEARCH",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    },
+    {
+      "topic": "The AI Marketing Paradox: Managing Abundant Content and Harder Strategic Decisions",
+      "generated_at": "2026-11-26T17:38:05.141541+00:00",
+      "content_pillar": "AI MARKETING",
+      "theme": "",
+      "source_urls": [],
+      "linkedin": {
+        "hook": "",
+        "body": "",
+        "cta": "",
+        "hashtags": [],
+        "poster_url": null
+      },
+      "instagram": {
+        "caption": "",
+        "hashtags": [],
+        "slides": [],
+        "slide_urls": []
+      }
+    }
+  ]
+}
