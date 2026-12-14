@@ -156,5 +156,15 @@
     "theme": "emerald_editorial",
     "status": "generated_not_published",
     "source_urls": []
+  },
+  {
+    "generated_at": "2026-12-14T07:11:33.662159+00:00",
+    "topic_title": "When Claude users ask for peak safety while secretly testing its limits",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://techcrunch.com/2026/12/13/claude-users-biggest-request-is-ai-safety/"
+    ]
   }
 ]
