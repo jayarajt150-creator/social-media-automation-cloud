@@ -21,7 +21,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "AI MARKETING"
     },
     "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e": {
       "content_fingerprint": "273878bd0b0288955f4f2b5e8b27352d5459e3364c05f10ee8469bb4a0f2f94e",
@@ -41,7 +42,8 @@
           "error": null,
           "verification": "user_confirmed_live_in_first_test_run"
         }
-      }
+      },
+      "content_pillar": "AI MARKETING"
     },
     "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022": {
       "content_fingerprint": "60409627d3684ff423fa320c676e90df0a40639894058b674d58ea7435f2e022",
@@ -63,7 +65,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "376620ab432f549676949d04549b2e57edcac0aae16e79fd3f464be2497fa0d8": {
       "content_fingerprint": "376620ab432f549676949d04549b2e57edcac0aae16e79fd3f464be2497fa0d8",
@@ -85,7 +88,8 @@
           "external_id": "18000869367020523",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "c9173ded8b102151b557c7f505905662acb478f9ac0c2cfeec649c7748c612ac": {
       "content_fingerprint": "c9173ded8b102151b557c7f505905662acb478f9ac0c2cfeec649c7748c612ac",
@@ -107,7 +111,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "CLOUD & SEO"
     },
     "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262": {
       "content_fingerprint": "cfd128a11d4f0f5b3bd4c8d7260cf5ec812e42bb6ebdac2c6c06af3a1db3a262",
@@ -129,7 +134,8 @@
           "external_id": "18345475114278196",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "CLOUD & SEO"
     },
     "b3aa298fac38229d26b8f2897af5b762d241a3b27761bf5d0ebc2481b4debeb8": {
       "content_fingerprint": "b3aa298fac38229d26b8f2897af5b762d241a3b27761bf5d0ebc2481b4debeb8",
@@ -151,7 +157,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "CLOUD & SEO"
     },
     "f066724e562bb08811814fdd9980cbf8a015caf1a1686e38f870fdac24b3418b": {
       "content_fingerprint": "f066724e562bb08811814fdd9980cbf8a015caf1a1686e38f870fdac24b3418b",
@@ -173,7 +180,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "CLOUD & SEO"
     },
     "5633f927aa49daaf99b895a2618247be3b56c4e615f3f5d9e6169c2c45a92753": {
       "content_fingerprint": "5633f927aa49daaf99b895a2618247be3b56c4e615f3f5d9e6169c2c45a92753",
@@ -195,7 +203,8 @@
           "external_id": "18129052603684615",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "CLOUD & SEO"
     },
     "9937c6accc70d7fb1e232d9e1f5f838007832432de3d0a92a9ff96d7df21e67a": {
       "content_fingerprint": "9937c6accc70d7fb1e232d9e1f5f838007832432de3d0a92a9ff96d7df21e67a",
@@ -217,7 +226,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8": {
       "content_fingerprint": "daad7859bfffb5257bc8ed6254571fe1c9562138ec6a2738b83c0d330db20ac8",
@@ -239,7 +249,8 @@
           "external_id": "18084696806429440",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "86c6833c3b91729fd1a5bad64658f6538a21762017a14cf832caa511ceeca458": {
       "content_fingerprint": "86c6833c3b91729fd1a5bad64658f6538a21762017a14cf832caa511ceeca458",
@@ -261,7 +272,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "a56238a500f9b77ebe922fbcfd04f0a2387e89c43fddf5381def272b988138bb": {
       "content_fingerprint": "a56238a500f9b77ebe922fbcfd04f0a2387e89c43fddf5381def272b988138bb",
@@ -274,16 +286,18 @@
           "attempts": 0
         },
         "instagram": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-11-29T13:17:44.288047+00:00",
           "updated_at": "2026-11-29T13:17:47.990517+00:00",
           "error": "{\"isError\":true,\"error\":\"Could not upload media file. Unsupported post request. Object with ID '02cb3f55-3d8f-800b-b50d-256c33e8367e' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api\"}",
           "finished_at": "2026-11-29T13:17:47.990506+00:00",
           "external_id": null,
-          "permalink": null
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "49465c767eaaa0f06857021670419ec22822111a90e48d6091caf2b0d5bc035b": {
       "content_fingerprint": "49465c767eaaa0f06857021670419ec22822111a90e48d6091caf2b0d5bc035b",
@@ -305,7 +319,8 @@
           "status": "pending",
           "attempts": 0
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "5a1447f071bb17da4ef4e0e33c65498bb1640088d52ce2004b7a29ce63708d17": {
       "content_fingerprint": "5a1447f071bb17da4ef4e0e33c65498bb1640088d52ce2004b7a29ce63708d17",
@@ -318,16 +333,18 @@
           "attempts": 0
         },
         "instagram": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-11-29T19:29:12.448741+00:00",
           "updated_at": "2026-11-29T19:29:17.851243+00:00",
           "error": "{\"isError\":true,\"error\":\"Could not upload media file. Unsupported post request. Object with ID '02cb3f55-3d8f-800b-b50d-256c33e8367e' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api\"}",
           "finished_at": "2026-11-29T19:29:17.851233+00:00",
           "external_id": null,
-          "permalink": null
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
         }
-      }
+      },
+      "content_pillar": "AI SEARCH"
     },
     "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71": {
       "content_fingerprint": "1d993c37aa412f86def5fa4855e044a998602cb09ae3771e82895ccfb3837b71",
@@ -336,16 +353,18 @@
       "generated_at": "2026-12-01T09:47:47.007610+00:00",
       "platforms": {
         "linkedin": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-12-01T09:47:59.411200+00:00",
           "updated_at": "2026-12-01T09:48:07.922068+00:00",
           "error": "{\"isError\":true,\"error\":\"Code execution hit an error (error_id: 898e0b06-7eb0-4d55-a30e-3195ed35dbff).\",\"error_id\":\"898e0b06-7eb0-4d55-a30e-3195ed35dbff\"}",
           "finished_at": "2026-12-01T09:48:07.922056+00:00",
           "external_id": null,
-          "permalink": null
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
         }
-      }
+      },
+      "content_pillar": "Absurd and hilarious true history facts"
     },
     "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0": {
       "content_fingerprint": "0914c8bef60d54f2e0676b3788ee7ab8d6f81a9444df5d3217b07463e68158b0",
@@ -354,16 +373,18 @@
       "generated_at": "2026-12-01T09:54:28.114999+00:00",
       "platforms": {
         "linkedin": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-12-01T09:54:42.817862+00:00",
           "updated_at": "2026-12-01T09:54:48.008505+00:00",
           "error": "{\"isError\":false,\"results\":{\"data\":{\"isError\":true,\"step\":\"upload_binary\",\"status\":415,\"error\":\"{\\\"errors\\\":[{\\\"status\\\":\\\"415\\\",\\\"code\\\":\\\"FST_ERR_CTP_INVALID_MEDIA_TYPE\\\",\\\"title\\\":\\\"FastifyError\\\",\\\"detail\\\":\\\"Unsupported Media Type\\\"}]}\"},\"logs\":[\"Step 1: get_me\\nme id: mnvSlPtHTz\\nStep 2: register_upload\\nasset: urn:li:digitalmediaAsset:D5622AQGLNOklGieStA uploadUrl: https://www.linkedin.com/dms-uploads/sp/v2/D5622AQGLNOklGieStA/uploaded-image/B56aIxBzzmKMAA-/0?ca=vector_feedshare&cn=uploads&iri=B01-86&sync=0&v=beta&ut=1gKqL71b7iNIw1\\nStep 3: upload_binary\"]},\"timing\":{\"totalMs\":3155,\"sandboxMs\":3036,\"executionMs\":2240}}\nAction run ID: run_4d30b559.",
           "finished_at": "2026-12-01T09:54:48.008487+00:00",
           "external_id": null,
-          "permalink": null
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
         }
-      }
+      },
+      "content_pillar": "Bizarre science, space, and animal facts"
     },
     "40e9dae98fa7f290ac2c091c129db12254228b1a5a6acd947eb392a11b57b54c": {
       "content_fingerprint": "40e9dae98fa7f290ac2c091c129db12254228b1a5a6acd947eb392a11b57b54c",
@@ -381,7 +402,8 @@
           "external_id": "18205796545376072",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "Bizarre science, space, and animal facts"
     },
     "a8bb37772c50f1cb9badb8670d88c8d0ef64d510c17427083e520de8b4b72246": {
       "content_fingerprint": "a8bb37772c50f1cb9badb8670d88c8d0ef64d510c17427083e520de8b4b72246",
@@ -390,16 +412,18 @@
       "generated_at": "2026-12-01T10:01:45.947695+00:00",
       "platforms": {
         "linkedin": {
-          "status": "unknown",
+          "status": "failed",
           "attempts": 1,
           "started_at": "2026-12-01T10:02:00.815699+00:00",
           "updated_at": "2026-12-01T10:02:09.046779+00:00",
           "error": "RuntimeError: LinkedIn image upload registration did not return author, asset, and uploadUrl.",
           "finished_at": "2026-12-01T10:02:09.046768+00:00",
           "external_id": null,
-          "permalink": null
+          "permalink": null,
+          "verification": "pre_publish_error_confirmed_no_post_created"
         }
-      }
+      },
+      "content_pillar": "Pop culture rabbit holes and viral moments"
     },
     "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3": {
       "content_fingerprint": "ba87ba1b029f7523fb4f0d48750f7ee16276080ce5bc8e01031d293947059be3",
@@ -417,7 +441,8 @@
           "external_id": "18013159461007688",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "Pop culture rabbit holes and viral moments"
     },
     "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1": {
       "content_fingerprint": "21791447e56650d0e9080362786038f6b30fbc8163389faee5103b1ad59d65a1",
@@ -435,7 +460,8 @@
           "external_id": "urn:li:share:7533472195092824064",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7533472195092824064/"
         }
-      }
+      },
+      "content_pillar": "Strange laws, accidental inventions, and real-world oddities"
     },
     "132246e282e0919ff6bf71ea231b77e6cdad5252de75c7207353db55eaa47bd8": {
       "content_fingerprint": "132246e282e0919ff6bf71ea231b77e6cdad5252de75c7207353db55eaa47bd8",
@@ -453,7 +479,8 @@
           "external_id": "18150210157594148",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "Strange laws, accidental inventions, and real-world oddities"
     },
     "afeca88a7f7c11fdcefcab46092717a8ecae87e6ca1f248eb3721bcdcca33872": {
       "content_fingerprint": "afeca88a7f7c11fdcefcab46092717a8ecae87e6ca1f248eb3721bcdcca33872",
@@ -471,7 +498,8 @@
           "external_id": "urn:li:share:7534217708582658049",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7534217708582658049/"
         }
-      }
+      },
+      "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories"
     },
     "c3f3f520266a134dbdf9c67b64e704da6a6fc3fad52c946605da6403f8c42c26": {
       "content_fingerprint": "c3f3f520266a134dbdf9c67b64e704da6a6fc3fad52c946605da6403f8c42c26",
@@ -489,7 +517,8 @@
           "external_id": "17914950018598949",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "Crazy video game easter eggs and behind-the-scenes stories"
     },
     "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41": {
       "content_fingerprint": "8b0a3b3b1b3330b62d6dec718f2facad939fca327e42e497a8fb9983423e4c41",
@@ -507,7 +536,8 @@
           "external_id": "urn:li:share:7535304833134796800",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7535304833134796800/"
         }
-      }
+      },
+      "content_pillar": "TECH TIPS & TRICKS"
     },
     "a785daf14a5280d9c5ce61f950d7cc81f0d026f8c13f5c2f3d4ecb4e9938e80a": {
       "content_fingerprint": "a785daf14a5280d9c5ce61f950d7cc81f0d026f8c13f5c2f3d4ecb4e9938e80a",
@@ -525,7 +555,8 @@
           "external_id": "18361851820175230",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "TECH TIPS & TRICKS"
     },
     "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b": {
       "content_fingerprint": "f73f9235a9d1499e09c17cd2955bc64694bb2d888c6d54854958fa372e925c6b",
@@ -543,7 +574,8 @@
           "external_id": "urn:li:share:7536029619460882433",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536029619460882433/"
         }
-      }
+      },
+      "content_pillar": "AI TOOLBOX"
     },
     "13fab803262df77dc8bc041b57e88e02bfba2896d3c98acad078641eb0cf30e3": {
       "content_fingerprint": "13fab803262df77dc8bc041b57e88e02bfba2896d3c98acad078641eb0cf30e3",
@@ -561,7 +593,8 @@
           "external_id": "18151246540576107",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "AI TOOLBOX"
     },
     "659cd5a7a8f925e36384d5e9e79737d1365aa92297c1cfabebd427c8030b574a": {
       "content_fingerprint": "659cd5a7a8f925e36384d5e9e79737d1365aa92297c1cfabebd427c8030b574a",
@@ -579,7 +612,8 @@
           "external_id": "urn:li:share:7536351912380706816",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536351912380706816/"
         }
-      }
+      },
+      "content_pillar": "TREND RADAR"
     },
     "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449": {
       "content_fingerprint": "cfbcbc2ff0b25b10674a21588b743b986c413b9b0748a2099e36f076579b2449",
@@ -597,7 +631,8 @@
           "external_id": "18103276514676124",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "TREND RADAR"
     },
     "469f2d7193738b0d7cf9743fb213b9a084fd7469ea805ff2352ec367f04c54da": {
       "content_fingerprint": "469f2d7193738b0d7cf9743fb213b9a084fd7469ea805ff2352ec367f04c54da",
@@ -615,7 +650,11 @@
           "external_id": "urn:li:share:7536754432852807680",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7536754432852807680/"
         }
-      }
+      },
+      "content_pillar": "GAMING LORE",
+      "source_urls": [
+        "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+      ]
     },
     "02b516cebf416adab75c6edf0b061b2901319e5f142525086b983915a7ed8e75": {
       "content_fingerprint": "02b516cebf416adab75c6edf0b061b2901319e5f142525086b983915a7ed8e75",
@@ -633,7 +672,11 @@
           "external_id": "18054718085820361",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "GAMING LORE",
+      "source_urls": [
+        "https://www.theverge.com/news/1052753/nvidia-reflex-2-release-date-the-finals"
+      ]
     },
     "3e66ea0452411e27f75599f5143358ce073850e4c04a938f3e5042f81e2d9191": {
       "content_fingerprint": "3e66ea0452411e27f75599f5143358ce073850e4c04a938f3e5042f81e2d9191",
@@ -651,7 +694,11 @@
           "external_id": "urn:li:share:7537841543617990656",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537841543617990656/"
         }
-      }
+      },
+      "content_pillar": "MARKETING PSYCHOLOGY",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+      ]
     },
     "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b": {
       "content_fingerprint": "520f4d44568b3b03858776ac7079c58b27b96575c887b72fee578d98dbf4517b",
@@ -669,7 +716,11 @@
           "external_id": "17995677428863065",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "MARKETING PSYCHOLOGY",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
+      ]
     },
     "7eda83eeda2797b2a0e0454d19bb01b4a336ec0d44f7f1021d990405e36ea5fa": {
       "content_fingerprint": "7eda83eeda2797b2a0e0454d19bb01b4a336ec0d44f7f1021d990405e36ea5fa",
@@ -687,7 +738,8 @@
           "external_id": "urn:li:share:7537890802924994561",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7537890802924994561/"
         }
-      }
+      },
+      "content_pillar": "AI MEMES"
     },
     "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63": {
       "content_fingerprint": "6a704fdcadd5bc6850a90e3eaa8d3b0b74088db668fffd3a5a620830aa3c9b63",
@@ -705,7 +757,8 @@
           "external_id": "18142605569495234",
           "permalink": null
         }
-      }
+      },
+      "content_pillar": "AI MEMES"
     }
   }
 }

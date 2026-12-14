@@ -17,9 +17,12 @@ from publishing_ledger import (
     claim_platform,
     content_fingerprint,
     empty_ledger,
+    list_unresolved,
     load_ledger,
+    main as ledger_main,
     publish_readiness,
     record_outcome,
+    resolve_entry,
     save_ledger,
 )
 
@@ -160,6 +163,44 @@ class PublishingLedgerTests(unittest.TestCase):
         original = content_fingerprint(package)
         package["linkedin"]["body"] = "Changed copy"
         self.assertNotEqual(original, content_fingerprint(package))
+
+    def test_live_ledger_has_zero_unresolved_entries(self):
+        ledger = load_ledger(LEDGER_PATH)
+        self.assertEqual(list_unresolved(ledger), [])
+
+    def test_get_or_create_persists_pillar_and_source_urls(self):
+        ledger = empty_ledger()
+        package = sample_package()
+        package["source_topic"]["content_pillar"] = "AI NEWS"
+        package["source_topic"]["source_urls"] = ["https://example.com/news/story-1"]
+        fp = claim_platform(ledger, package, "linkedin")
+        self.assertEqual(ledger["items"][fp]["content_pillar"], "AI NEWS")
+        self.assertEqual(ledger["items"][fp]["source_urls"], ["https://example.com/news/story-1"])
+
+    def test_resolve_entry_and_cli_resolve_unknown(self):
+        ledger = empty_ledger()
+        package = sample_package()
+        fp = claim_platform(ledger, package, "instagram")
+        record_outcome(ledger, fp, "instagram", "unknown", error="Timeout")
+        self.assertEqual(len(list_unresolved(ledger)), 1)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.json"
+            save_ledger(ledger, path)
+            self.assertEqual(ledger_main(["--ledger", str(path), "--list-unresolved"]), 0)
+            rc = ledger_main([
+                "--ledger", str(path),
+                "--resolve", fp[:10],
+                "--platform", "instagram",
+                "--status", "failed",
+                "--note", "verified_not_posted",
+            ])
+            self.assertEqual(rc, 0)
+            reloaded = load_ledger(path)
+            state = reloaded["items"][fp]["platforms"]["instagram"]
+            self.assertEqual(state["status"], "failed")
+            self.assertEqual(state["verification"], "verified_not_posted")
+            self.assertEqual(list_unresolved(reloaded), [])
 
 
 if __name__ == "__main__":

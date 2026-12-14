@@ -2,12 +2,14 @@
   {
     "generated_at": "2026-11-29T05:46:53.483600+00:00",
     "topic_title": "Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
-    "status": "generated_not_published"
+    "status": "generated_not_published",
+    "content_pillar": "CLOUD & SEO"
   },
   {
     "generated_at": "2026-11-29T13:40:36.334023+00:00",
     "topic_title": "AI search volatility: What it means for your traffic",
-    "status": "generated_not_published"
+    "status": "generated_not_published",
+    "content_pillar": "AI SEARCH"
   },
   {
     "generated_at": "2026-12-01T09:47:47.007610+00:00",
@@ -121,9 +123,7 @@
     "content_pillar": "CHIPS & COMPUTE",
     "theme": "emerald_editorial",
     "status": "generated_not_published",
-    "source_urls": [
-      "https://blogs.nvidia.com"
-    ]
+    "source_urls": []
   },
   {
     "generated_at": "2026-12-13T14:26:27.385903+00:00",
@@ -131,9 +131,7 @@
     "content_pillar": "BOARDROOM WATCH",
     "theme": "emerald_editorial",
     "status": "generated_not_published",
-    "source_urls": [
-      "https://www.reuters.com"
-    ]
+    "source_urls": []
   },
   {
     "generated_at": "2026-12-13T14:29:43.193645+00:00",
@@ -141,9 +139,7 @@
     "content_pillar": "AI BY THE NUMBERS",
     "theme": "emerald_editorial",
     "status": "generated_not_published",
-    "source_urls": [
-      "https://stripe.com/news"
-    ]
+    "source_urls": []
   },
   {
     "generated_at": "2026-12-13T14:37:31.490669+00:00",
@@ -151,9 +147,7 @@
     "content_pillar": "AI MEMES",
     "theme": "emerald_editorial",
     "status": "generated_not_published",
-    "source_urls": [
-      "https://anthropic.com"
-    ]
+    "source_urls": []
   },
   {
     "generated_at": "2026-12-13T14:46:34.924708+00:00",
@@ -161,8 +155,6 @@
     "content_pillar": "AI MEMES",
     "theme": "emerald_editorial",
     "status": "generated_not_published",
-    "source_urls": [
-      "https://github.com/features/copilot"
-    ]
+    "source_urls": []
   }
 ]

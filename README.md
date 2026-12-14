@@ -1,58 +1,57 @@
 # Social Media Automation Cloud
 
-Cloud-based AI content generation, visual rendering, Cloudinary hosting, and scheduled publishing for LinkedIn and Instagram using GitHub Actions, Gemini, and Zapier MCP.
+Cloud-based AI content generation, visual rendering, Cloudinary hosting, scheduled publishing for LinkedIn and Instagram, and a live static SocialOps monitoring dashboard using GitHub Actions, Gemini, and Zapier MCP.
 
-## Scheduled workflows
+## Scheduling & Workflows
 
-- **Social publishing** (`.github/workflows/generate-content.yml`): Sunday, Tuesday, and Thursday at 5:00 PM India Standard Time (`30 11 * * 0,2,4` UTC).
-- **Daily status summary** (`.github/workflows/publishing-summary.yml`): Daily at 9:00 PM India Standard Time (`30 15 * * *` UTC).
-- **Automated unit tests** (`.github/workflows/content-generation-tests.yml`): Runs on pull requests and pushes to `main`.
+- **Social publishing** (`.github/workflows/generate-content.yml`): Triggered on **Sunday, Tuesday, and Thursday at 5:00 PM IST** via an external scheduler (`cron-job.org`) calling the GitHub `workflow_dispatch` REST API (avoiding GitHub Actions cron jitter).
+  - Endpoint: `POST https://api.github.com/repos/jayarajt150-creator/social-media-automation-cloud/actions/workflows/generate-content.yml/dispatches`
+  - Payload: `{"ref":"main","inputs":{"dry_run":false,"upload_to_cloudinary":true,"publish_to_social":true,"content_mode":"meme","approval_mode":"none"}}`
+  - Auth security: Use a **fine-grained PAT** scoped exclusively to this repository with **Actions: Read and write** (and nothing else), and rotate it on a regular expiry schedule.
+- **Daily status summary** (`.github/workflows/publishing-summary.yml`): Runs daily at 9:00 PM IST (`30 15 * * *` UTC fallback, or trigger via `cron-job.org` `workflow_dispatch` for exact timing). Verifies submitted permalinks and posts a summary to GitHub Step Summary + optional webhook.
+- **Automated unit tests** (`.github/workflows/content-generation-tests.yml`): Runs on pull requests, pushes to `main`, and `workflow_dispatch`.
+- **SocialOps Dashboard** (`.github/workflows/deploy-dashboard.yml`): Builds and deploys the static Next.js monitor (`dashboard/`) to GitHub Pages (`https://jayarajt150-creator.github.io/social-media-automation-cloud/`).
 
 ## How the pipeline works
 
-1. **Grounded topic selection (`scripts/generate_content.py`):**
-   - Calls Gemini with Google Search grounding enabled (falling back cleanly if a configured model does not support search grounding) across the configured content pillars.
-   - Deduplicates against both `data/publishing/content_history.json` and `data/publishing/publishing_ledger.json` so previously covered topics are not repeated.
-2. **Copy & visual rendering (`scripts/generate_content.py`):**
-   - Generates LinkedIn post copy (with a dedicated poster `highlight`) and a 4-slide Instagram carousel.
-   - Optionally generates an AI editorial cover image via Gemini / Imagen (`GEMINI_IMAGE_MODEL`), falling back to a dark emerald editorial gradient.
-   - Renders `1080x1350` PNGs for the LinkedIn poster and all four Instagram slides, saving generated artifacts to `data/publishing/` (uploaded as GitHub Actions workflow artifacts for 14 days, not committed to Git).
-3. **Image hosting (`scripts/upload_to_cloudinary.py`):**
-   - Validates PNG dimensions (`1080x1350`) and uploads the carousel slides and LinkedIn poster to Cloudinary with `social-media-automation` tags.
-   - Rolls back partial uploads automatically if any file fails.
-4. **Idempotent publishing (`scripts/publish_content.py` + `scripts/publishing_ledger.py`):**
-   - Validates all required connection secrets (including verifying `INSTAGRAM_PAGE_ID` is numeric, not a Zapier connection UUID) before making any external call.
-   - Uses `data/publishing/publishing_ledger.json` as a durable per-platform checkpoint committed to `main` before and after each Zapier MCP write request.
-   - Commits updated `data/publishing/content_history.json` alongside the ledger so topic history persists across scheduled runs.
+1. **Modular generation & grounded topic selection (`scripts/generate_content.py` + `scripts/social_ops/`):**
+   - Controlled by `CONTENT_MODE` (`meme`, `news`, or `auto`; configurable via `workflow_dispatch` input or repository variable `vars.CONTENT_MODE`).
+   - Calls Gemini with Google Search grounding enabled and RSS trend signals, enforcing **specific article URLs** (rejecting bare homepages like `https://reuters.com` or generic `/news` landing pages) and checking URL reachability before generating copy.
+   - Uses separate, non-contradictory prompt instructions for `AI MEMES` vs. news pillars and deduplicates against both `content_history.json` and `publishing_ledger.json`.
+2. **Copy, licensing-safe imagery & deterministic typography (`scripts/social_ops/media.py` + `renderer.py`):**
+   - Generates LinkedIn post copy (with a poster `highlight`) and a 4-slide Instagram carousel.
+   - Sources cover visuals from curated stock APIs (`UNSPLASH_ACCESS_KEY`, `PIXABAY_API_KEY`, `PEXELS_API_KEY`), explicit `GEMINI_IMAGE_MODEL` generation (prioritized ahead of keyless stock), or commercial- and modification-safe Openverse / Wikimedia Commons photos.
+   - Renders `1080x1350` PNGs using bundled open-source `.ttf` fonts (`assets/fonts/BarlowCondensed-Bold.ttf`, `IBMPlexSans-Regular.ttf`, `IBMPlexSans-Bold.ttf`) with category pill badges, Slide 1 lead text, footer tags, and `POSTER_BRAND_TEXT` branding.
+3. **Image hosting & retention (`scripts/upload_to_cloudinary.py`):**
+   - Validates PNG dimensions (`1080x1350`), uploads carousel slides (and LinkedIn poster unless `LINKEDIN_POST_MODE=text_only`) with `social-media-automation` tags, rolls back partial uploads automatically, and prunes assets older than `CLOUDINARY_RETENTION_DAYS` (default `90`).
+4. **Optional human approval gate (`approval_mode`):**
+   - Set `approval_mode: request_approval` to generate, upload previews to Cloudinary, store `pending_approval.json` on `publishing-state`, and deliver a webhook preview without posting.
+   - Run again with `approval_mode: approve_pending` to publish the held package directly.
+5. **Idempotent publishing & `publishing-state` branch isolation (`scripts/publish_content.py` + `scripts/publishing_ledger.py`):**
+   - Validates all required connection secrets (including verifying `INSTAGRAM_PAGE_ID` is numeric) before making any external call.
+   - Persists durable state (`publishing_ledger.json`, `content_history.json`, and `post_archive.json` for dashboard previews) on the isolated **`publishing-state`** branch (`[skip ci]`), keeping `main` clean for code commits and preventing rebase conflicts.
+   - Classifies deterministic pre-creation errors (e.g., LinkedIn Step 1/2 upload failures or invalid page ID rejections) as `failed` (safe to retry) while keeping ambiguous post-write errors as `unknown` to prevent duplicates.
 
-## Duplicate-publishing protection
+## Duplicate-publishing protection & CLI resolution
 
-Before each LinkedIn or Instagram write request, the publisher:
-
-1. Computes a separate SHA-256 content fingerprint per platform (excluding generation timestamps and volatile Cloudinary URLs).
-2. Claims that platform as `in_progress` in `data/publishing/publishing_ledger.json`.
-3. Commits and pushes the ledger checkpoint to `main` (with automatic `git pull --rebase` retry).
-4. Sends the Zapier MCP write request only after the GitHub checkpoint succeeds.
-5. Inspects the returned payload for provider errors and requires a platform post ID or platform-owned permalink before marking the entry `submitted`; otherwise marks it `unknown`.
+Before each LinkedIn or Instagram write request, the publisher computes a per-platform SHA-256 content fingerprint, claims the platform as `in_progress`, commits the checkpoint to `publishing-state`, and only then invokes Zapier MCP.
 
 ### Ledger statuses
 
 - `pending`: No attempt has been made.
 - `in_progress`: Claim saved before the external request. Blocks automatic retries.
 - `submitted`: Zapier returned a post ID or permalink without an error. Blocks duplicates.
-- `succeeded`: Post was independently verified on the platform.
-- `unknown`: Request failed or outcome could not be confirmed. Blocks automatic retries.
-- `failed`: Operator verified that no post was created; allows a deliberate retry.
+- `succeeded`: Post was verified live on the platform.
+- `unknown`: Ambiguous outcome after request dispatch. Blocks automatic retries.
+- `failed`: Confirmed not created (pre-publish failure or operator verified); allows retry.
 
-### Resolving an `unknown` or `in_progress` attempt
+### Resolving an `unknown` or `in_progress` attempt via CLI
 
-Never reset `in_progress` or `unknown` automatically:
-
-1. Check your LinkedIn or Instagram account, Zapier task history, and the GitHub Actions run log.
-2. Open `data/publishing/publishing_ledger.json` on `main` and locate the entry by `source_topic` or `content_fingerprint`.
-3. If the post exists, change the platform's `status` to `succeeded` (and fill in `external_id` if known).
-4. Only if confirmed not created, change `status` to `failed` to allow a retry.
-5. Commit the change to `main`.
+```bash
+python scripts/publishing_ledger.py --list-unresolved
+python scripts/publishing_ledger.py --resolve <fingerprint-prefix> --platform linkedin --status failed --note "Confirmed no post created"
+python scripts/publishing_ledger.py --resolve <fingerprint-prefix> --platform instagram --status succeeded --external-id 18054718085820361
+```
 
 ## Required Setup & GitHub Secrets
 
@@ -61,25 +60,23 @@ Configure under **Settings → Secrets and variables → Actions → Repository 
 ### Core Secrets
 - `GEMINI_API_KEY`: Google Gemini API key from Google AI Studio.
 - `GEMINI_MODEL`: Primary Gemini model (e.g., `gemini-2.5-flash`).
-- `CLOUDINARY_CLOUD_NAME`: Cloudinary cloud name.
-- `CLOUDINARY_API_KEY`: Cloudinary API key.
-- `CLOUDINARY_API_SECRET`: Cloudinary API secret.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: Cloudinary credentials.
 - `ZAPIER_MCP_TOKEN`: Zapier MCP Bearer Token.
 
 ### Social Connection Secrets
-- `LINKEDIN_CONNECTION_ID`: Your LinkedIn Zapier Connection UUID.
-- `INSTAGRAM_CONNECTION_ID`: Your Instagram Business Zapier Connection UUID.
-- `INSTAGRAM_PAGE_ID`: Your **numeric** Instagram Business Page ID (e.g., `178414...`, **not** the Zapier connection UUID).
-
-> **Tip to find your IDs:**
-> Run **Generate and Publish Social Content** via `workflow_dispatch` with `inspect_zapier_connections: true` and `inspect_instagram_page_options: true`, then copy the values from the Actions log.
+- `LINKEDIN_CONNECTION_ID`: LinkedIn Zapier Connection UUID.
+- `INSTAGRAM_CONNECTION_ID`: Instagram Business Zapier Connection UUID.
+- `INSTAGRAM_PAGE_ID`: **Numeric** Instagram Business Page ID (e.g., `178414...`, not a UUID).
 
 ### Optional Secrets & Repository Variables
-- Secret `GEMINI_IMAGE_MODEL`: Override image generation model for Slide 1 / LinkedIn poster covers.
-- Secret `PUBLISHING_ALERT_WEBHOOK_URL`: HTTPS webhook URL for Slack, Discord, or Zapier Catch Hook failure alerts and daily summaries.
-- Variable `GEMINI_FALLBACK_MODELS`: Comma-separated fallback Gemini text models (e.g., `gemini-2.5-flash`).
-- Variable `POSTER_BRAND_TEXT`: Bottom-right branding text on the LinkedIn poster (defaults to `JAYARAJ T | PERSPECTIVE`).
-- Variable `LINKEDIN_POST_MODE`: `native_image` (default; uploads the poster natively as a real LinkedIn image post via Zapier custom action `linkedin_publish_native_image_post`, with no Cloudinary link card), `text_only`, or `image_card`.
+- Secret `GEMINI_IMAGE_MODEL`: Gemini / Imagen model for editorial cover image generation.
+- Secret `UNSPLASH_ACCESS_KEY`, `PIXABAY_API_KEY`, `PEXELS_API_KEY`: Curated stock photography API keys.
+- Secret `PUBLISHING_ALERT_WEBHOOK_URL`: HTTPS webhook URL for Slack, Discord, or Zapier Catch Hook alerts and approval previews.
+- Variable `CONTENT_MODE`: Default content pillar mode (`meme`, `news`, or `auto`).
+- Variable `GEMINI_FALLBACK_MODELS`: Comma-separated fallback Gemini text models.
+- Variable `POSTER_BRAND_TEXT`: Bottom-right branding text on the LinkedIn poster (defaults to `JAYARAJ T | PERSPECTIVE`; set to `none` to hide).
+- Variable `LINKEDIN_POST_MODE`: `native_image` (default), `text_only`, or `image_card`.
+- Variable `CLOUDINARY_RETENTION_DAYS`: Days to retain tagged Cloudinary assets before auto-pruning (defaults to `90`; set `0` to disable).
 
 ## Running tests locally
 

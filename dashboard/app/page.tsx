@@ -9,17 +9,24 @@ import {
   CalendarDays,
   Check,
   Clock,
+  Copy,
+  Eye,
   FileText,
   GitBranch,
   History,
   LayoutGrid,
+  Link2,
   RefreshCw,
   Search,
   Send,
   Share2,
   X,
 } from "lucide-react";
-import { DashboardData, fetchDashboardData } from "@/lib/dashboardData";
+import {
+  ContentItem,
+  DashboardData,
+  fetchDashboardData,
+} from "@/lib/dashboardData";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -64,6 +71,8 @@ const dateKeyIST = (value?: string | null): string => {
 const statusLabel = (value?: string | null): string => {
   const raw = (value || "unknown").toLowerCase().replaceAll("_", " ");
   if (raw === "rate limited") return "Rate limited";
+  if (raw === "on schedule") return "On schedule";
+  if (raw === "awaiting first run") return "Awaiting run";
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 };
 
@@ -71,7 +80,7 @@ const formatPillar = (value?: string): string => {
   if (!value) return "Content topic";
   const lower = value.toLowerCase();
   const formatted = lower.charAt(0).toUpperCase() + lower.slice(1);
-  return formatted.replace(/\bai\b/gi, "AI");
+  return formatted.replace(/\bai\b/gi, "AI").replace(/\bseo\b/gi, "SEO");
 };
 
 function StatusTag({ value }: { value?: string | null }) {
@@ -156,6 +165,255 @@ function BrandMark() {
   );
 }
 
+function PostInspectorDrawer({
+  item,
+  onClose,
+}: {
+  item: ContentItem | null;
+  onClose: () => void;
+}) {
+  const [copiedKey, setCopiedKey] = useState<string>("");
+
+  useEffect(() => {
+    if (!item) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [item, onClose]);
+
+  if (!item) return null;
+
+  const fullLinkedinText = item.linkedinCopy
+    ? [
+        item.linkedinCopy.hook,
+        item.linkedinCopy.body,
+        item.linkedinCopy.cta,
+        (item.linkedinCopy.hashtags || []).join(" "),
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+    : "";
+
+  const fullInstagramText = item.instagramCopy
+    ? [
+        item.instagramCopy.caption,
+        (item.instagramCopy.hashtags || []).join(" "),
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+    : "";
+
+  const copyText = async (key: string, text: string) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(""), 1600);
+    } catch {
+      setCopiedKey("");
+    }
+  };
+
+  return (
+    <div
+      className="drawer-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <aside
+        className="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Post archive details"
+      >
+        <header className="drawer-header">
+          <div className="drawer-title-wrap">
+            <span className="drawer-kicker">
+              {formatPillar(item.contentPillar)} ·{" "}
+              <span className="mono">{fmtIST(item.generatedAt)}</span>
+            </span>
+            <h2>{item.topic}</h2>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onClose}
+            aria-label="Close inspector"
+          >
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Close</span>
+          </button>
+        </header>
+
+        <div className="drawer-body">
+          <section className="drawer-section">
+            <h3>Platform delivery</h3>
+            <div className="drawer-platforms">
+              {(["linkedin", "instagram"] as const).map((channel) => {
+                const state = item.platforms[channel];
+                return (
+                  <div className="drawer-platform-card" key={channel}>
+                    <div className="drawer-platform-top">
+                      <strong>
+                        {channel === "linkedin" ? "LinkedIn" : "Instagram"}
+                      </strong>
+                      <StatusTag value={state?.status} />
+                    </div>
+                    <div className="drawer-platform-meta mono">
+                      <span>Attempts: {state?.attempts ?? 0}</span>
+                      {state?.external_id && (
+                        <span>ID: {state.external_id}</span>
+                      )}
+                      {state?.verification && (
+                        <span>Check: {state.verification}</span>
+                      )}
+                    </div>
+                    {state?.permalink && (
+                      <a
+                        className="inline-link"
+                        href={state.permalink}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>Open live post</span>
+                        <ArrowUpRight
+                          size={14}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                      </a>
+                    )}
+                    {state?.error && (
+                      <p className="drawer-error">{state.error}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {(item.slideUrls.length > 0 || item.posterUrl) && (
+            <section className="drawer-section">
+              <h3>Rendered visuals</h3>
+              <div className="preview-grid">
+                {item.posterUrl && (
+                  <a
+                    href={item.posterUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="preview-card"
+                  >
+                    <img src={item.posterUrl} alt="LinkedIn poster preview" />
+                    <span>LinkedIn poster</span>
+                  </a>
+                )}
+                {item.slideUrls.map((url, idx) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="preview-card"
+                  >
+                    <img src={url} alt={`Instagram slide ${idx + 1}`} />
+                    <span>Slide {idx + 1}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {item.instagramCopy?.slides && item.instagramCopy.slides.length > 0 && (
+            <section className="drawer-section">
+              <h3>Carousel slide copy</h3>
+              <div className="slide-text-list">
+                {item.instagramCopy.slides.map((slide, idx) => (
+                  <div className="slide-text-card" key={idx}>
+                    <span className="mono slide-index">Slide {idx + 1}</span>
+                    <strong>{slide.headline}</strong>
+                    <p>{slide.body}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {fullLinkedinText && (
+            <section className="drawer-section">
+              <div className="drawer-section-head">
+                <h3>LinkedIn post copy</h3>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void copyText("linkedin", fullLinkedinText)}
+                >
+                  <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{copiedKey === "linkedin" ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+              <pre className="copy-block">{fullLinkedinText}</pre>
+            </section>
+          )}
+
+          {fullInstagramText && (
+            <section className="drawer-section">
+              <div className="drawer-section-head">
+                <h3>Instagram caption</h3>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void copyText("instagram", fullInstagramText)}
+                >
+                  <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{copiedKey === "instagram" ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+              <pre className="copy-block">{fullInstagramText}</pre>
+            </section>
+          )}
+
+          {!fullLinkedinText &&
+            !fullInstagramText &&
+            item.slideUrls.length === 0 && (
+              <section className="drawer-section">
+                <div className="archive-note">
+                  Full copy and Cloudinary slide previews are archived
+                  automatically on <code>post_archive.json</code> for runs
+                  published after archive tracking was enabled.
+                </div>
+              </section>
+            )}
+
+          {item.sourceUrls.length > 0 && (
+            <section className="drawer-section">
+              <h3>Cited sources</h3>
+              <ul className="source-link-list">
+                {item.sourceUrls.map((url) => (
+                  <li key={url}>
+                    <a
+                      className="inline-link"
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Link2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{url}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -167,6 +425,9 @@ export default function DashboardPage() {
   const [selectedDate, setSelectedDate] = useState("");
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [hoveredDayKey, setHoveredDayKey] = useState<string | null>(null);
+  const [selectedContentKey, setSelectedContentKey] = useState<string | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -189,9 +450,9 @@ export default function DashboardPage() {
   }, [refresh]);
 
   useEffect(() => {
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
+    const sections = NAV_ITEMS.map((item) =>
+      document.getElementById(item.id),
+    ).filter((el): el is HTMLElement => Boolean(el));
     if (!sections.length || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
@@ -209,6 +470,18 @@ export default function DashboardPage() {
     for (const section of sections) observer.observe(section);
     return () => observer.disconnect();
   }, []);
+
+  const contentByKey = useMemo(() => {
+    const map = new Map<string, ContentItem>();
+    for (const item of data?.content || []) {
+      map.set(item.key, item);
+    }
+    return map;
+  }, [data]);
+
+  const selectedContent = selectedContentKey
+    ? contentByKey.get(selectedContentKey) || null
+    : null;
 
   const filteredActivity = useMemo(
     () =>
@@ -232,9 +505,7 @@ export default function DashboardPage() {
   const publishedCount = attemptList.filter((item) =>
     ["submitted", "succeeded"].includes(item.status),
   ).length;
-  const failedCount = attemptList.filter((item) =>
-    ["failed", "unknown"].includes(item.status),
-  ).length;
+  const attentionCount = data?.needsAttentionCount ?? 0;
   const activeCount = (data?.workflows || []).filter(
     (run) => run.status === "in_progress" || run.status === "queued",
   ).length;
@@ -243,6 +514,8 @@ export default function DashboardPage() {
       ? Math.round((publishedCount / attemptList.length) * 100)
       : 0;
   const latestRun = data?.system.latestRun;
+  const activeNavLabel =
+    NAV_ITEMS.find((item) => item.id === activeSection)?.label || "Overview";
 
   const calendar = useMemo(() => {
     const now = new Date();
@@ -379,7 +652,7 @@ export default function DashboardPage() {
             <span>
               {data?.system.github === "rate_limited"
                 ? "Ledger live · API limited"
-                : "GitHub ledger live"}
+                : `Branch: ${data?.stateBranch || "publishing-state"}`}
             </span>
           </div>
           <div className="repo-name">{repoPath}</div>
@@ -400,7 +673,7 @@ export default function DashboardPage() {
           <div className="breadcrumb">
             <span>SocialOps</span>
             <span className="breadcrumb-sep">/</span>
-            <span className="breadcrumb-current">Overview</span>
+            <span className="breadcrumb-current">{activeNavLabel}</span>
           </div>
 
           <div className="top-actions">
@@ -435,7 +708,11 @@ export default function DashboardPage() {
             </div>
             <div className="schedule-badge">
               <Clock size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>Sun · Tue · Thu · 17:00 IST</span>
+              <span>
+                {data?.system.scheduleCadence.nextDispatchIST
+                  ? `Next: ${data.system.scheduleCadence.nextDispatchIST}`
+                  : "Sun · Tue · Thu · 17:00 IST"}
+              </span>
             </div>
           </section>
 
@@ -473,13 +750,13 @@ export default function DashboardPage() {
             />
             <MetricCard
               label="Needs attention"
-              value={failedCount}
+              value={attentionCount}
               detail={
-                failedCount > 0
-                  ? "Failed or uncertain outcomes"
-                  : "No failed outcomes"
+                attentionCount > 0
+                  ? "Unresolved or latest failed"
+                  : "All unresolved items cleared"
               }
-              tone={failedCount > 0 ? "danger" : "default"}
+              tone={attentionCount > 0 ? "danger" : "default"}
             />
             <MetricCard
               label="Active workflows"
@@ -717,7 +994,7 @@ export default function DashboardPage() {
                         </div>
                         <div className="platform-sub">
                           <span>{pct}% submitted or verified</span>
-                          <span>{(counts?.failed || 0)} failed</span>
+                          <span>{counts?.failed || 0} failed</span>
                         </div>
                       </div>
                     );
@@ -737,7 +1014,7 @@ export default function DashboardPage() {
             <div className="panel-heading">
               <div>
                 <h2>Recent content</h2>
-                <p>Latest topics recorded by the carousel generator</p>
+                <p>Click any topic to inspect copy, slides, and cited sources</p>
               </div>
               <span className="meta-count">
                 {data?.content.length ?? 0} topics
@@ -745,8 +1022,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="content-list">
-              {(data?.content || []).slice(0, 6).map((item) => (
-                <div className="content-row" key={item.key}>
+              {(data?.content || []).slice(0, 8).map((item) => (
+                <button
+                  type="button"
+                  className="content-row content-row-interactive"
+                  key={item.key}
+                  onClick={() => setSelectedContentKey(item.key)}
+                >
                   <div className="content-date-box">
                     {fmtIST(item.generatedAt, false)}
                   </div>
@@ -766,8 +1048,11 @@ export default function DashboardPage() {
                       <span>Instagram</span>
                       <StatusTag value={item.platforms.instagram?.status} />
                     </span>
+                    <span className="inspect-cue" aria-hidden="true">
+                      <Eye size={14} strokeWidth={1.5} />
+                    </span>
                   </div>
-                </div>
+                </button>
               ))}
               {!loading && !data?.content.length && (
                 <div className="empty-state">
@@ -778,7 +1063,7 @@ export default function DashboardPage() {
 
             <div className="panel-footer">
               <span>
-                Topic history is durable; generated carousel copy stays in temporary artifacts
+                Select a topic to open archived slide previews, post copy, and source links
               </span>
               <a className="inline-link" href="#publishing">
                 <span>View publishing history</span>
@@ -877,7 +1162,13 @@ export default function DashboardPage() {
                   {filteredActivity.map((item) => (
                     <tr key={item.id}>
                       <td className="topic-cell">
-                        <span className="topic-title">{item.topic}</span>
+                        <button
+                          type="button"
+                          className="topic-inspect-button"
+                          onClick={() => setSelectedContentKey(item.contentKey)}
+                        >
+                          <span className="topic-title">{item.topic}</span>
+                        </button>
                         {item.error && (
                           <span className="error-text" title={item.error}>
                             {item.error}
@@ -895,27 +1186,37 @@ export default function DashboardPage() {
                       <td className="mono">{fmtIST(item.updatedAt)}</td>
                       <td className="num mono">{item.attempts}</td>
                       <td>
-                        {item.permalink ? (
-                          <a
-                            className="inline-link"
-                            href={item.permalink}
-                            target="_blank"
-                            rel="noreferrer"
+                        <div className="row-actions">
+                          {item.permalink ? (
+                            <a
+                              className="inline-link"
+                              href={item.permalink}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <span>Open</span>
+                              <ArrowUpRight
+                                size={16}
+                                strokeWidth={1.5}
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : item.externalId ? (
+                            <span className="muted-id" title={item.externalId}>
+                              ID saved
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                          <button
+                            type="button"
+                            className="inline-inspect-btn"
+                            onClick={() => setSelectedContentKey(item.contentKey)}
+                            aria-label={`Inspect ${item.topic}`}
                           >
-                            <span>Open</span>
-                            <ArrowUpRight
-                              size={16}
-                              strokeWidth={1.5}
-                              aria-hidden="true"
-                            />
-                          </a>
-                        ) : item.externalId ? (
-                          <span className="muted-id" title={item.externalId}>
-                            ID saved
-                          </span>
-                        ) : (
-                          "—"
-                        )}
+                            <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1021,7 +1322,7 @@ export default function DashboardPage() {
             <div className="panel-heading">
               <div>
                 <h2>System health</h2>
-                <p>Data sources and repository visibility</p>
+                <p>Data sources, schedule cadence, and archive coverage</p>
               </div>
             </div>
 
@@ -1038,7 +1339,7 @@ export default function DashboardPage() {
                     <strong>GitHub API</strong>
                     <span>
                       {data?.system.workflowsNote ||
-                        "Public repository ledger and Actions runs are reachable"}
+                        `Ledger loaded from ${data?.stateBranch || "publishing-state"} and Actions API is reachable`}
                     </span>
                   </div>
                 </div>
@@ -1069,26 +1370,22 @@ export default function DashboardPage() {
 
               <div className="health-item">
                 <div className="health-item-left">
-                  <FileText
+                  <CalendarDays
                     className="health-icon"
                     size={16}
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
                   <div className="health-item-text">
-                    <strong>Research archive</strong>
+                    <strong>Schedule cadence</strong>
                     <span>
-                      {data?.system.researchReport.message ||
-                        "Checking availability"}
+                      {data?.system.scheduleCadence.message ||
+                        "Checking Sun · Tue · Thu cadence"}
                     </span>
                   </div>
                 </div>
                 <StatusTag
-                  value={
-                    data?.system.researchReport.available
-                      ? "available"
-                      : "not_configured"
-                  }
+                  value={data?.system.scheduleCadence.status || "pending"}
                 />
               </div>
 
@@ -1101,7 +1398,7 @@ export default function DashboardPage() {
                     aria-hidden="true"
                   />
                   <div className="health-item-text">
-                    <strong>Content archive</strong>
+                    <strong>Post archive</strong>
                     <span>
                       {data?.system.contentArchive.message ||
                         "Checking availability"}
@@ -1112,7 +1409,7 @@ export default function DashboardPage() {
                   value={
                     data?.system.contentArchive.fullCopyAvailable
                       ? "available"
-                      : "limited"
+                      : "connected"
                   }
                 />
               </div>
@@ -1134,6 +1431,11 @@ export default function DashboardPage() {
           </footer>
         </div>
       </section>
+
+      <PostInspectorDrawer
+        item={selectedContent}
+        onClose={() => setSelectedContentKey(null)}
+      />
     </main>
   );
 }

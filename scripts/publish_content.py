@@ -10,10 +10,12 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,7 @@ from publishing_notifications import _json_documents, extract_publication_metada
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FILE = ROOT / "data" / "publishing" / "latest_content.json"
 CONTENT_HISTORY_PATH = ROOT / "data" / "publishing" / "content_history.json"
+POST_ARCHIVE_PATH = ROOT / "data" / "publishing" / "post_archive.json"
 ZAPIER_MCP_URL = "https://mcp.zapier.com/api/v1/connect"
 INSTAGRAM_PAGE_ID_RE = re.compile(r"^\d{5,30}$")
 
@@ -42,6 +45,19 @@ LINKEDIN_UGC_IMAGE_ACTION = "code_action_linkedincliapi__publish_ugc_image_post"
 LINKEDIN_UGC_IMAGE_TOOL = "linkedin_publish_ugc_image_post"
 LINKEDIN_SHARE_ACTION = "share"
 LINKEDIN_SHARE_TOOL = "linkedin_create_share_update"
+
+PRE_CREATION_ERROR_PATTERNS = (
+    "unsupported post request. object with id",
+    "cannot be blank",
+    "missing required",
+    "invalid parameter",
+    "invalid oauth access token",
+    "does not exist, cannot be loaded due to missing permissions",
+)
+
+
+class PrePublishError(RuntimeError):
+    """Raised when an error occurs definitively before any social post-creation request is sent."""
 
 
 def _env(name: str, default: str = "") -> str:
@@ -221,7 +237,7 @@ def parse_linkedin_upload_registration(response_text: str) -> dict[str, str]:
 
     if not (author and asset and upload_url):
         preview = " ".join((response_text or "").split())[:400]
-        raise RuntimeError(
+        raise PrePublishError(
             f"LinkedIn image upload registration did not return author, asset, and uploadUrl. Response: {preview}"
         )
     return {"author": author, "asset": asset, "uploadUrl": upload_url}
@@ -230,7 +246,7 @@ def parse_linkedin_upload_registration(response_text: str) -> dict[str, str]:
 def upload_bytes_to_linkedin_presigned_url(upload_url: str, poster_path: Path) -> None:
     """PUT raw PNG image bytes directly to LinkedIn's pre-signed dms-uploads URL."""
     if not upload_url.startswith("https://"):
-        raise ValueError("LinkedIn uploadUrl must be HTTPS.")
+        raise PrePublishError("LinkedIn uploadUrl must be HTTPS.")
     data = poster_path.read_bytes()
     req = urllib.request.Request(
         upload_url,
@@ -245,9 +261,19 @@ def upload_bytes_to_linkedin_presigned_url(upload_url: str, poster_path: Path) -
         with urllib.request.urlopen(req, timeout=60) as resp:
             status = getattr(resp, "status", 200)
             if status < 200 or status >= 300:
-                raise RuntimeError(f"LinkedIn binary image upload returned HTTP {status}.")
+                raise PrePublishError(f"LinkedIn binary image upload returned HTTP {status}.")
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"LinkedIn binary image upload failed with HTTP {exc.code}.") from exc
+        raise PrePublishError(f"LinkedIn binary image upload failed with HTTP {exc.code}.") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise PrePublishError(f"LinkedIn binary image upload failed ({type(exc).__name__}).") from exc
+
+
+def is_definite_pre_creation_error(response_text: str, metadata: dict[str, Any]) -> bool:
+    """True when the provider definitively rejected the request before creating a post."""
+    if metadata.get("external_id") or metadata.get("permalink"):
+        return False
+    lowered = (response_text or "").lower()
+    return any(pattern in lowered for pattern in PRE_CREATION_ERROR_PATTERNS)
 
 
 def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
@@ -284,6 +310,80 @@ def build_instagram_payload(package: dict[str, Any]) -> dict[str, Any]:
         "caption": caption,
         "instagramPageId": page_id,
     }
+
+
+def upsert_post_archive(package: dict[str, Any], archive_path: Path = POST_ARCHIVE_PATH) -> None:
+    """Persist compact copy, source links, and Cloudinary image URLs for dashboard previews."""
+    source_topic = package.get("source_topic") if isinstance(package.get("source_topic"), dict) else {}
+    topic = str(source_topic.get("title") or "").strip()
+    generated_at = str(package.get("generated_at") or "").strip()
+    if not topic or not generated_at:
+        return
+
+    archive: dict[str, Any] = {"version": 1, "updated_at": "", "items": []}
+    if archive_path.is_file():
+        try:
+            loaded = json.loads(archive_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("items"), list):
+                archive = loaded
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    linkedin = package.get("linkedin") if isinstance(package.get("linkedin"), dict) else {}
+    instagram = package.get("instagram") if isinstance(package.get("instagram"), dict) else {}
+    raw_urls = source_topic.get("source_urls", [])
+    source_urls = [u for u in raw_urls if isinstance(u, str) and u.startswith("https://")] if isinstance(raw_urls, list) else []
+
+    slide_urls = [
+        str(asset.get("secure_url"))
+        for asset in (instagram.get("cloudinary_assets") or [])
+        if isinstance(asset, dict) and isinstance(asset.get("secure_url"), str)
+    ]
+    slides = [
+        {
+            "headline": str(slide.get("headline") or "").strip(),
+            "body": str(slide.get("body") or "").strip(),
+        }
+        for slide in (instagram.get("slides") or [])
+        if isinstance(slide, dict)
+    ]
+
+    record = {
+        "topic": topic,
+        "generated_at": generated_at,
+        "content_pillar": str(source_topic.get("content_pillar") or "").strip(),
+        "theme": str(package.get("theme") or "").strip(),
+        "source_urls": source_urls,
+        "linkedin": {
+            "hook": str(linkedin.get("hook") or "").strip(),
+            "body": str(linkedin.get("body") or "").strip(),
+            "cta": str(linkedin.get("cta") or "").strip(),
+            "hashtags": list(linkedin.get("hashtags") or []),
+            "poster_url": _poster_cloudinary_url(package),
+        },
+        "instagram": {
+            "caption": str(instagram.get("caption") or "").strip(),
+            "hashtags": list(instagram.get("hashtags") or []),
+            "slides": slides,
+            "slide_urls": slide_urls,
+        },
+    }
+
+    items = [
+        item for item in archive.get("items", [])
+        if not (
+            isinstance(item, dict)
+            and item.get("topic") == topic
+            and item.get("generated_at") == generated_at
+        )
+    ]
+    items.append(record)
+    items.sort(key=lambda item: str(item.get("generated_at") or ""), reverse=True)
+    archive["version"] = 1
+    archive["updated_at"] = datetime.now(timezone.utc).isoformat()
+    archive["items"] = items[:150]
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    archive_path.write_text(json.dumps(archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def _tool_schema(tool: Any) -> dict[str, Any]:
@@ -346,11 +446,11 @@ def _redact_git_stderr(stderr: str) -> str:
     return " ".join(cleaned.split())[:300]
 
 
-def _run_git_command(arguments: list[str], *, allow_change: bool = False) -> int:
+def _run_git_command(arguments: list[str], *, allow_change: bool = False, cwd: Path = ROOT) -> int:
     """Run a quiet git command and avoid leaking credential-bearing stderr."""
     result = subprocess.run(
         arguments,
-        cwd=ROOT,
+        cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -368,7 +468,7 @@ def _run_git_command(arguments: list[str], *, allow_change: bool = False) -> int
 
 
 def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
-    """Save the ledger (and topic history if updated) and commit to main in GitHub Actions."""
+    """Save ledger/history/archive and commit to publishing-state worktree (or main) in GitHub Actions."""
     in_actions = _env("GITHUB_ACTIONS").lower() == "true"
     if in_actions and _env("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError(
@@ -380,36 +480,57 @@ def persist_ledger_checkpoint(ledger: dict[str, Any]) -> None:
     if not in_actions:
         return
 
-    tracked_paths = [LEDGER_PATH.relative_to(ROOT).as_posix()]
-    if CONTENT_HISTORY_PATH.exists():
-        tracked_paths.append(CONTENT_HISTORY_PATH.relative_to(ROOT).as_posix())
+    worktree_env = _env("PUBLISHING_STATE_WORKTREE")
+    worktree_path = Path(worktree_env) if worktree_env else None
+    if worktree_path and not worktree_path.is_absolute():
+        worktree_path = (ROOT / worktree_path).resolve()
 
-    _run_git_command(["git", "config", "user.name", "github-actions[bot]"])
+    use_worktree = bool(worktree_path and worktree_path.is_dir())
+    git_cwd = worktree_path if use_worktree and worktree_path is not None else ROOT
+    target_branch = _env("PUBLISHING_STATE_BRANCH", "publishing-state" if use_worktree else "main")
+
+    source_files = [LEDGER_PATH]
+    if CONTENT_HISTORY_PATH.exists():
+        source_files.append(CONTENT_HISTORY_PATH)
+    if POST_ARCHIVE_PATH.exists():
+        source_files.append(POST_ARCHIVE_PATH)
+
+    tracked_paths: list[str] = []
+    for src in source_files:
+        rel = src.relative_to(ROOT).as_posix()
+        if use_worktree and worktree_path is not None:
+            dest = worktree_path / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+        tracked_paths.append(rel)
+
+    _run_git_command(["git", "config", "user.name", "github-actions[bot]"], cwd=git_cwd)
     _run_git_command([
         "git", "config", "user.email",
         "41898282+github-actions[bot]@users.noreply.github.com",
-    ])
-    _run_git_command(["git", "add", "--", *tracked_paths])
+    ], cwd=git_cwd)
+    _run_git_command(["git", "add", "--", *tracked_paths], cwd=git_cwd)
     changed = _run_git_command(
         ["git", "diff", "--cached", "--quiet", "--", *tracked_paths],
         allow_change=True,
+        cwd=git_cwd,
     )
     if changed == 0:
         return
 
     _run_git_command([
-        "git", "commit", "-m", "Record social publishing ledger checkpoint",
+        "git", "commit", "-m", "Record social publishing ledger checkpoint [skip ci]",
         "--", *tracked_paths,
-    ])
+    ], cwd=git_cwd)
     for attempt in range(1, 4):
         try:
-            _run_git_command(["git", "push", "origin", "HEAD:refs/heads/main"])
-            print("Publishing ledger checkpoint committed to main.")
+            _run_git_command(["git", "push", "origin", f"HEAD:refs/heads/{target_branch}"], cwd=git_cwd)
+            print(f"Publishing ledger checkpoint committed to {target_branch}.")
             return
         except RuntimeError:
             if attempt == 3:
                 raise
-            _run_git_command(["git", "pull", "--rebase", "origin", "main"])
+            _run_git_command(["git", "pull", "--rebase", "origin", target_branch], cwd=git_cwd)
 
 
 def claim_and_persist_platform(
@@ -455,25 +576,29 @@ async def _execute_linkedin_native_image_post(
     poster_rel = payload["_native_poster_path"]
     poster_path = (ROOT / poster_rel).resolve()
 
-    # Step 1: Register upload slot via pure-JSON Zapier LinkedIn code action
-    reg_result = await session.call_tool(
-        "execute_zapier_write_action",
-        make_write_arguments(
-            schema,
-            "LinkedInCLIAPI",
-            LINKEDIN_REGISTER_UPLOAD_ACTION,
-            LINKEDIN_REGISTER_UPLOAD_TOOL,
-            {"note": "register native poster upload"},
-            connection_id,
-        ),
-    )
+    # Step 1: Register upload slot via pure-JSON Zapier LinkedIn code action (pre-creation)
+    try:
+        reg_result = await session.call_tool(
+            "execute_zapier_write_action",
+            make_write_arguments(
+                schema,
+                "LinkedInCLIAPI",
+                LINKEDIN_REGISTER_UPLOAD_ACTION,
+                LINKEDIN_REGISTER_UPLOAD_TOOL,
+                {"note": "register native poster upload"},
+                connection_id,
+            ),
+        )
+    except Exception as exc:
+        raise PrePublishError(f"LinkedIn image upload registration failed: {exc}") from exc
+
     reg_text = _result_text(reg_result)
     reg_meta = extract_publication_metadata(reg_text, "linkedin")
     if getattr(reg_result, "isError", False) or reg_meta["provider_error"]:
-        return reg_result
+        raise PrePublishError(reg_text or "LinkedIn image upload registration returned an error.")
     reg = parse_linkedin_upload_registration(reg_text)
 
-    # Step 2: Upload raw PNG bytes directly to LinkedIn's pre-signed dms-uploads URL
+    # Step 2: Upload raw PNG bytes directly to LinkedIn's pre-signed dms-uploads URL (pre-creation)
     upload_bytes_to_linkedin_presigned_url(reg["uploadUrl"], poster_path)
     print(f"linkedin: uploaded native poster image ({reg['asset']}).")
 
@@ -510,6 +635,7 @@ async def publish_package(package: dict[str, Any]) -> int:
 
     linkedin_payload = build_linkedin_payload(package)
     instagram_payload = build_instagram_payload(package)
+    upsert_post_archive(package, POST_ARCHIVE_PATH)
     ledger = load_ledger(LEDGER_PATH)
     package["publish_results"] = {
         "linkedin": {"status": "pending"},
@@ -596,6 +722,26 @@ async def publish_package(package: dict[str, Any]) -> int:
                             )
                         response_text = _result_text(result)
                         response_metadata = extract_publication_metadata(response_text, platform)
+                    except PrePublishError as exc:
+                        record_outcome(
+                            ledger, fingerprint, platform, "failed",
+                            error=f"{type(exc).__name__}: {str(exc)}",
+                        )
+                        persist_ledger_checkpoint(ledger)
+                        package["publish_results"][platform] = {
+                            "status": "failed",
+                            "error_type": type(exc).__name__,
+                            "error": str(exc)[:1000],
+                        }
+                        PACKAGE_FILE.write_text(
+                            json.dumps(package, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                        print(
+                            f"{platform}: failed before post creation ({exc}); marked failed (safe to retry)."
+                        )
+                        failed_platforms.append(platform)
+                        continue
                     except Exception as exc:
                         record_outcome(
                             ledger, fingerprint, platform, "unknown",
@@ -620,18 +766,23 @@ async def publish_package(package: dict[str, Any]) -> int:
 
                     if getattr(result, "isError", False) or response_metadata["provider_error"]:
                         error_detail = response_text or "Zapier returned an MCP/provider action error."
+                        outcome_status = (
+                            "failed"
+                            if is_definite_pre_creation_error(error_detail, response_metadata)
+                            else "unknown"
+                        )
                         record_outcome(
                             ledger,
                             fingerprint,
                             platform,
-                            "unknown",
+                            outcome_status,
                             external_id=response_metadata["external_id"],
                             permalink=response_metadata["permalink"],
                             error=error_detail,
                         )
                         persist_ledger_checkpoint(ledger)
                         package["publish_results"][platform] = {
-                            "status": "unknown",
+                            "status": outcome_status,
                             "external_id": response_metadata["external_id"],
                             "permalink": response_metadata["permalink"],
                             "response": response_text,
@@ -640,7 +791,7 @@ async def publish_package(package: dict[str, Any]) -> int:
                             json.dumps(package, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8",
                         )
-                        print(f"{platform}: provider returned an error; outcome marked unknown.")
+                        print(f"{platform}: provider returned an error; outcome marked {outcome_status}.")
                         print(response_text or "(No error details returned.)")
                         failed_platforms.append(platform)
                         continue

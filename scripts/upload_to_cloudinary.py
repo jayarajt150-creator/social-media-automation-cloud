@@ -8,10 +8,12 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import cloudinary
+import cloudinary.api
 import cloudinary.uploader
 from PIL import Image
 
@@ -54,6 +56,47 @@ def configure_cloudinary() -> None:
         api_secret=os.environ["CLOUDINARY_API_SECRET"].strip(),
         secure=True,
     )
+
+
+def should_upload_linkedin_poster() -> bool:
+    """Skip poster upload when LINKEDIN_POST_MODE is text_only or explicitly disabled."""
+    if os.getenv("SKIP_POSTER_CLOUDINARY_UPLOAD", "").strip().lower() in {"1", "true", "yes"}:
+        return False
+    post_mode = os.getenv("LINKEDIN_POST_MODE", "native_image").strip().lower()
+    return post_mode != "text_only"
+
+
+def prune_old_cloudinary_assets(retention_days: int) -> int:
+    """Best-effort cleanup of tagged Cloudinary assets older than retention_days."""
+    if retention_days <= 0:
+        return 0
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    deleted = 0
+    try:
+        response = cloudinary.api.resources_by_tag(CLOUDINARY_TAGS[0], max_results=100)
+        resources = response.get("resources", []) if isinstance(response, dict) else []
+        for asset in resources:
+            if not isinstance(asset, dict):
+                continue
+            created_raw = asset.get("created_at")
+            public_id = asset.get("public_id")
+            if not isinstance(created_raw, str) or not isinstance(public_id, str):
+                continue
+            try:
+                created_at = datetime.fromisoformat(created_raw.replace("Z", "+00:00"))
+                if created_at.tzinfo is None:
+                    created_at = created_at.replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            if created_at < cutoff:
+                cloudinary.uploader.destroy(public_id, resource_type="image", invalidate=True)
+                deleted += 1
+    except Exception as exc:
+        print(f"Warning: Cloudinary retention cleanup skipped ({type(exc).__name__}).")
+        return deleted
+    if deleted:
+        print(f"Cloudinary retention cleanup removed {deleted} asset(s) older than {retention_days} days.")
+    return deleted
 
 
 def upload_carousel() -> None:
@@ -122,7 +165,7 @@ def upload_carousel() -> None:
 
         linkedin = package.get("linkedin")
         poster_rel = linkedin.get("poster_path") if isinstance(linkedin, dict) else None
-        if isinstance(poster_rel, str) and poster_rel.strip():
+        if should_upload_linkedin_poster() and isinstance(poster_rel, str) and poster_rel.strip():
             poster_path = safe_image_path(poster_rel)
             with Image.open(poster_path) as poster_img:
                 if poster_img.size != EXPECTED_DIMENSIONS or poster_img.format != "PNG":
@@ -169,6 +212,10 @@ def upload_carousel() -> None:
             except Exception:
                 print("Warning: Cloudinary cleanup of a partial upload failed.")
         raise
+
+    retention_raw = os.getenv("CLOUDINARY_RETENTION_DAYS", "").strip()
+    if retention_raw.isdigit() and int(retention_raw) > 0:
+        prune_old_cloudinary_assets(int(retention_raw))
 
     print(f"Cloudinary upload completed: {len(assets)} carousel images.")
     print(f"Cloudinary folder: {CLOUDINARY_FOLDER}")

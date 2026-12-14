@@ -19,14 +19,17 @@ from publish_content import (
     LINKEDIN_SHARE_TOOL,
     LINKEDIN_UGC_IMAGE_ACTION,
     LINKEDIN_UGC_IMAGE_TOOL,
+    PrePublishError,
     build_instagram_payload,
     build_linkedin_payload,
     claim_and_persist_platform,
+    is_definite_pre_creation_error,
     linkedin_action_spec,
     make_write_arguments,
     parse_linkedin_upload_registration,
     persist_ledger_checkpoint,
     require_publishing_config,
+    upsert_post_archive,
     validate_instagram_page_id,
 )
 from publishing_ledger import claim_platform, empty_ledger, load_ledger
@@ -275,6 +278,91 @@ class PublishContentTests(unittest.TestCase):
             self.assertEqual(config["LINKEDIN_CONNECTION_ID"], "li-conn")
             self.assertEqual(config["INSTAGRAM_CONNECTION_ID"], "ig-conn")
             self.assertEqual(config["INSTAGRAM_PAGE_ID"], "17841480650886012")
+
+    def test_pre_publish_error_and_pre_creation_detection(self):
+        with self.assertRaises(PrePublishError):
+            parse_linkedin_upload_registration('{"isError":false,"results":{}}')
+
+        self.assertTrue(
+            is_definite_pre_creation_error(
+                '{"isError":true,"error":"Unsupported post request. Object with ID \'02cb\' does not exist"}',
+                {"external_id": None, "permalink": None},
+            )
+        )
+        self.assertFalse(
+            is_definite_pre_creation_error(
+                "Gateway Timeout 504",
+                {"external_id": None, "permalink": None},
+            )
+        )
+        self.assertFalse(
+            is_definite_pre_creation_error(
+                '{"error":"Unsupported post request. Object with ID \'x\'"}',
+                {"external_id": "123", "permalink": None},
+            )
+        )
+
+    def test_github_checkpoint_supports_state_worktree_and_skip_ci(self):
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".test_wt_") as wt_dir:
+            ledger_path = ROOT / "data" / "publishing" / "test_wt_ledger.json"
+            archive_path = ROOT / "data" / "publishing" / "test_wt_archive.json"
+            archive_path.write_text('{"version":1,"items":[]}\n', encoding="utf-8")
+            recorded = []
+
+            def fake_run(arguments, **kwargs):
+                recorded.append((arguments, kwargs.get("cwd")))
+                if arguments[1:3] == ["diff", "--cached"]:
+                    return subprocess.CompletedProcess(arguments, 1, "", "")
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+
+            try:
+                env = {
+                    "GITHUB_ACTIONS": "true",
+                    "GITHUB_REF": "refs/heads/main",
+                    "PUBLISHING_STATE_WORKTREE": wt_dir,
+                    "PUBLISHING_STATE_BRANCH": "publishing-state",
+                }
+                with patch("publish_content.LEDGER_PATH", ledger_path), \
+                     patch("publish_content.POST_ARCHIVE_PATH", archive_path), \
+                     patch.dict(os.environ, env), \
+                     patch("publish_content.subprocess.run", side_effect=fake_run):
+                    persist_ledger_checkpoint(empty_ledger())
+
+                commit_cmd = next(cmd for cmd, _cwd in recorded if cmd[1] == "commit")
+                self.assertIn("[skip ci]", " ".join(commit_cmd))
+                push_cmd, push_cwd = next((cmd, cwd) for cmd, cwd in recorded if cmd[1] == "push")
+                self.assertEqual(push_cmd[-1], "HEAD:refs/heads/publishing-state")
+                self.assertEqual(Path(push_cwd).resolve(), Path(wt_dir).resolve())
+            finally:
+                ledger_path.unlink(missing_ok=True)
+                archive_path.unlink(missing_ok=True)
+
+    def test_upsert_post_archive_persists_copy_and_cloudinary_urls(self):
+        pkg = sample_package()
+        pkg["generated_at"] = "2026-12-14T11:30:00+00:00"
+        pkg["theme"] = "emerald_editorial"
+        pkg["source_topic"] = {
+            "title": "Test Archived Topic",
+            "content_pillar": "AI NEWS",
+            "source_urls": ["https://example.com/news/test-archived-topic"],
+        }
+        pkg["linkedin"]["cloudinary_asset"] = {
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/poster.png"
+        }
+        pkg["instagram"]["slides"] = [{"headline": "H1", "body": "B1"}]
+
+        with tempfile.TemporaryDirectory() as directory:
+            archive_path = Path(directory) / "post_archive.json"
+            upsert_post_archive(pkg, archive_path)
+            upsert_post_archive(pkg, archive_path)  # idempotent upsert
+            import json
+            saved = json.loads(archive_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(saved["items"]), 1)
+            item = saved["items"][0]
+            self.assertEqual(item["topic"], "Test Archived Topic")
+            self.assertEqual(item["content_pillar"], "AI NEWS")
+            self.assertEqual(len(item["instagram"]["slide_urls"]), 4)
+            self.assertTrue(item["linkedin"]["poster_url"].endswith("poster.png"))
 
 
 if __name__ == "__main__":

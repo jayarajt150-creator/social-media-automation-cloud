@@ -125,6 +125,52 @@ class UploadToCloudinaryTests(unittest.TestCase):
             self.assertTrue(destroyed[0].endswith("_slide_02"))
             self.assertTrue(destroyed[1].endswith("_slide_01"))
 
+    def test_skips_linkedin_poster_upload_in_text_only_mode(self):
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".test_cld_txt_") as directory:
+            pkg_file = self._create_package_with_images(Path(directory))
+            uploaded_calls = []
+
+            def fake_upload(path, **kwargs):
+                uploaded_calls.append(kwargs)
+                pub_id = f"{kwargs['folder']}/{kwargs['public_id']}"
+                return {
+                    "public_id": pub_id,
+                    "secure_url": f"https://res.cloudinary.com/demo/image/upload/{pub_id}.png",
+                    "width": 1080,
+                    "height": 1350,
+                    "format": "png",
+                }
+
+            env = {
+                "CLOUDINARY_CLOUD_NAME": "demo",
+                "CLOUDINARY_API_KEY": "key",
+                "CLOUDINARY_API_SECRET": "secret",
+                "LINKEDIN_POST_MODE": "text_only",
+            }
+            with patch.object(uploader, "PACKAGE_FILE", pkg_file), \
+                 patch.dict(os.environ, env), \
+                 patch("upload_to_cloudinary.cloudinary.config"), \
+                 patch("upload_to_cloudinary.cloudinary.uploader.upload", side_effect=fake_upload):
+                uploader.upload_carousel()
+
+            updated = json.loads(pkg_file.read_text(encoding="utf-8"))
+            self.assertEqual(len(uploaded_calls), 4)
+            self.assertNotIn("cloudinary_asset", updated["linkedin"])
+
+    def test_prune_old_cloudinary_assets_deletes_expired_only(self):
+        destroyed = []
+        fake_resources = {
+            "resources": [
+                {"public_id": "old_slide", "created_at": "2020-01-01T00:00:00Z"},
+                {"public_id": "new_slide", "created_at": "2099-01-01T00:00:00Z"},
+            ]
+        }
+        with patch("upload_to_cloudinary.cloudinary.api.resources_by_tag", return_value=fake_resources), \
+             patch("upload_to_cloudinary.cloudinary.uploader.destroy", side_effect=lambda pid, **_: destroyed.append(pid)):
+            removed = uploader.prune_old_cloudinary_assets(90)
+        self.assertEqual(removed, 1)
+        self.assertEqual(destroyed, ["old_slide"])
+
 
 if __name__ == "__main__":
     unittest.main()

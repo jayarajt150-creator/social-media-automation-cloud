@@ -18,9 +18,11 @@ if str(SCRIPTS_DIR) not in sys.path:
 from publishing_notifications import (
     count_unresolved_entries,
     extract_publication_metadata,
+    format_approval_preview,
     format_status_summary,
     latest_platform_statuses,
     send_webhook,
+    verify_submitted_posts,
     write_github_step_summary,
 )
 
@@ -206,6 +208,57 @@ class PublishingNotificationTests(unittest.TestCase):
             with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}):
                 write_github_step_summary("## Publishing status")
             self.assertIn("Publishing status", path.read_text(encoding="utf-8"))
+
+    def test_format_approval_preview_includes_copy_and_instruction(self):
+        pkg = {
+            "source_topic": {
+                "title": "OpenAI ships faster reasoning model",
+                "content_pillar": "AI RELEASES",
+                "source_urls": ["https://openai.com/index/faster-model"],
+            },
+            "linkedin": {
+                "hook": "Faster reasoning arrives today",
+                "body": "Concrete benchmark numbers.",
+                "cloudinary_asset": {"secure_url": "https://res.cloudinary.com/demo/poster.png"},
+            },
+            "instagram": {
+                "caption": "Key update. Source: OpenAI",
+                "cloudinary_assets": [{"slide": 1, "secure_url": "https://res.cloudinary.com/demo/s1.png"}],
+            },
+        }
+        preview = format_approval_preview(pkg, run_url="https://github.com/example/runs/1")
+        self.assertIn("Approval requested", preview)
+        self.assertIn("OpenAI ships faster reasoning model", preview)
+        self.assertIn("https://res.cloudinary.com/demo/s1.png", preview)
+        self.assertIn("approval_mode=approve_pending", preview)
+
+    def test_verify_submitted_posts_marks_reachable_permalink(self):
+        class FakeResp:
+            status = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        ledger = {
+            "items": {
+                "fp1": {
+                    "source_topic": "Test",
+                    "platforms": {
+                        "linkedin": {
+                            "status": "submitted",
+                            "permalink": "https://www.linkedin.com/feed/update/urn:li:share:123/",
+                        }
+                    },
+                }
+            }
+        }
+        with patch("publishing_notifications.urllib.request.urlopen", return_value=FakeResp()):
+            verified = verify_submitted_posts(ledger, auto_promote=True)
+        self.assertEqual(verified, 1)
+        state = ledger["items"]["fp1"]["platforms"]["linkedin"]
+        self.assertEqual(state["status"], "succeeded")
+        self.assertEqual(state["verification"], "http_permalink_reachable")
 
 
 if __name__ == "__main__":

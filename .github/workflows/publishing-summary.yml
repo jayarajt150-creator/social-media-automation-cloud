@@ -3,7 +3,8 @@ name: Daily Publishing Summary
 on:
   workflow_dispatch:
   schedule:
-    # 9:00 PM India Standard Time (15:30 UTC), every day
+    # Fallback schedule: 9:00 PM India Standard Time (15:30 UTC), every day.
+    # For exact timing without GitHub Actions cron jitter, trigger via cron-job.org workflow_dispatch.
     - cron: "30 15 * * *"
 
 permissions:
@@ -21,6 +22,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Sync latest publishing ledger from publishing-state
+        run: |
+          if git ls-remote --exit-code --heads origin publishing-state >/dev/null 2>&1; then
+            git fetch origin publishing-state
+            git checkout FETCH_HEAD -- data/publishing/publishing_ledger.json
+            echo "Loaded latest ledger from publishing-state."
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -30,4 +39,4 @@ jobs:
         env:
           PUBLISHING_ALERT_WEBHOOK_URL: ${{ secrets.PUBLISHING_ALERT_WEBHOOK_URL }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python scripts/publishing_notifications.py --daily-summary
+        run: python scripts/publishing_notifications.py --daily-summary --verify-submitted

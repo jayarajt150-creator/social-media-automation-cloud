@@ -1,4 +1,4 @@
-"""Webhook alerts and daily summaries for LinkedIn/Instagram publishing."""
+"""Webhook alerts, approval previews, post verification, and daily summaries."""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_PATH = ROOT / "data" / "publishing" / "publishing_ledger.json"
+PACKAGE_PATH = ROOT / "data" / "publishing" / "latest_content.json"
 PLATFORMS = ("linkedin", "instagram")
 
 
@@ -59,8 +60,6 @@ def extract_publication_metadata(response_text: str, platform: str) -> dict[str,
     documents = _json_documents(response_text)
     all_nodes = [node for document in documents for node in _walk(document)]
 
-    # Zapier can wrap a provider response alongside request metadata. Prefer
-    # provider result containers so a request ID cannot be mistaken for a post ID.
     result_nodes: list[dict[str, Any]] = []
     for document in documents:
         for node in _walk(document):
@@ -127,7 +126,6 @@ def extract_publication_metadata(response_text: str, platform: str) -> dict[str,
         if match:
             external_id = match.group(1)
 
-    # Check ALL nodes (not just result_nodes) so top-level error wrappers are never missed.
     provider_error = False
     for node in all_nodes:
         for key, value in node.items():
@@ -226,6 +224,52 @@ def count_unresolved_entries(ledger: dict[str, Any]) -> int:
     return unresolved
 
 
+def verify_submitted_posts(
+    ledger: dict[str, Any],
+    *,
+    auto_promote: bool = False,
+    timeout: int = 10,
+) -> int:
+    """Verify submitted entries with platform permalinks via lightweight HTTP checks."""
+    items = ledger.get("items", {}) if isinstance(ledger, dict) else {}
+    if not isinstance(items, dict):
+        return 0
+    verified_count = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    for item in items.values():
+        if not isinstance(item, dict):
+            continue
+        states = item.get("platforms", {})
+        if not isinstance(states, dict):
+            continue
+        for platform in PLATFORMS:
+            state = states.get(platform)
+            if not isinstance(state, dict) or state.get("status") != "submitted":
+                continue
+            permalink = state.get("permalink")
+            if not isinstance(permalink, str) or not permalink.startswith("https://"):
+                continue
+            req = urllib.request.Request(
+                permalink,
+                headers={"User-Agent": "social-media-automation-cloud/2.0"},
+                method="HEAD",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    status_code = getattr(resp, "status", 200)
+                if 200 <= status_code < 400:
+                    state["verified_at"] = now_iso
+                    state["verification"] = "http_permalink_reachable"
+                    if auto_promote:
+                        state["status"] = "succeeded"
+                        state["updated_at"] = now_iso
+                    verified_count += 1
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+                continue
+    return verified_count
+
+
 def format_status_summary(
     ledger: dict[str, Any],
     *,
@@ -267,6 +311,47 @@ def format_status_summary(
 
     if run_url:
         lines.extend(["", f"Workflow run: {run_url}"])
+    return "\n".join(lines)
+
+
+def format_approval_preview(
+    package: dict[str, Any],
+    *,
+    run_url: str | None = None,
+) -> str:
+    """Format a compact preview message for human-in-the-loop approval before live publishing."""
+    source_topic = package.get("source_topic") if isinstance(package.get("source_topic"), dict) else {}
+    topic = str(source_topic.get("title") or "Untitled content").strip()
+    pillar = str(source_topic.get("content_pillar") or "AI NEWS").strip()
+    source_urls = source_topic.get("source_urls") if isinstance(source_topic.get("source_urls"), list) else []
+    linkedin = package.get("linkedin") if isinstance(package.get("linkedin"), dict) else {}
+    instagram = package.get("instagram") if isinstance(package.get("instagram"), dict) else {}
+
+    slide1_url = None
+    assets = instagram.get("cloudinary_assets")
+    if isinstance(assets, list) and assets and isinstance(assets[0], dict):
+        slide1_url = assets[0].get("secure_url")
+    poster_url = (linkedin.get("cloudinary_asset") or {}).get("secure_url") if isinstance(linkedin.get("cloudinary_asset"), dict) else None
+
+    lines = [
+        f"Approval requested — [{pillar}] {topic[:180]}",
+        "",
+        f"LinkedIn hook: {str(linkedin.get('hook') or '').strip()[:220]}",
+        f"LinkedIn body: {str(linkedin.get('body') or '').strip()[:360]}",
+        f"Instagram caption: {str(instagram.get('caption') or '').strip()[:320]}",
+    ]
+    if source_urls:
+        lines.append("Sources: " + ", ".join(str(u) for u in source_urls[:2]))
+    if poster_url:
+        lines.append(f"LinkedIn poster preview: {poster_url}")
+    if slide1_url:
+        lines.append(f"Carousel slide 1 preview: {slide1_url}")
+    lines.extend([
+        "",
+        "To publish this approved package, trigger 'Generate and Publish Social Content' with approval_mode=approve_pending.",
+    ])
+    if run_url:
+        lines.append(f"Workflow run: {run_url}")
     return "\n".join(lines)
 
 
@@ -314,7 +399,7 @@ def send_webhook(
     request = urllib.request.Request(
         target,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "social-media-automation-cloud/1.0"},
+        headers={"Content-Type": "application/json", "User-Agent": "social-media-automation-cloud/2.0"},
         method="POST",
     )
     try:
@@ -330,19 +415,39 @@ def send_webhook(
     return True
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--daily-summary", action="store_true")
     group.add_argument("--failure-alert", action="store_true")
     group.add_argument("--run-summary", action="store_true")
-    args = parser.parse_args()
+    group.add_argument("--send-approval-preview", action="store_true")
+    parser.add_argument("--verify-submitted", action="store_true")
+    parser.add_argument("--persist-verification", action="store_true")
+    args = parser.parse_args(argv)
 
     try:
-        from publishing_ledger import LEDGER_PATH as ledger_path, load_ledger
-
         run_url = os.environ.get("GITHUB_RUN_URL")
+        if args.send_approval_preview:
+            if not PACKAGE_PATH.is_file():
+                raise FileNotFoundError("Generated content package is missing for approval preview.")
+            package = json.loads(PACKAGE_PATH.read_text(encoding="utf-8"))
+            message = format_approval_preview(package, run_url=run_url)
+            write_github_step_summary("## " + message.replace("\n", "\n\n"))
+            print(message)
+            send_webhook(message, event="publishing_approval_requested")
+            return 0
+
+        from publishing_ledger import LEDGER_PATH as ledger_path, load_ledger, save_ledger
+
         ledger = load_ledger(ledger_path)
+        if args.verify_submitted:
+            auto_promote = os.environ.get("AUTO_PROMOTE_VERIFIED", "").strip().lower() in {"1", "true", "yes"}
+            verified = verify_submitted_posts(ledger, auto_promote=auto_promote)
+            if verified and args.persist_verification:
+                save_ledger(ledger, ledger_path)
+            print(f"Verified {verified} submitted permalink(s).")
+
         if args.failure_alert:
             heading = "Publishing workflow failure"
             event = "publishing_failure"

@@ -841,6 +841,156 @@ class ContentGeneratorTests(unittest.TestCase):
             with Image.open(output) as image:
                 self.assertEqual(_body_pixels_below_card(image), 0)
 
+    def test_content_mode_env_switches_between_meme_news_and_auto(self):
+        with patch.dict(os.environ, {"CONTENT_MODE": "news"}):
+            self.assertEqual(generator.active_content_mode(), "news")
+            picks = generator.pick_preferred_pillars(["AI NEWS"], day_seed="2026-12-14")
+            self.assertTrue(all(generator.MEME_PILLAR not in p for p in picks))
+            topic = valid_topic()
+            topic["content_pillar"] = "AI MEMES"
+            with self.assertRaisesRegex(ValueError, "disabled when CONTENT_MODE=news"):
+                generator._validate_topic(topic, set())
+
+        with patch.dict(os.environ, {"CONTENT_MODE": "auto"}):
+            self.assertEqual(generator.active_content_mode(), "auto")
+            picks = generator.pick_preferred_pillars(["AI NEWS"], day_seed="2026-12-14")
+            self.assertEqual(len(picks), 3)
+            self.assertIn(generator.MEME_PREFERENCE, picks)
+
+        with patch.dict(os.environ, {"CONTENT_MODE": "invalid_mode"}):
+            with self.assertRaisesRegex(ValueError, "Unsupported CONTENT_MODE"):
+                generator.active_content_mode()
+
+    def test_meme_prompt_has_no_contradictory_news_instructions(self):
+        meme_prompt = json.loads(generator.build_prompt({"content_pillar": "AI MEMES", "title": "Two buttons"}))
+        meme_reqs = " ".join(meme_prompt["requirements"])
+        self.assertIn("MEME RULES", meme_reqs)
+        self.assertNotIn("No meme framing", meme_reqs)
+        self.assertNotIn("Slide 2 = what happened", meme_reqs)
+        self.assertNotIn("Slide 3 = why it matters", meme_reqs)
+
+        news_prompt = json.loads(generator.build_prompt({"content_pillar": "AI NEWS", "title": "Chip news"}, mode="news"))
+        news_reqs = " ".join(news_prompt["requirements"])
+        self.assertIn("No meme framing", news_reqs)
+        self.assertIn("Slide 2 = what happened", news_reqs)
+        self.assertNotIn("MEME RULES", news_reqs)
+
+    def test_validate_topic_rejects_bare_homepage_and_generic_hub_urls(self):
+        for bad_url in (
+            "https://www.reuters.com",
+            "https://anthropic.com/",
+            "https://blogs.nvidia.com",
+            "https://stripe.com/news",
+            "https://github.com/features/copilot",
+        ):
+            self.assertFalse(generator.is_specific_article_url(bad_url), f"Expected rejection for {bad_url}")
+            t = valid_topic()
+            t["source_urls"] = [bad_url]
+            with self.assertRaisesRegex(ValueError, "specific article URLs"):
+                generator._validate_topic(t, set())
+
+        used = generator.collect_used_urls([
+            {"source_urls": ["https://www.reuters.com", "https://example.com/news/real-story"]}
+        ])
+        self.assertNotIn("www.reuters.com", used)
+        self.assertIn("example.com/news/real-story", used)
+
+    def test_gemini_parser_replaces_bare_homepage_with_grounding_urls(self):
+        topic = valid_topic()
+        topic["source_urls"] = ["https://www.reuters.com"]
+        response = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {"parts": [{"text": json.dumps(topic)}]},
+                "groundingMetadata": {
+                    "groundingChunks": [
+                        {"web": {"uri": "https://www.reuters.com/technology/ai-chip-deal-2026-12-14/"}},
+                    ]
+                },
+            }]
+        }
+        parsed = generator.parse_gemini_response(response)
+        self.assertEqual(
+            parsed["source_urls"],
+            ["https://www.reuters.com/technology/ai-chip-deal-2026-12-14/"],
+        )
+
+    def test_fetch_openverse_image_enforces_commercial_modification_license(self):
+        class FakeResp:
+            def __init__(self, body: bytes, ctype: str):
+                self._body = body
+                self.headers = {"Content-Type": ctype}
+            def read(self, *_args):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+
+        requested_urls = []
+        api_json = json.dumps({
+            "results": [
+                {
+                    "title": "Server rack dark",
+                    "url": "https://live.staticflickr.com/test/nc_nd.jpg",
+                    "license": "by-nc-nd",
+                    "width": 1024,
+                    "height": 768,
+                },
+                {
+                    "title": "Server rack dark",
+                    "url": "https://live.staticflickr.com/test/cc0.jpg",
+                    "license": "cc0",
+                    "width": 1024,
+                    "height": 768,
+                },
+            ]
+        }).encode("utf-8")
+        jpeg = _fake_jpeg_bytes((1024, 768))
+
+        def fake_urlopen(req, timeout=15):
+            requested_urls.append(req.full_url)
+            if len(requested_urls) == 1:
+                return FakeResp(api_json, "application/json")
+            return FakeResp(jpeg, "image/jpeg")
+
+        with patch("generate_content.urllib.request.urlopen", side_effect=fake_urlopen):
+            img = generator.fetch_openverse_image("server rack dark")
+        self.assertIsNotNone(img)
+        self.assertIn("license_type=commercial%2Cmodification", requested_urls[0])
+        self.assertEqual(requested_urls[1], "https://live.staticflickr.com/test/cc0.jpg")
+
+    def test_fetch_cover_image_prioritizes_gemini_image_model_ahead_of_openverse(self):
+        generated_img = Image.new("RGB", (900, 1200), (15, 30, 60))
+        topic = {
+            "content_pillar": "AI NEWS",
+            "title": "NVIDIA expands data center chips",
+            "image_search_query": "gpu circuit board macro",
+        }
+        with patch.dict(os.environ, {"GEMINI_IMAGE_MODEL": "imagen-3.0-generate-002"}), \
+             patch.object(generator, "fetch_unsplash_image", return_value=None), \
+             patch.object(generator, "fetch_pixabay_image", return_value=None), \
+             patch.object(generator, "fetch_pexels_image", return_value=None), \
+             patch.object(generator, "generate_cover_image_gemini", return_value=generated_img) as mock_gem, \
+             patch.object(generator, "fetch_openverse_image") as mock_ov:
+            chosen = generator.fetch_cover_image(
+                topic,
+                image_prompt="Dramatic dark server hall",
+                api_key="test-key",
+                search_query="gpu circuit board macro",
+            )
+        self.assertIs(chosen, generated_img)
+        mock_gem.assert_called_once()
+        mock_ov.assert_not_called()
+
+    def test_bundled_ttf_fonts_load_from_assets(self):
+        for filename in ("BarlowCondensed-Bold.ttf", "IBMPlexSans-Regular.ttf", "IBMPlexSans-Bold.ttf"):
+            self.assertTrue((generator.FONTS_DIR / filename).is_file(), f"Missing bundled font {filename}")
+        for bold, condensed in ((True, True), (True, False), (False, False)):
+            loaded = generator.font(32, bold=bold, condensed=condensed)
+            self.assertTrue(hasattr(loaded, "path"))
+            self.assertIn("assets", str(loaded.path).replace("\\", "/"))
+
 
 if __name__ == "__main__":
     unittest.main()

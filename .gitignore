@@ -15,7 +15,9 @@ env/
 
 # Generated runtime publishing outputs (uploaded as GitHub Actions artifacts)
 data/publishing/latest_content.json
+data/publishing/pending_approval.json
 data/publishing/carousel/*.png
+.publishing-state/
 
 # OS / editor noise
 .DS_Store
