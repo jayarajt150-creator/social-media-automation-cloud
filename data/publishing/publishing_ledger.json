@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T11:31:11.034519+00:00",
+  "updated_at": "2026-12-15T11:31:27.398290+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -789,11 +789,14 @@
       "generated_at": "2026-12-15T11:30:53.761394+00:00",
       "platforms": {
         "instagram": {
-          "status": "in_progress",
+          "status": "submitted",
           "attempts": 1,
           "started_at": "2026-12-15T11:31:11.034452+00:00",
-          "updated_at": "2026-12-15T11:31:11.034467+00:00",
-          "error": null
+          "updated_at": "2026-12-15T11:31:27.398242+00:00",
+          "error": null,
+          "finished_at": "2026-12-15T11:31:27.398231+00:00",
+          "external_id": "18038461850874833",
+          "permalink": null
         }
       },
       "content_pillar": "AI MEMES",
