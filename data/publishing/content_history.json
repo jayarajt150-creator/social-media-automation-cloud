@@ -166,5 +166,15 @@
     "source_urls": [
       "https://techcrunch.com/2026/12/13/claude-users-biggest-request-is-ai-safety/"
     ]
+  },
+  {
+    "generated_at": "2026-12-15T09:06:30.969333+00:00",
+    "topic_title": "When Microsoft drops its GPUs and Oracle resells them before the ink is dry",
+    "content_pillar": "AI MEMES",
+    "theme": "emerald_editorial",
+    "status": "generated_not_published",
+    "source_urls": [
+      "https://techcrunch.com/2026/12/14/oracle-said-it-immediately-sold-microsofts-abandoned-gpus/"
+    ]
   }
 ]
