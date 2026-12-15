@@ -1,7 +1,63 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T14:47:17.458894+00:00",
+  "updated_at": "2026-12-15T11:30:57.953353+00:00",
   "items": [
+    {
+      "topic": "When Oracle announces funding through 2030 while everyone else is counting compute pennies",
+      "generated_at": "2026-12-15T11:30:53.761394+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/14/oracle-thumbs-its-nose-at-ai-bears-says-its-fully-funded-through-2030-for-its-ai-build-out/"
+      ],
+      "linkedin": {
+        "hook": "When your AI infrastructure budget outlives entire economic cycles",
+        "body": "On December 14, 2026, Oracle stated it is fully funded through 2030 for its massive AI infrastructure build-out, pushing back against growing market skepticism.\n\nWhile smaller tech startups count compute pennies and navigate daily venture capital anxiety, large-scale data center build-outs require multi-year capital planning that defies standard quarterly horizons.\n\nEscalating data center infrastructure costs continue to shape the industry, drawing a sharp operational line between firms securing long-term debt and those exposed to shifting funding conditions.",
+        "cta": "How are rising infrastructure costs changing how your team approaches AI deployment?",
+        "hashtags": [
+          "#Oracle",
+          "#ArtificialIntelligence",
+          "#DataCenters",
+          "#TechNews",
+          "#CloudComputing"
+        ],
+        "poster_url": "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797334256/social-media-automation/instagram-carousel/20261215113053_linkedin_poster.png"
+      },
+      "instagram": {
+        "caption": "Oracle stated on December 14, 2026, that it is fully funded through 2030 for its AI build-out, addressing market skepticism. Source: TechCrunch",
+        "hashtags": [
+          "#Oracle",
+          "#AI",
+          "#TechIndustry",
+          "#Datacenter",
+          "#Startups"
+        ],
+        "slides": [
+          {
+            "headline": "WHEN YOUR AI INFRASTRUCTURE BUDGET OUTLIVES ENTIRE ECONOMIC CYCLES",
+            "body": "While early-stage teams count compute pennies month by month, enterprise infrastructure planning operates on an entirely different calendar."
+          },
+          {
+            "headline": "The Funding Contrast",
+            "body": "Smaller teams navigate tight venture cycles and daily burn rates, whereas major infrastructure providers secure long-term capital to absorb escalating data center construction costs."
+          },
+          {
+            "headline": "Fully Funded Through 2030",
+            "body": "Oracle stated on December 14, 2026, that it is fully funded through 2030 for its AI build-out, directly pushing back against market bears."
+          },
+          {
+            "headline": "Securing The Future",
+            "body": "Multi-year financial runway separates standard compute experimentation from massive sovereign-scale deployments. What is your team's longest budget visibility window?"
+          }
+        ],
+        "slide_urls": [
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797334254/social-media-automation/instagram-carousel/20261215113053_slide_01.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797334254/social-media-automation/instagram-carousel/20261215113053_slide_02.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797334255/social-media-automation/instagram-carousel/20261215113053_slide_03.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797334255/social-media-automation/instagram-carousel/20261215113053_slide_04.png"
+        ]
+      }
+    },
     {
       "topic": "When the LLM hallucinates a brilliant architecture for a problem you solved yesterday",
       "generated_at": "2026-12-13T14:46:34.924708+00:00",

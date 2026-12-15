@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T14:47:17.458894+00:00",
+  "updated_at": "2026-12-15T11:30:58.735890+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -759,6 +759,25 @@
         }
       },
       "content_pillar": "AI MEMES"
+    },
+    "d6535d7f2e937f4250e906a8108496f434da5a1e3f47cdde332d315fd1d69239": {
+      "content_fingerprint": "d6535d7f2e937f4250e906a8108496f434da5a1e3f47cdde332d315fd1d69239",
+      "source_topic": "When Oracle announces funding through 2030 while everyone else is counting compute pennies",
+      "platform": "linkedin",
+      "generated_at": "2026-12-15T11:30:53.761394+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-15T11:30:58.735777+00:00",
+          "updated_at": "2026-12-15T11:30:58.735790+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/14/oracle-thumbs-its-nose-at-ai-bears-says-its-fully-funded-through-2030-for-its-ai-build-out/"
+      ]
     }
   }
 }
