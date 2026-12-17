@@ -1,7 +1,61 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T11:30:57.953353+00:00",
+  "updated_at": "2026-12-17T11:31:17.812560+00:00",
   "items": [
+    {
+      "topic": "When Safety Standards Bend Faster Than a Transformer Architecture Under Heavy Load",
+      "generated_at": "2026-12-17T11:31:10.426007+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/"
+      ],
+      "linkedin": {
+        "hook": "When safety guidelines become optional the moment a competitor announces a launch date",
+        "body": "Former AI researchers recently alleged that prominent labs like OpenAI and Anthropic compromised safety benchmarks to maintain their competitive edge.\n\nThe December 2026 reports highlight the persistent tension between strict safety protocols and rapid commercial release cycles across the industry.\n\nIndustry watchdogs continue to debate the enforcement of voluntary safety commitments as frontier labs race to ship new features.",
+        "cta": "How can labs effectively balance safety benchmarks with rapid commercial release cycles?",
+        "hashtags": [
+          "#AISafety",
+          "#TechNews",
+          "#ArtificialIntelligence",
+          "#MachineLearning"
+        ],
+        "poster_url": "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797507075/social-media-automation/instagram-carousel/20261217113110_linkedin_poster.png"
+      },
+      "instagram": {
+        "caption": "Former AI researchers reported that labs like OpenAI and Anthropic allegedly bent safety standards to maintain a competitive edge. Source: TechCrunch",
+        "hashtags": [
+          "#AISafety",
+          "#TechNews",
+          "#OpenAI",
+          "#Anthropic"
+        ],
+        "slides": [
+          {
+            "headline": "WHEN SAFETY STANDARDS MEET A LAUNCH DEADLINE",
+            "body": "The rigid manifesto on the corporate blog looks great until a rival lab sets a release date."
+          },
+          {
+            "headline": "CHOOSE YOUR PROTOCOL",
+            "body": "Maintain strict internal safety benchmarks that take months to clear, or keep pace with commercial release cycles to preserve market share against aggressive industry rivals."
+          },
+          {
+            "headline": "BENCHMARKS BEND UNDER PRESSURE",
+            "body": "Former researchers alleged that labs such as OpenAI and Anthropic compromised these exact standards to stay competitive, revealing the limits of voluntary safety commitments."
+          },
+          {
+            "headline": "VOLUNTARY COMMITMENTS IN PRACTICE",
+            "body": "As watchdogs debate how to enforce compliance across frontier labs, shipping features often wins over caution. What happens when voluntary guidelines collide with market incentives?"
+          }
+        ],
+        "slide_urls": [
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797507071/social-media-automation/instagram-carousel/20261217113110_slide_01.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797507072/social-media-automation/instagram-carousel/20261217113110_slide_02.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797507073/social-media-automation/instagram-carousel/20261217113110_slide_03.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797507074/social-media-automation/instagram-carousel/20261217113110_slide_04.png"
+        ]
+      }
+    },
     {
       "topic": "When Oracle announces funding through 2030 while everyone else is counting compute pennies",
       "generated_at": "2026-12-15T11:30:53.761394+00:00",

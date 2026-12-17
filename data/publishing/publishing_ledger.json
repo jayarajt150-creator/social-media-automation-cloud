@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T11:31:27.398290+00:00",
+  "updated_at": "2026-12-17T11:31:18.634820+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -802,6 +802,25 @@
       "content_pillar": "AI MEMES",
       "source_urls": [
         "https://techcrunch.com/2026/12/14/oracle-thumbs-its-nose-at-ai-bears-says-its-fully-funded-through-2030-for-its-ai-build-out/"
+      ]
+    },
+    "ae8e79c3e0854a5cb3d692d2d4f099ae7af54ec4c22448b62ed97309cef72bbf": {
+      "content_fingerprint": "ae8e79c3e0854a5cb3d692d2d4f099ae7af54ec4c22448b62ed97309cef72bbf",
+      "source_topic": "When Safety Standards Bend Faster Than a Transformer Architecture Under Heavy Load",
+      "platform": "linkedin",
+      "generated_at": "2026-12-17T11:31:10.426007+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-17T11:31:18.634757+00:00",
+          "updated_at": "2026-12-17T11:31:18.634772+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/"
       ]
     }
   }
