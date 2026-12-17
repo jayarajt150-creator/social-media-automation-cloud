@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T11:31:30.881900+00:00",
+  "updated_at": "2026-12-17T11:31:32.235986+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -819,6 +819,25 @@
           "finished_at": "2026-12-17T11:31:30.881847+00:00",
           "external_id": "urn:li:share:7539291177636839424",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7539291177636839424/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/"
+      ]
+    },
+    "c9030bbfd555fd37f0df7db8d00c98a8e39e4f706d99a2cd7200ec9579889d0a": {
+      "content_fingerprint": "c9030bbfd555fd37f0df7db8d00c98a8e39e4f706d99a2cd7200ec9579889d0a",
+      "source_topic": "When Safety Standards Bend Faster Than a Transformer Architecture Under Heavy Load",
+      "platform": "instagram",
+      "generated_at": "2026-12-17T11:31:10.426007+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-17T11:31:32.235917+00:00",
+          "updated_at": "2026-12-17T11:31:32.235931+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
