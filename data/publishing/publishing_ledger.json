@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T11:31:52.047950+00:00",
+  "updated_at": "2026-12-20T11:31:00.617631+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -846,6 +846,25 @@
       "content_pillar": "AI MEMES",
       "source_urls": [
         "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/"
+      ]
+    },
+    "3dbdfe6c8b328be298dc90749394de399d8d53c58ff56b86c9b0f83f1f6b6b5e": {
+      "content_fingerprint": "3dbdfe6c8b328be298dc90749394de399d8d53c58ff56b86c9b0f83f1f6b6b5e",
+      "source_topic": "When safety research looks suspiciously like a product roadmap",
+      "platform": "linkedin",
+      "generated_at": "2026-12-20T11:30:56.512468+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-20T11:31:00.617565+00:00",
+          "updated_at": "2026-12-20T11:31:00.617576+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
       ]
     }
   }
