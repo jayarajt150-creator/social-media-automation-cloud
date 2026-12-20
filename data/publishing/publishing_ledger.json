@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-20T11:31:12.895381+00:00",
+  "updated_at": "2026-12-20T11:31:13.934683+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -863,6 +863,25 @@
           "finished_at": "2026-12-20T11:31:12.895320+00:00",
           "external_id": "urn:li:share:7540378266885324800",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7540378266885324800/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
+      ]
+    },
+    "d14c26e3638112334b7970f2750573f02e29f71b3b711813689b15753b150faf": {
+      "content_fingerprint": "d14c26e3638112334b7970f2750573f02e29f71b3b711813689b15753b150faf",
+      "source_topic": "When safety research looks suspiciously like a product roadmap",
+      "platform": "instagram",
+      "generated_at": "2026-12-20T11:30:56.512468+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-20T11:31:13.934620+00:00",
+          "updated_at": "2026-12-20T11:31:13.934631+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
