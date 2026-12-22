@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T11:31:22.071622+00:00",
+  "updated_at": "2026-12-22T11:31:23.500387+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -907,6 +907,26 @@
           "finished_at": "2026-12-22T11:31:22.071556+00:00",
           "external_id": "urn:li:share:7541103080474578944",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7541103080474578944/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/21/openai-is-loosening-restrictions-on-its-models-for-cybersecurity-pros/",
+        "https://techcrunch.com/2026/12/21/microsoft-ceo-blasts-ai-labs-for-creating-a-cybersecurity-crises-then-cashing-in-on-it/"
+      ]
+    },
+    "f915feaf23c3955132c835b2ffbbf3ba7e1d37ee0f9d87c79028cffba470fe25": {
+      "content_fingerprint": "f915feaf23c3955132c835b2ffbbf3ba7e1d37ee0f9d87c79028cffba470fe25",
+      "source_topic": "When Safety Filters Come Off Just in Time for the Security Upsell",
+      "platform": "instagram",
+      "generated_at": "2026-12-22T11:31:03.867300+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-22T11:31:23.500325+00:00",
+          "updated_at": "2026-12-22T11:31:23.500336+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
