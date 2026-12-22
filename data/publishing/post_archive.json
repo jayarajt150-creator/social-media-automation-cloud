@@ -1,7 +1,62 @@
 {
   "version": 1,
-  "updated_at": "2026-12-20T11:31:00.107511+00:00",
+  "updated_at": "2026-12-22T11:31:09.270183+00:00",
   "items": [
+    {
+      "topic": "When Safety Filters Come Off Just in Time for the Security Upsell",
+      "generated_at": "2026-12-22T11:31:03.867300+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/21/openai-is-loosening-restrictions-on-its-models-for-cybersecurity-pros/",
+        "https://techcrunch.com/2026/12/21/microsoft-ceo-blasts-ai-labs-for-creating-a-cybersecurity-crises-then-cashing-in-on-it/"
+      ],
+      "linkedin": {
+        "hook": "When safety restrictions vanish the second enterprise security licensing gets involved",
+        "body": "On December 21, 2026, TechCrunch reported that OpenAI is loosening restrictions on its models specifically for cybersecurity professionals.\n\nThis update follows public comments by Microsoft's CEO criticizing AI labs for creating cybersecurity crises and then cashing in on the defense.\n\nThe dynamic illustrates how strict parameters for standard users can shift when commercial security tiers are introduced.",
+        "cta": "How should enterprise security pricing factor into safety model updates?",
+        "hashtags": [
+          "#ArtificialIntelligence",
+          "#Cybersecurity",
+          "#TechNews",
+          "#EnterpriseTech"
+        ],
+        "poster_url": "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797939067/social-media-automation/instagram-carousel/20261222113103_linkedin_poster.png"
+      },
+      "instagram": {
+        "caption": "When safety filters adapt directly to enterprise pricing tiers. According to TechCrunch, OpenAI announced it is loosening restrictions on its models for cybersecurity professionals on December 21, 2026. Source: TechCrunch",
+        "hashtags": [
+          "#AI",
+          "#Cybersecurity",
+          "#TechTrends",
+          "#Software"
+        ],
+        "slides": [
+          {
+            "headline": "WHEN SAFETY FILTERS COME OFF",
+            "body": "Standard users encounter strict model refusals during daily technical workflows."
+          },
+          {
+            "headline": "THE ENTERPRISE SPLIT",
+            "body": "TechCrunch reported on December 21, 2026, that restrictions are loosening specifically for cybersecurity professionals needing deeper model access."
+          },
+          {
+            "headline": "THE MONETIZATION LOOP",
+            "body": "Microsoft's CEO recently criticized labs for generating security crises and subsequently monetizing the defense solutions."
+          },
+          {
+            "headline": "THE LICensing PARADOX",
+            "body": "Safety boundaries seem remarkably flexible once enterprise licensing enters the budget discussion. Where do you draw the line on model access?"
+          }
+        ],
+        "slide_urls": [
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797939064/social-media-automation/instagram-carousel/20261222113103_slide_01.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797939065/social-media-automation/instagram-carousel/20261222113103_slide_02.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797939065/social-media-automation/instagram-carousel/20261222113103_slide_03.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1797939066/social-media-automation/instagram-carousel/20261222113103_slide_04.png"
+        ]
+      }
+    },
     {
       "topic": "When safety research looks suspiciously like a product roadmap",
       "generated_at": "2026-12-20T11:30:56.512468+00:00",
