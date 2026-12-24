@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24T11:31:42.083309+00:00",
+  "updated_at": "2026-12-24T11:31:55.236471+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -945,11 +945,14 @@
       "generated_at": "2026-12-24T11:31:35.752070+00:00",
       "platforms": {
         "linkedin": {
-          "status": "in_progress",
+          "status": "submitted",
           "attempts": 1,
           "started_at": "2026-12-24T11:31:42.083250+00:00",
-          "updated_at": "2026-12-24T11:31:42.083262+00:00",
-          "error": null
+          "updated_at": "2026-12-24T11:31:55.236429+00:00",
+          "error": null,
+          "finished_at": "2026-12-24T11:31:55.236417+00:00",
+          "external_id": "urn:li:share:7541827996073021442",
+          "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7541827996073021442/"
         }
       },
       "content_pillar": "AI MEMES",
