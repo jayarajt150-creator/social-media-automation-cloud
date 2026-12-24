@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T11:31:37.285462+00:00",
+  "updated_at": "2026-12-24T11:31:42.083309+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -936,6 +936,25 @@
       "source_urls": [
         "https://techcrunch.com/2026/12/21/openai-is-loosening-restrictions-on-its-models-for-cybersecurity-pros/",
         "https://techcrunch.com/2026/12/21/microsoft-ceo-blasts-ai-labs-for-creating-a-cybersecurity-crises-then-cashing-in-on-it/"
+      ]
+    },
+    "28b82874dbfe2f2038a91961ba6787285a3e27c804a9463288df3b20bcd0ccd4": {
+      "content_fingerprint": "28b82874dbfe2f2038a91961ba6787285a3e27c804a9463288df3b20bcd0ccd4",
+      "source_topic": "When Anthropic AI Agents Run the Show and Humans Are Just There to Watch",
+      "platform": "linkedin",
+      "generated_at": "2026-12-24T11:31:35.752070+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-24T11:31:42.083250+00:00",
+          "updated_at": "2026-12-24T11:31:42.083262+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up/"
       ]
     }
   }
