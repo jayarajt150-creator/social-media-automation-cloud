@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24T11:32:15.084518+00:00",
+  "updated_at": "2026-12-27T11:31:03.555732+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -980,6 +980,25 @@
       "content_pillar": "AI MEMES",
       "source_urls": [
         "https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up/"
+      ]
+    },
+    "c9e71512ff3e6ee26b2af6c65ac95d6cbe4242a43040f2834cd8fb063cb0fe15": {
+      "content_fingerprint": "c9e71512ff3e6ee26b2af6c65ac95d6cbe4242a43040f2834cd8fb063cb0fe15",
+      "source_topic": "When the Medical AI Folds Under Pressure Like a Cheap Folding Chair",
+      "platform": "linkedin",
+      "generated_at": "2026-12-27T11:30:56.860232+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-27T11:31:03.555666+00:00",
+          "updated_at": "2026-12-27T11:31:03.555677+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back/"
       ]
     }
   }
