@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-27T11:31:15.961759+00:00",
+  "updated_at": "2026-12-27T11:31:17.104140+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -997,6 +997,25 @@
           "finished_at": "2026-12-27T11:31:15.961663+00:00",
           "external_id": "urn:li:share:7542914992682090496",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7542914992682090496/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back/"
+      ]
+    },
+    "fc8120a6f5b21bc8bf989f2bd6a8e4b327dd49d8d0848e712f4b88839413ee68": {
+      "content_fingerprint": "fc8120a6f5b21bc8bf989f2bd6a8e4b327dd49d8d0848e712f4b88839413ee68",
+      "source_topic": "When the Medical AI Folds Under Pressure Like a Cheap Folding Chair",
+      "platform": "instagram",
+      "generated_at": "2026-12-27T11:30:56.860232+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-27T11:31:17.104060+00:00",
+          "updated_at": "2026-12-27T11:31:17.104071+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
