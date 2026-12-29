@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-27T11:31:37.039171+00:00",
+  "updated_at": "2026-12-29T11:31:04.505925+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -1024,6 +1024,25 @@
       "content_pillar": "AI MEMES",
       "source_urls": [
         "https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back/"
+      ]
+    },
+    "b70667c790f6b8a64ddb556f43a44cc1ecb3343d2ea9a3e5a5d2813c16e37708": {
+      "content_fingerprint": "b70667c790f6b8a64ddb556f43a44cc1ecb3343d2ea9a3e5a5d2813c16e37708",
+      "source_topic": "When OpenAI Ships Your Startup Roadmap as a Weekend Update",
+      "platform": "linkedin",
+      "generated_at": "2026-12-29T11:30:58.550866+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-29T11:31:04.505848+00:00",
+          "updated_at": "2026-12-29T11:31:04.505863+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027/"
       ]
     }
   }
