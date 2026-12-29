@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-29T11:31:14.688393+00:00",
+  "updated_at": "2026-12-29T11:31:15.995214+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -1041,6 +1041,25 @@
           "finished_at": "2026-12-29T11:31:14.688331+00:00",
           "external_id": "urn:li:share:7543639765129220096",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7543639765129220096/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027/"
+      ]
+    },
+    "fd860ede3b5e010f893a199e2fed1e555a8c6a4b9b1e306d680279d79fa582a3": {
+      "content_fingerprint": "fd860ede3b5e010f893a199e2fed1e555a8c6a4b9b1e306d680279d79fa582a3",
+      "source_topic": "When OpenAI Ships Your Startup Roadmap as a Weekend Update",
+      "platform": "instagram",
+      "generated_at": "2026-12-29T11:30:58.550866+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-29T11:31:15.995122+00:00",
+          "updated_at": "2026-12-29T11:31:15.995135+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
