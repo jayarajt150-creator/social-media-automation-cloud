@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T11:31:17.127400+00:00",
+  "updated_at": "2026-12-31T11:31:18.288940+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -1085,6 +1085,25 @@
           "finished_at": "2026-12-31T11:31:17.127339+00:00",
           "external_id": "urn:li:share:7544364548640911360",
           "permalink": "https://www.linkedin.com/feed/update/urn:li:share:7544364548640911360/"
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/"
+      ]
+    },
+    "afe0b023e977db367370a81dea17ada1dabe056b113e2261f6d96f410215e865": {
+      "content_fingerprint": "afe0b023e977db367370a81dea17ada1dabe056b113e2261f6d96f410215e865",
+      "source_topic": "When Meta's Public AI Story Doesn't Match the Internal Memo",
+      "platform": "instagram",
+      "generated_at": "2026-12-31T11:31:01.016972+00:00",
+      "platforms": {
+        "instagram": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-31T11:31:18.288871+00:00",
+          "updated_at": "2026-12-31T11:31:18.288882+00:00",
+          "error": null
         }
       },
       "content_pillar": "AI MEMES",
