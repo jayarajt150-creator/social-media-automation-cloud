@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T11:31:18.288940+00:00",
+  "updated_at": "2026-12-31T11:31:22.824257+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -1099,11 +1099,14 @@
       "generated_at": "2026-12-31T11:31:01.016972+00:00",
       "platforms": {
         "instagram": {
-          "status": "in_progress",
+          "status": "unknown",
           "attempts": 1,
           "started_at": "2026-12-31T11:31:18.288871+00:00",
-          "updated_at": "2026-12-31T11:31:18.288882+00:00",
-          "error": null
+          "updated_at": "2026-12-31T11:31:22.824183+00:00",
+          "error": "{\"isError\":true,\"error\":\"Could not upload media file. Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.\"}",
+          "finished_at": "2026-12-31T11:31:22.824173+00:00",
+          "external_id": null,
+          "permalink": null
         }
       },
       "content_pillar": "AI MEMES",
