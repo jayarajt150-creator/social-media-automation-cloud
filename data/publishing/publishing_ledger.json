@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-29T11:31:32.669518+00:00",
+  "updated_at": "2026-12-31T11:31:06.790783+00:00",
   "items": {
     "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf": {
       "content_fingerprint": "24bb134787105b92fec818f8b0f3e897020923336a1aef2200254833938c2cdf",
@@ -1068,6 +1068,25 @@
       "content_pillar": "AI MEMES",
       "source_urls": [
         "https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027/"
+      ]
+    },
+    "7cc8cc9aa1ae96ffa9a4c038d88fdef9f46e2e9421c2cd29ba87adf6cc0d4c2c": {
+      "content_fingerprint": "7cc8cc9aa1ae96ffa9a4c038d88fdef9f46e2e9421c2cd29ba87adf6cc0d4c2c",
+      "source_topic": "When Meta's Public AI Story Doesn't Match the Internal Memo",
+      "platform": "linkedin",
+      "generated_at": "2026-12-31T11:31:01.016972+00:00",
+      "platforms": {
+        "linkedin": {
+          "status": "in_progress",
+          "attempts": 1,
+          "started_at": "2026-12-31T11:31:06.790714+00:00",
+          "updated_at": "2026-12-31T11:31:06.790729+00:00",
+          "error": null
+        }
+      },
+      "content_pillar": "AI MEMES",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/"
       ]
     }
   }

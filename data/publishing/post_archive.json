@@ -1,7 +1,61 @@
 {
   "version": 1,
-  "updated_at": "2026-12-29T11:31:03.226026+00:00",
+  "updated_at": "2026-12-31T11:31:05.952829+00:00",
   "items": [
+    {
+      "topic": "When Meta's Public AI Story Doesn't Match the Internal Memo",
+      "generated_at": "2026-12-31T11:31:01.016972+00:00",
+      "content_pillar": "AI MEMES",
+      "theme": "emerald_editorial",
+      "source_urls": [
+        "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/"
+      ],
+      "linkedin": {
+        "hook": "Publicly selling the AI revolution while reading the server bills",
+        "body": "According to TechCrunch reporting on December 29, 2026, Meta has been publicly presenting a sunny and optimistic narrative about artificial intelligence progress.\n\nHowever, private assessments made by leadership reveal a stark contrast with this public messaging, pointing to a significantly more sober and grounded picture of industry realities.\n\nThis gap highlights the tension between keeping external stakeholders confident and managing the actual operational constraints inside engineering teams.",
+        "cta": "How do your internal engineering discussions compare to your public product roadmaps?",
+        "hashtags": [
+          "#ArtificialIntelligence",
+          "#TechNews",
+          "#Meta",
+          "#TechLeadership"
+        ],
+        "poster_url": "https://res.cloudinary.com/dr2zmxdq/image/upload/v1798716664/social-media-automation/instagram-carousel/20261231113101_linkedin_poster.png"
+      },
+      "instagram": {
+        "caption": "Public optimism meets internal reality checks for tech leadership. According to TechCrunch, private executive assessments tell a very different story than public keynotes. Source: TechCrunch",
+        "hashtags": [
+          "#AI",
+          "#TechIndustry",
+          "#SoftwareEngineering",
+          "#TechNews"
+        ],
+        "slides": [
+          {
+            "headline": "WHEN THE PUBLIC NARRATIVE RUNS INTO REALITY",
+            "body": "Publicly selling the AI revolution while quietly reading the server bills behind closed doors."
+          },
+          {
+            "headline": "The Two Modes",
+            "body": "External communications feature sunny keynotes about seamless artificial intelligence adoption and rapid industry transformation, keeping markets and users endlessly optimistic about timelines."
+          },
+          {
+            "headline": "The Internal Reality",
+            "body": "Private executive assessments reported by TechCrunch on December 29, 2026, paint a significantly more sober and grounded picture of actual industry limitations."
+          },
+          {
+            "headline": "The Messaging Gap",
+            "body": "Managing the divide between public optimism and private operational constraints is a full-time job. How wide is the gap in your organization?"
+          }
+        ],
+        "slide_urls": [
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1798716661/social-media-automation/instagram-carousel/20261231113101_slide_01.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1798716662/social-media-automation/instagram-carousel/20261231113101_slide_02.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1798716663/social-media-automation/instagram-carousel/20261231113101_slide_03.png",
+          "https://res.cloudinary.com/dr2zmxdq/image/upload/v1798716663/social-media-automation/instagram-carousel/20261231113101_slide_04.png"
+        ]
+      }
+    },
     {
       "topic": "When OpenAI Ships Your Startup Roadmap as a Weekend Update",
       "generated_at": "2026-12-29T11:30:58.550866+00:00",
